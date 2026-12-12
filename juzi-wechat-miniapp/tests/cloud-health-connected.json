@@ -1,0 +1,14 @@
+{
+  "data": {
+    "functionType": "Event",
+    "RequestId": "3ed14666-d914-4465-a71f-35d5e52d1263",
+    "InvokeResult": 0,
+    "Log": "START RequestId: 3ed14666-d914-4465-a71f-35d5e52d1263\nEvent RequestId: 3ed14666-d914-4465-a71f-35d5e52d1263\nResponse RequestId: 3ed14666-d914-4465-a71f-35d5e52d1263 RetMsg: {\"ok\":true,\"service\":\"juzi-interactive\",\"version\":\"0.2.0\",\"identityAvailable\":false,\"backendReady\":true}\nEND RequestId: 3ed14666-d914-4465-a71f-35d5e52d1263\nReport RequestId: 3ed14666-d914-4465-a71f-35d5e52d1263 Duration: 5ms Memory: 128MB MemUsage: 19.144531MB\n",
+    "RetMsg": "{\"ok\":true,\"service\":\"juzi-interactive\",\"version\":\"0.2.0\",\"identityAvailable\":false,\"backendReady\":true}",
+    "ErrMsg": "",
+    "MemUsage": 20074496,
+    "Duration": 5,
+    "BillDuration": 100,
+    "FunctionRequestId": "3ed14666-d914-4465-a71f-35d5e52d1263"
+  }
+}

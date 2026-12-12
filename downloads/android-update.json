@@ -1,0 +1,13 @@
+{
+  "versionCode": 12,
+  "versionName": "1.6.3",
+  "url": "https://juzi-lyrics.pages.dev/downloads/juzi-remote-1.6.3.apk",
+  "sha256": "c5a7ebe918436266f3487d9a3fd5b2bb9f353b84f24d8fccfecf26e139e92b0b",
+  "bytes": 201185,
+  "notes": [
+    "恢复启动时选择主机或遥控，不再默认跳入主机",
+    "设置与画面编辑的关闭按钮固定在右上角",
+    "新建和已有文字可直接编辑，新增常规、半粗、加粗等字重",
+    "保留扫码记忆、多设备遥控、摇一摇和双端画面编辑"
+  ]
+}

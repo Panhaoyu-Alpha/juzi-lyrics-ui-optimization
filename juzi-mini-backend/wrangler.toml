@@ -1,0 +1,15 @@
+name = "juzi-mini-interactive"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+MINI_APP_ID = "wx118ded46a66b05a4"
+
+[[durable_objects.bindings]]
+name = "MINI_ROOMS"
+class_name = "MiniRoom"
+
+[[migrations]]
+tag = "mini-v1"
+new_sqlite_classes = ["MiniRoom"]

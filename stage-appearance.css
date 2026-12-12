@@ -1,0 +1,29 @@
+/* Quiet light and depth behind the words; no moving full-screen layer. */
+body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #stage{background:transparent}
+body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #app{
+  background:
+    radial-gradient(ellipse at 2% 12%,rgba(174,76,34,.28),transparent 49%),
+    radial-gradient(ellipse at 100% 90%,rgba(72,61,146,.32),transparent 53%),
+    radial-gradient(ellipse at 84% 0%,rgba(102,57,102,.15),transparent 44%),
+    linear-gradient(135deg,#131017 0%,#0c0c13 48%,#11101c 100%);
+}
+body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #stage::before,
+body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #stage::after{
+  content:"";position:absolute;pointer-events:none;z-index:0;inset:0;
+}
+body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #stage::before{
+  background:
+    radial-gradient(ellipse 80% 84% at -15% 114%,transparent 72%,rgba(224,150,93,.12) 72.18%,transparent 72.5%,transparent 77%,rgba(224,150,93,.055) 77.18%,transparent 77.5%),
+    radial-gradient(ellipse 86% 90% at 118% -18%,transparent 72%,rgba(157,141,228,.12) 72.18%,transparent 72.5%);
+}
+body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #stage::after{
+  background:radial-gradient(ellipse at 50% 39%,rgba(6,7,12,.05) 0%,rgba(6,7,12,.28) 80%,rgba(6,7,12,.42) 100%);
+}
+body:not(.apple-remote) #stage>.lyricsViewport{z-index:1}
+body:not(.screen-prompter):not(.apple-remote) #stage .lyricLine[data-idx]{font-size:calc(var(--active-size,38px) * .5 * var(--stage-fit-rest,1))}
+body:not(.screen-prompter):not(.apple-remote) #stage .lyricLine[data-idx].near{font-size:calc(var(--active-size,38px) * .7 * var(--stage-fit-near,1))}
+body:not(.screen-prompter):not(.apple-remote) #stage .lyricLine[data-idx].active{font-size:calc(var(--active-size,38px) * var(--stage-fit-active,1))}
+@media(prefers-contrast:more){
+  body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #app{background:#08090e}
+  body:not(.apple-remote):not(.screen-prompter):not(.bg-img) #stage::before{display:none}
+}

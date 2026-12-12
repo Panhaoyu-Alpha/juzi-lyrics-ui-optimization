@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151518">
+<meta name="robots" content="noindex,nofollow">
+<title>微信摇动检测 · 桔子好声音</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#101012;color:#f5f5f7}
+*{box-sizing:border-box}body{max-width:540px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));line-height:1.6}small,.muted{color:#a4a4ae}h1{font-size:28px;letter-spacing:-.03em;margin:8px 0}p{font-size:15px;margin:10px 0 18px}.card{background:#1d1d22;border:1px solid #34343c;border-radius:22px;padding:20px;margin:16px 0}.status{font-size:20px;font-weight:650;margin:8px 0}button{font:600 16px/1.4 inherit;min-height:48px;border:0;border-radius:14px;padding:12px 16px;background:#ffad66;color:#17110d;width:100%;cursor:pointer}button:active{filter:brightness(.85)}button:disabled{opacity:.55}button.secondary{color:#eee;background:#303037;margin-top:10px}dl{margin:12px 0 0}dl>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff0e;padding:10px 0}dt{color:#aaaab5}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}textarea{width:100%;min-height:240px;background:#111114;border:1px solid #3d3d47;border-radius:12px;padding:12px;color:#ddd;font:13px/1.7 ui-monospace,monospace;resize:vertical;user-select:text}summary{min-height:44px;cursor:pointer;padding:10px 0}details p{font-size:13px}#clock{font-variant-numeric:tabular-nums}a{color:#ffbb83}#copied{font-size:13px;color:#bfc3cf}
+</style>
+<small>桔子好声音 · 独立兼容性检测</small>
+<h1>微信能读到摇动吗？</h1>
+<p class="muted">请在出问题的那台手机上，用微信打开本页。点击开始，允许动作访问，再轻摇手机约 12 秒。</p>
+<section class="card">
+ <small id="environment"></small>
+ <div id="status" class="status" role="status" aria-live="polite">等待检测</div>
+ <p id="hint">会检查真实数据，不会仅凭“授权成功”就判定可用。</p>
+ <button id="start">开始检测 · 12 秒</button>
+ <button id="stop" class="secondary" hidden>结束检测</button>
+ <dl>
+  <div><dt>动作权限</dt><dd id="permission">尚未请求</dd></div>
+  <div><dt>收到运动事件</dt><dd id="events">0</dd></div>
+  <div><dt>有效加速度数据</dt><dd id="valid">0</dd></div>
+  <div><dt>检测到数据变化</dt><dd id="changes">0</dd></div>
+  <div><dt>原抽奖算法计数</dt><dd id="hits">0</dd></div>
+ </dl>
+</section>
+<section class="card">
+ <h2 style="font-size:18px;margin:0 0 10px">检测结果</h2>
+ <p id="result">还没有手机实测结果。</p>
+ <button id="copy" class="secondary">复制结果，发回给我</button>
+ <p id="copied" role="status"></p>
+ <details><summary>查看详细记录</summary><textarea id="report" readonly aria-label="检测记录"></textarea></details>
+</section>
+<p class="muted">仅在此页面临时读取运动数据，不录音、不定位、不上传数据，也不改变你的抽奖设置。结束检测后停止监听。</p>
+<script>
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),vector=a=>a&&[a.x,a.y,a.z].every(Number.isFinite)?[a.x,a.y,a.z]:null;
+ const ua=navigator.userAgent,wechat=/MicroMessenger/i.test(ua),policy=document.permissionsPolicy||document.featurePolicy;
+ const allowed=name=>{try{return policy?.allowsFeature(name)??'无法查询';}catch{return '无法查询';}};
+ const environment=wechat?'微信内置网页':/Android/i.test(ua)?'安卓浏览器':/iPhone|iPad/i.test(ua)?'苹果浏览器':'当前浏览器';
+ $('environment').textContent=environment;
+ let active=false,pending=false,timer=null,deadline=0,data,permission='尚未请求';
+ function reset(){data={events:0,valid:0,gravity:0,linear:0,changes:0,hits:0,synthetic:0,maxDelta:0,last:null,previousGravity:null,previous:null,source:'',lastHit:-Infinity,hidden:false,latest:null,started:new Date().toISOString(),reason:''};}
+ reset();
+ function outcome(){
+  if(permission==='denied')return '动作权限被拒绝，尚不能判断授权后能否读取。';
+  if(data.reason)return data.reason;
+  if(!data.events)return '没有收到运动事件：当前页面未获取到传感器数据，需进一步检查微信权限或兼容性。';
+  if(!data.valid)return '收到运动事件，但加速度字段为空，当前不能用于摇动计数。';
+  if(!data.changes)return '能够读取有效加速度，但没有检测到明显变化；请轻摇后重测。';
+  if(!data.gravity)return '能够读取变化的加速度，但原抽奖代码要求的含重力数据缺失，存在兼容性差异。';
+  if(!data.hits)return '能够读取变化的加速度，但原抽奖算法未计数；需要检查判定阈值和采样差异。';
+  return '能够读取摇动数据，原抽奖算法也有计数；如果比赛仍无反应，应检查授权状态、报名和比赛同步。';
+ }
+ function report(){return ['摇动检测 v1','环境：'+environment,'时间：'+data.started,'HTTPS：'+window.isSecureContext,'动作接口：'+Boolean(window.DeviceMotionEvent),'需要点击授权：'+(typeof window.DeviceMotionEvent?.requestPermission==='function'),'权限：'+permission,'加速度策略：'+allowed('accelerometer'),'陀螺仪策略：'+allowed('gyroscope'),'事件数：'+data.events,'有效数据：'+data.valid,'含重力数据：'+data.gravity,'不含重力数据：'+data.linear,'数据变化：'+data.changes,'原算法计数：'+data.hits,'相邻采样最大变化：'+data.maxDelta.toFixed(2),'合成事件（非真机）：'+data.synthetic,'检测中曾切到后台：'+data.hidden,'状态：'+(pending?'等待授权':active?'检测中':'未运行'),'结论：'+outcome(),'设备：'+ua].join('\n');}
+ function render(){for(const key of ['events','valid','changes','hits'])$(key).textContent=data[key];$('permission').textContent=permission;$('report').value=report();}
+ function onMotion(e){
+  if(!active||document.visibilityState==='hidden')return;data.events++;if(!e.isTrusted)data.synthetic++;
+  const g=vector(e.accelerationIncludingGravity),l=vector(e.acceleration);if(g)data.gravity++;if(l)data.linear++;const a=g||l,source=g?'gravity':'linear';
+  if(a){data.valid++;if(data.previous&&data.source===source&&Math.hypot(...a.map((n,i)=>n-data.previous[i]))>.05)data.changes++;data.previous=a;data.source=source;data.latest=a;
+   if(g&&data.previousGravity){const delta=Math.hypot(...g.map((n,i)=>n-data.previousGravity[i]));data.maxDelta=Math.max(delta,data.maxDelta);if(delta>9&&performance.now()-data.lastHit>=220){data.hits++;data.lastHit=performance.now();}}data.previousGravity=g;
+  }
+ }
+ function finish(reason){if(!active&&!pending)return;active=false;pending=false;clearInterval(timer);window.removeEventListener('devicemotion',onMotion);if(reason)data.reason=reason;$('start').disabled=false;$('start').textContent='重新检测 · 12 秒';$('stop').hidden=true;$('status').textContent='检测结束';$('result').textContent=outcome();$('hint').textContent='请把下方检测结果复制发回，我再根据真实数据判断。';render();}
+ $('start').onclick=async()=>{
+  if(active||pending)return;reset();pending=true;permission='尚未请求';$('start').disabled=true;$('status').textContent='正在请求动作访问';$('result').textContent='等待本次实测完成…';$('copied').textContent='';
+  // Invoke permission synchronously inside this click before any other await.
+  let request;try{
+   if(!window.isSecureContext)throw Error('当前不是安全网页，不能进行传感器检测。');
+   if(!window.DeviceMotionEvent)throw Error('当前浏览器没有开放动作接口。');
+   request=typeof window.DeviceMotionEvent.requestPermission==='function'?window.DeviceMotionEvent.requestPermission():Promise.resolve('not-required');
+   permission='等待授权';render();const granted=await request;
+   if(granted!=='granted'&&granted!=='not-required'){permission='denied';finish();return;}
+   permission=granted==='granted'?'已允许（还需验证数据）':'浏览器无需单独弹窗（还需验证数据）';pending=false;active=true;deadline=performance.now()+12000;window.addEventListener('devicemotion',onMotion,{passive:true});$('stop').hidden=false;$('hint').textContent='请保持此页在前台，轻摇手机；数字变化才说明收到了数据。';
+   const tick=()=>{const seconds=Math.max(0,Math.ceil((deadline-performance.now())/1000));$('status').textContent='正在检测 · '+seconds+' 秒';render();if(!seconds)finish();};tick();timer=setInterval(tick,150);
+  }catch(e){permission=e.name==='NotAllowedError'?'denied':'请求失败';finish(e.message||'动作权限请求失败');}
+ };
+ $('stop').onclick=()=>finish();
+ document.addEventListener('visibilitychange',()=>{if(active&&document.visibilityState==='hidden'){data.hidden=true;finish('检测时切到了后台，本次结果不完整，请保持页面在前台重试。');}});
+ window.addEventListener('pagehide',()=>{active=false;pending=false;clearInterval(timer);window.removeEventListener('devicemotion',onMotion);});
+ $('copy').onclick=async()=>{render();try{await navigator.clipboard.writeText($('report').value);$('copied').textContent='已复制，请粘贴发回。';}catch{document.querySelector('details').open=true;$('report').focus();$('report').select();try{if(document.execCommand('copy')){$('copied').textContent='已复制，请粘贴发回。';return;}}catch{}$('copied').textContent='请长按下方检测记录，选择复制。';}};
+ render();
+})();
+</script>
+</html>

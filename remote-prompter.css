@@ -1,0 +1,37 @@
+.apple-remote .rLyrics.rSinger{--rs-bg:#000;--rs-future:#e8d79d;--rs-past:#989898;--rs-active:#ffe66a;--rs-band:#28230d;background:var(--rs-bg)!important;color:var(--rs-future);position:relative;gap:0}
+.apple-remote .rLyrics.rSinger[data-singer-theme=white]{--rs-future:#f3f3f3;--rs-past:#9a9a9a;--rs-band:#24200d}
+.apple-remote .rLyrics.rSinger[data-singer-theme=soft]{--rs-bg:#222326;--rs-future:#e7d999;--rs-past:#a0a0a0;--rs-band:#34311c}
+.apple-remote .rLyrics.rSinger[data-singer-theme=day]{--rs-bg:#fff;--rs-future:#171717;--rs-past:#6f6f6f;--rs-band:#252525}
+.apple-remote .rSinger .rLyricTrack[hidden]{display:none!important}
+.apple-remote .rSinger .rLyricToolbar{flex:none;min-height:60px;padding:8px 12px;background:var(--rs-bg);color:var(--rs-future);gap:8px;position:relative;z-index:3}
+.apple-remote .rSinger #rLyricTitle{font:500 13px/1.4 system-ui;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.apple-remote .rSinger #rLyricFull{min-width:48px;min-height:44px;padding:8px 12px;margin:0;border:1px solid #8885;border-radius:12px;background:#8881;color:inherit;font:500 14px/1.2 system-ui;flex:none;touch-action:manipulation}
+.apple-remote .rSinger .rLyricViewport{height:clamp(300px,43dvh,470px);min-height:0;position:relative;flex:1 1 auto;overflow:hidden}
+.rSingerScroll{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;overflow-anchor:none;outline:none}
+.rSingerScroll::-webkit-scrollbar{display:none}
+.rSingerTrack{box-sizing:border-box;position:relative;width:100%;min-height:100%;padding:var(--remote-singer-pad,160px) 12px}
+.rSingerCue{box-sizing:border-box;margin:.18em 0;padding:.24em .12em;width:100%;font-family:var(--lyric-font-family,system-ui,sans-serif);font-size:var(--remote-singer-size,40px);font-weight:600;line-height:1.4;letter-spacing:0;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--rs-future);border-radius:10px;transition:color 160ms ease,background-color 160ms ease}
+.rSingerCue.is-past{color:var(--rs-past)}.rSingerCue.is-current{color:var(--rs-active);background:var(--rs-band)}
+.rSingerEmpty{font:500 22px/1.5 system-ui;text-align:center;color:var(--rs-future)}
+.rSingerResume{position:absolute;z-index:4;bottom:12px;right:12px;min-height:44px;padding:10px 14px;border:1px solid #8887;border-radius:14px;background:#242429ed;color:#fff;font:14px system-ui;touch-action:manipulation}
+.rSingerResume[hidden]{display:none!important}
+.apple-remote .rSinger #rLyricStatus{flex:none;min-height:28px;margin:0;padding:5px 12px;color:var(--rs-past);font:12px/1.4 system-ui}
+.rSingerSettings{flex:none;padding:0 14px;background:var(--rs-bg);color:var(--rs-future);text-align:left;border-bottom:1px solid #8883;position:relative;z-index:3}
+.rSingerSettings summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 2px;font:500 13px/20px system-ui;touch-action:manipulation}
+.rSingerPreferences{display:grid;grid-template-columns:1fr;gap:14px;padding:4px 0 16px;max-height:32dvh;overflow-y:auto;overscroll-behavior:contain}
+.rSingerPreferences label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font:14px/1.4 system-ui}
+.rSingerPreferences output{font-variant-numeric:tabular-nums}.rSingerPreferences input[type=range]{flex-basis:100%;width:100%;min-height:32px;accent-color:#d7a53f;margin:0}
+.rSingerPreferences select,.rSingerPreferences button{min-height:44px;border:1px solid #8885;border-radius:12px;padding:8px 12px;background:var(--rs-bg);color:var(--rs-future);font:14px system-ui}
+.rSingerPreferences small{font:12px/1.6 system-ui;color:var(--rs-past)}
+.rSingerScroll:focus-visible,.rSinger :is(button,summary,select,input):focus-visible{outline:2px solid #d7a53f;outline-offset:-3px}
+.rSinger button:active,.rSinger summary:active{opacity:.7}.rSingerEnded .rSingerScroll{opacity:0;transition:opacity 2s ease}.rSingerScroll{transition:opacity .2s ease}
+.apple-remote .rSinger.is-fullscreen,.apple-remote .rSinger:fullscreen{box-sizing:border-box;display:flex;flex-direction:column;position:fixed;inset:0;width:100%;height:100dvh;max-height:none;margin:0!important;border:0;border-radius:0!important;z-index:200000;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:var(--rs-bg)!important}
+.apple-remote .rSinger.is-fullscreen .rLyricToolbar{padding:4px 0;min-height:52px}.apple-remote .rSinger.is-fullscreen #rLyricFull{margin-left:auto;min-width:104px}
+.apple-remote .rSinger.is-fullscreen .rLyricViewport{height:auto;min-height:0;flex:1 1 0}.apple-remote .rSinger.is-fullscreen .rSingerTrack{padding-inline:clamp(4px,2vw,36px)}
+.apple-remote .rSinger.is-fullscreen .rSingerSettings{padding-inline:4px}.apple-remote .rSinger.is-fullscreen .rSingerPreferences{max-height:32dvh;grid-template-columns:1fr 1fr;align-items:start;gap:12px 24px}.rSinger.is-fullscreen .rSingerPreferences small{grid-column:1/-1}
+@media(max-width:420px){.apple-remote .rSinger.is-fullscreen .rSingerPreferences{grid-template-columns:1fr}.rSingerTrack{padding-inline:8px}}
+@media(orientation:landscape) and (max-height:520px){.apple-remote .rSinger:not(.is-fullscreen) .rLyricViewport{height:260px}.rSingerPreferences{max-height:45dvh}.apple-remote .rSinger.is-fullscreen .rSingerPreferences{max-height:40dvh}}
+@media(prefers-reduced-motion:reduce){.rSingerCue,.rSingerScroll,.rSingerEnded .rSingerScroll{transition:none}}
+
+.apple-remote .rLyrics.rSinger[data-singer-theme=white]{--rs-active:#fff;--rs-band:#202124}
+.apple-remote .rLyrics.rSinger[data-singer-theme=day]{--rs-active:#000;--rs-band:#e6e8eb}

@@ -20,8 +20,21 @@ main{width:min(1600px,100vw);height:100vh;height:100dvh;display:flex;flex-direct
 .searchPanel.hiddenBar{opacity:0;visibility:hidden;pointer-events:none;max-height:0;padding:0;border-bottom:none}
 .searchRow{display:flex;gap:8px;align-items:center}
 .searchIcon{font-size:18px;flex-shrink:0;opacity:.7}
-.searchRow input{flex:1;min-width:0;background:#1a1a1a;color:#fff;border:1px solid #555;border-radius:12px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .2s,background .2s}
-.searchRow input:focus{border-color:#f36b0a;background:#222;box-shadow:0 0 0 3px rgba(243,107,10,.15)}
+.searchRow #filterInput{flex:1;min-width:0;background:#1a1a1a;color:#fff;border:1px solid #555;border-radius:12px;padding:12px 14px;font-size:16px;outline:none;transition:border-color .2s,background .2s}
+.searchRow #filterInput:focus{border-color:#f36b0a;background:#222;box-shadow:0 0 0 3px rgba(243,107,10,.15)}
+.onlineSearchToggle{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:42px;padding:0 11px;border:1px solid #4a3326;border-radius:11px;background:#211810;color:#ffc18c;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.onlineSearchToggle input{width:17px;height:17px;margin:0;accent-color:#f36b0a;cursor:pointer}
+.onlineSearchToggle:has(input:checked){border-color:#a8511b;background:#302013;color:#ffd0a8}
+.onlineLrcGroup{margin-top:4px;border-top:1px solid #29211c}
+.onlineLrcHeading{padding:10px 6px 6px;color:#ff9a56;font-size:12px;font-weight:750}
+.onlineLrcStatus{padding:10px 6px;color:#888;font-size:12px;line-height:1.5}
+.onlineLrcStatus.error{color:#ffaaa1}
+.onlineLrcItem{display:flex;width:100%;flex-direction:column;gap:4px;padding:10px 8px;border:0;border-bottom:1px solid #29211c;border-left:2px solid #a8511b;background:transparent;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.onlineLrcItem:hover,.onlineLrcItem.selected{background:#211810}
+.onlineLrcItem.loading{opacity:.65;pointer-events:none}
+.onlineLrcItem:focus-visible{outline:2px solid #f36b0a;outline-offset:-2px}
+.onlineLrcTitle{color:#eee;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.onlineLrcMeta{color:#999;font-size:10px;line-height:1.4}
 .songList{max-height:calc(42vh - 56px);min-height:120px;overflow:auto;margin-top:8px}
 .songList::-webkit-scrollbar{width:4px}
 .songList::-webkit-scrollbar-thumb{background:#444;border-radius:2px}
@@ -61,15 +74,20 @@ html:fullscreen .stage,html:-webkit-full-screen .stage{background:radial-gradien
 .legendDot.chorus{background:#ffd700;color:#ffd700}
 
 /* 控制栏 */
-.controls{padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:rgba(17,17,17,.95);border-top:1px solid #222;transition:opacity .4s ease,transform .4s ease,max-height .4s ease,padding .4s ease;z-index:20;flex-shrink:0;-webkit-transform:translateZ(0);transform:translateZ(0);max-height:300px;overflow:hidden}
-.controls.hiddenBar{opacity:0;transform:translateY(100%);pointer-events:none;max-height:0;padding-top:0;padding-bottom:0;border-top:none}
+.controls{position:relative;width:100%;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(17,17,17,.96);border-top:1px solid #292929;transition:opacity .28s ease,transform .28s ease,max-height .28s ease,padding .28s ease;z-index:180;flex-shrink:0;-webkit-transform:translateZ(0);transform:translateZ(0);max-height:min(300px,46dvh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.controls.hiddenBar{opacity:0;visibility:hidden;transform:translateY(105%);pointer-events:none;max-height:0;padding-top:0;padding-bottom:0;border-top:none}
 .controls input[type=range]{width:100%;accent-color:#f36b0a;height:6px;cursor:pointer}
-.controlRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));justify-content:center;align-items:stretch;gap:5px;margin-top:8px;max-width:100%;width:100%}
-.controlRow button,.controlRow .controlLink{border:0;border-radius:10px;background:#242424;color:#fff;padding:7px 4px;font-size:15px;cursor:pointer;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;text-decoration:none;line-height:1.05}
-.controlRow button::after,.controlRow .controlLink::after{content:attr(data-label);display:block;font-size:10px;line-height:1.1;color:rgba(255,255,255,.78);white-space:nowrap}
+.controlRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));justify-content:center;align-items:stretch;gap:6px;margin-top:8px;max-width:100%;width:100%}
+.controlRow button,.controlRow .controlLink{border:1px solid #292929;border-radius:11px;background:#202020;color:#fff;padding:6px 3px;font-size:15px;cursor:pointer;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;text-decoration:none;line-height:1.05;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.controlRow button::after,.controlRow .controlLink::after{content:attr(data-label);display:block;font-size:clamp(9px,2.5vw,10px);line-height:1.1;color:rgba(255,255,255,.78);white-space:nowrap}
 .controlRow button:active,.controlRow .controlLink:active{transform:scale(.95)}
 .controlRow button:focus-visible,.controlRow .controlLink:focus-visible{outline:2px solid #f36b0a;outline-offset:2px}
 .controlRow .play{background:#f36b0a;font-size:20px;min-width:0}
+.showControlsBtn{position:fixed;left:50%;bottom:calc(5px + env(safe-area-inset-bottom));z-index:10001;display:none;align-items:center;justify-content:center;width:34px;height:34px;transform:translateX(-50%);padding:0;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(20,20,20,.9);box-shadow:0 4px 18px rgba(0,0,0,.4);color:#fff;font-size:15px;line-height:1;cursor:pointer;touch-action:manipulation;backdrop-filter:blur(10px)}
+.showControlsBtn::before{content:'';position:absolute;inset:-5px;border-radius:50%}
+body.controlsHidden .showControlsBtn{display:flex}
+body.controlsLocked .showControlsBtn{display:none}
+@media(min-width:900px){.controlRow{grid-template-columns:repeat(auto-fit,minmax(58px,1fr))}.controlRow button,.controlRow .controlLink{min-height:52px}}
 
 /* 倒计时 */
 .countdown{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:140px;font-weight:800;color:#f36b0a;z-index:200;text-shadow:0 0 50px rgba(243,107,10,.6);pointer-events:none}
@@ -103,7 +121,7 @@ html:fullscreen .stage,html:-webkit-full-screen .stage{background:radial-gradien
 .is-desktop main{width:100%;max-width:100%}
 .is-desktop .searchPanel{padding:16px 24px 18px;max-height:50vh;left:20vw;right:20vw;border-radius:0 0 12px 12px}
 .is-desktop .searchPanel.hiddenBar{max-height:0;padding-top:0;padding-bottom:0}
-.is-desktop .searchRow input{font-size:18px;padding:14px 18px}
+.is-desktop .searchRow #filterInput{font-size:18px;padding:14px 18px}
 .is-desktop .result{padding:12px 10px}
 .is-desktop .resultTitle{font-size:17px}
 .is-desktop .resultMeta{font-size:12px}
@@ -275,9 +293,9 @@ html:fullscreen .stage,html:-webkit-full-screen .stage{background:radial-gradien
 .mpSongRemove:hover{color:#ff6b6b}
 .mpSongUp,.mpSongDown{background:none;border:none;color:#666;font-size:12px;cursor:pointer;padding:4px 6px}
 .mpSongUp:hover,.mpSongDown:hover{color:#fff}
-.mpAddSearch{margin-bottom:12px}
-.mpAddSearch input{width:100%;background:#1a1a1a;border:1px solid #333;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;box-sizing:border-box}
-.mpAddSearch input:focus{outline:none;border-color:#f36b0a}
+.mpAddSearch{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.mpAddSearch #mpAddFilter{flex:1;min-width:0;background:#1a1a1a;border:1px solid #333;color:#fff;padding:10px 14px;border-radius:8px;font-size:14px;box-sizing:border-box}
+.mpAddSearch #mpAddFilter:focus{outline:none;border-color:#f36b0a}
 .mpAddList{display:flex;flex-direction:column;gap:6px}
 .mpAddItem{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#1a1a1a;border-radius:8px;border:1px solid #222;cursor:pointer;transition:all .2s}
 .mpAddItem:hover{background:#222;border-color:#f36b0a}
@@ -357,7 +375,7 @@ html:fullscreen .stage,html:-webkit-full-screen .stage{background:radial-gradien
 .rpStatus{color:#4fc3f7;font-size:14px;}
 /* 歌词结束画面：大logo+时间 */
 .endScreen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:150;opacity:0;pointer-events:none;transition:opacity 3s ease;}
-.endScreen.show{opacity:1;pointer-events:auto;}
+.endScreen.show{opacity:1;pointer-events:none;}
 .endScreenLogo{width:400px;height:160px;background-image:url('assets/logo.png');background-size:contain;background-repeat:no-repeat;background-position:center;}
 .endScreenTime{margin-top:30px;font-size:80px;color:#fff;font-weight:300;letter-spacing:2px;font-variant-numeric:tabular-nums;}
 .endScreenDate{margin-top:8px;font-size:24px;color:#888;}
@@ -440,9 +458,9 @@ to{transform:translateX(-100%);}
 .remoteApp .rPlayRow{justify-content:center;gap:clamp(22px,8vw,42px) !important;margin:14px 0 !important}
 .remoteApp .rPlayRow button{flex:none;box-shadow:0 5px 16px rgba(0,0,0,.25);touch-action:manipulation}
 .remoteApp .rPlayRow #rPlay{width:76px !important;height:76px !important}
-.remoteApp .rPlayRow #rPrev,.remoteApp .rPlayRow #rNext{width:58px !important;height:58px !important}
-.remoteApp .rMain>div:nth-of-type(3),.remoteApp .rMain>div:nth-of-type(4){justify-content:center;flex-wrap:wrap;gap:10px !important;margin:12px 0 !important}
-.remoteApp .rMain>div:nth-of-type(3) button,.remoteApp .rMain>div:nth-of-type(4) button{min-width:92px;min-height:44px;padding:10px 14px !important;border:1px solid #383838 !important;border-radius:12px !important;background:#262626 !important;font-size:14px !important;touch-action:manipulation}
+
+.remoteApp .rSeekRow,.remoteApp .rFontRow{justify-content:center;flex-wrap:wrap;gap:10px !important;margin:12px 0 !important}
+.remoteApp .rSeekRow button,.remoteApp .rFontRow button{min-width:92px;min-height:44px;padding:10px 14px !important;border:1px solid #383838 !important;border-radius:12px !important;background:#262626 !important;font-size:14px !important;touch-action:manipulation}
 .remoteApp .rFnGrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important;margin:14px auto 0 !important}
 .remoteApp .rFnGrid button{min-height:48px;padding:10px 8px !important;border:1px solid #333 !important;border-radius:12px !important;font-size:14px !important;font-weight:600;touch-action:manipulation}
 .remoteApp .rFnGrid #rShowLucky{grid-column:span 2;background:linear-gradient(110deg,#f36b0a,#d94c20) !important}
@@ -450,7 +468,10 @@ to{transform:translateX(-100%);}
 .remoteApp .rPanels{max-width:520px;margin:0 auto}
 .remoteApp #rSearchPanel,.remoteApp #rPlaylistPanel,.remoteApp #rSettingsPanel,.remoteApp #rLuckyPanel{max-width:none !important;margin:0 0 14px !important;border:1px solid #2a2a2a;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .remoteApp #rSearchPanel,.remoteApp #rPlaylistPanel{padding:14px;background:#171717}
+.remoteOnlineSearchRow{display:flex;align-items:center;gap:8px;width:100%}
 .remoteApp #rSearch{min-height:48px;padding:12px 14px !important;border:1px solid #3a3a3a !important;border-radius:12px !important;font-size:16px !important}
+.remoteApp .onlineSearchToggle{min-height:44px}
+.remoteApp .onlineSearchToggle input{width:17px !important;height:17px !important;min-height:0 !important;padding:0 !important;border:0 !important;background:transparent !important}
 .remoteApp #rSearchResults,.remoteApp #rPlaylistSongs{max-height:min(42dvh,360px) !important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .remoteApp #rSearchResults>div,.remoteApp #rPlaylistSongs>div{min-height:48px;padding:12px !important;border-bottom:1px solid #303030;line-height:1.4}
 .remoteApp #rPlaySelected{min-height:48px;border-radius:12px !important;touch-action:manipulation}
@@ -460,7 +481,7 @@ to{transform:translateX(-100%);}
 .remoteApp #rLogoScale{max-width:52%;accent-color:#4fc3f7}
 .remoteApp #rLuckyPanel>div{padding:14px !important;background:#171717 !important}
 .remoteApp #rLuckyPanel button{min-height:46px;touch-action:manipulation}
-.remoteApp #rLuckyPanel input{min-height:44px;font-size:16px !important}
+.remoteApp #rLuckyPanel input:not([type="checkbox"]){min-height:44px;font-size:16px !important}
 .remoteApp #rLuckyArtistGrid{grid-template-columns:repeat(auto-fit,minmax(76px,1fr)) !important;max-height:30dvh;overflow:auto;overscroll-behavior:contain}
 .remoteApp #rLuckyArtistGrid button{min-height:74px}
 .remoteApp #rLuckyArtistSongs,.remoteApp #luckySearchResults,.remoteApp #luckySelectedList{max-height:34dvh !important;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -469,7 +490,7 @@ to{transform:translateX(-100%);}
 .remoteApp button:focus-visible,.remoteApp input:focus-visible{outline:2px solid #4fc3f7;outline-offset:2px}
 @media(min-width:900px){.remoteApp{min-height:100dvh !important;padding:24px !important;gap:24px !important}.remoteApp .rMain{position:sticky;top:18px;max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}.remoteApp .rPanels{padding-top:0}.remoteApp #rStatus{position:fixed;bottom:12px}}
 @media(max-width:360px){.remoteApp{padding:10px 8px calc(16px + env(safe-area-inset-bottom)) !important}.remoteApp .rMain{padding:14px 12px;border-radius:16px}.remoteApp .rFnGrid{gap:6px !important}.remoteApp .rFnGrid button{font-size:13px !important}.remoteApp .rPlayRow{gap:18px !important}}
-@media(orientation:landscape) and (max-height:520px){.remoteApp{padding:8px 12px calc(12px + env(safe-area-inset-bottom)) !important;gap:10px !important}.remoteApp .rMain{padding:10px 14px}.remoteApp .rMain h2{font-size:18px}.remoteApp #rSong{min-height:40px;padding:6px 10px}.remoteApp .rPlayRow{margin:8px 0 !important}.remoteApp .rPlayRow #rPlay{width:60px !important;height:60px !important}.remoteApp .rPlayRow #rPrev,.remoteApp .rPlayRow #rNext{width:48px !important;height:48px !important}.remoteApp .rMain>div:nth-of-type(3),.remoteApp .rMain>div:nth-of-type(4){margin:6px 0 !important}.remoteApp .rFnGrid{margin-top:8px !important}.remoteApp .rFnGrid button{min-height:42px}.remoteApp #rStatus{position:sticky}}.remoteApp #rFontSize{flex:1;min-width:72px;max-width:240px;height:30px;touch-action:pan-x}
+@media(orientation:landscape) and (max-height:520px){.remoteApp{padding:8px 12px calc(12px + env(safe-area-inset-bottom)) !important;gap:10px !important}.remoteApp .rMain{padding:10px 14px}.remoteApp .rMain h2{font-size:18px}.remoteApp #rSong{min-height:40px;padding:6px 10px}.remoteApp .rPlayRow{margin:8px 0 !important}.remoteApp .rPlayRow #rPlay{width:60px !important;height:60px !important}.remoteApp .rSeekRow,.remoteApp .rFontRow{margin:6px 0 !important}.remoteApp .rFnGrid{margin-top:8px !important}.remoteApp .rFnGrid button{min-height:42px}.remoteApp #rStatus{position:sticky}}.remoteApp #rFontSize{flex:1;min-width:72px;max-width:240px;height:30px;touch-action:pan-x}
 .remoteApp #rEventLuckyPanel{max-width:none !important;margin:0 0 14px !important;box-shadow:0 8px 24px rgba(0,0,0,.24)}
 .remoteApp #rEventRoom{min-height:46px}
 .remoteApp #rEventMode,.remoteApp #rEventCount{min-height:44px}
@@ -483,3 +504,129 @@ to{transform:translateX(-100%);}
 .eventLuckyHostHeader button{min-height:36px;padding:6px 12px;border:1px solid #514064;border-radius:9px;background:#241b2e;color:#fff;font-size:13px}
 #eventLuckyHostFrame{width:100%;height:calc(100% - 48px);flex:1;min-height:0;border:0;background:#0b0b0b}
 .remoteApp #rEventEnter,.remoteApp #rEventExit{touch-action:manipulation}
+
+.remoteApp .rFnGrid button[aria-expanded="true"]{outline:2px solid #ffc18c;outline-offset:-2px}
+.remoteApp #rEventLuckyPanel :disabled{opacity:.45}
+.remoteApp #rEventStop[hidden]{display:none}
+.remotePairPanel{max-height:calc(100dvh - 24px);overflow:auto}
+
+.moreMenu{position:fixed;inset:auto 14px calc(22px + env(safe-area-inset-bottom)) auto;width:min(320px,calc(100vw - 28px));max-height:80dvh;overflow:auto;padding:12px;border:1px solid #49413b;border-radius:18px;background:#171513;color:#fff;box-shadow:0 16px 70px #0009}
+.moreMenu::backdrop{background:#0007;backdrop-filter:blur(3px)}
+.moreMenu button{display:block;width:100%;min-height:46px!important;margin:4px 0!important;padding:10px 14px!important;text-align:left;border:1px solid #333!important;border-radius:10px!important;background:#24211f!important;color:#eee!important;font-size:14px!important}
+.moreMenu button[data-label]::after{content:attr(data-label);margin-left:12px}
+.moreMenu button:first-child{color:#a69b91!important;background:transparent!important;border:0!important;text-align:right}
+.settings{z-index:220}
+body.controlsLocked .controls{pointer-events:none}
+
+.remoteApp .rLyrics{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:150px;margin:10px 0 4px;padding:16px 12px 24px;border:1px solid #342e28;border-radius:14px;background:radial-gradient(ellipse at top,#30251b,#141313 75%);text-align:center;transition:opacity .2s}
+.remoteApp .rLyrics p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+.remoteApp .rLyricCurrent{font-size:clamp(20px,5.4vw,28px);font-weight:700;color:#fff;text-shadow:0 0 20px #f36b0a30}
+.remoteApp .rLyricNear{min-height:1.35em;font-size:13px;color:#887f77}
+.remoteApp .rLyricStatus{position:absolute;bottom:6px;right:12px;font-size:10px;color:#938578}
+.remoteApp .rLyrics.disconnected{opacity:.5}
+@media(orientation:landscape) and (max-height:520px){.remoteApp .rLyrics{min-height:110px;padding-top:8px;gap:4px}.remoteApp .rLyricCurrent{font-size:22px}}
+
+/* Viewport-driven lyric stages */
+main{height:var(--app-height,100dvh);max-height:var(--app-height,100dvh)}
+.lyricsViewport{height:auto;flex:1;min-height:0;width:100%}
+.remoteApp .rLyrics{height:210px;min-height:0;padding:0;margin:10px 0;gap:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#24211e,#101010 80%);border-color:#34302b}
+.remoteApp .rLyricToolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none;padding:8px 12px;color:#a49c93;font-size:11px}
+#rLyricTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remoteApp #rLyricFull{min-height:32px;padding:5px 9px;border:1px solid #45403a;border-radius:8px;background:#ffffff06;color:#c9bfb4;white-space:nowrap;font-size:11px;touch-action:manipulation}
+.remoteApp .rLyricViewport{position:relative;flex:1;min-height:0;overflow:hidden;mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+.remoteApp .rLyricTrack{position:absolute;inset:0 0 auto;will-change:transform}
+.remoteApp .rLyrics p{padding:9px 12px;margin:0;line-height:1.25}
+.remoteApp .rLyricCurrent{font-size:clamp(22px,5.8vw,32px);font-weight:650;text-shadow:0 0 28px #f36b0a35}
+.remoteApp .rLyricNear{font-size:16px;color:#8a8178;opacity:.55}
+.remoteApp .rLyricStatus{position:static;display:block;flex:none;height:20px;text-align:right;padding-right:12px}
+body.remoteLyricsFullscreen{overflow:hidden!important}
+.remoteApp .rLyrics.is-fullscreen,.remoteApp .rLyrics:fullscreen{position:fixed;inset:0;z-index:200000;width:100%;max-width:none;height:100dvh;min-height:0;margin:0;border:0;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(ellipse at 50% 40%,#24211e,#090909 80%)}
+.remoteApp .rLyrics.is-fullscreen .rLyricToolbar{padding:12px 16px;font-size:13px}
+.remoteApp .rLyrics.is-fullscreen .rLyricCurrent{font-size:clamp(32px,7vw,100px);padding:18px 4vw}
+.remoteApp .rLyrics.is-fullscreen .rLyricNear{font-size:clamp(20px,4vw,55px);padding:14px 4vw}
+@media(orientation:landscape) and (max-height:520px){.remoteApp .rLyrics{height:170px}.remoteApp .rLyrics.is-fullscreen{height:100dvh}}
+
+.lyricLine,.remoteApp .rLyrics p{font-family:var(--lyric-font-family,system-ui,sans-serif)}
+.fontStatus{font-size:11px;color:#a99b90;margin:5px 0}
+.settings #lyricFontImport{max-width:65%;min-width:0;font-size:11px}
+.remoteApp [data-cmd="seek-back"],.remoteApp [data-cmd="seek-forward"]{flex:1;min-height:54px!important;padding:13px 10px!important;font-size:16px!important;border:1px solid #514135!important;border-radius:13px!important;background:#29221c!important}
+.rSeekFeedback{position:absolute;z-index:5;inset:42% 0 auto;text-align:center;pointer-events:none;color:#ffb370;font-size:24px;font-weight:750;opacity:0}
+.rSeekFeedback.show{animation:remoteSeekPulse .7s ease forwards}
+@keyframes remoteSeekPulse{0%{opacity:0;transform:scale(.7)}20%{opacity:1;transform:scale(1.08)}100%{opacity:0;transform:translateY(-18px) scale(1)}}
+.sunsetMEffects{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;border-radius:inherit;opacity:0;transition:opacity .8s linear}
+.sunsetMEffects img{position:absolute;top:-130px;left:var(--x);width:var(--size);height:auto;opacity:.45;animation:sunsetFall var(--duration) linear var(--delay) infinite;will-change:transform}
+.sunsetMEffects.paused img{animation-play-state:paused}
+@keyframes sunsetFall{from{transform:translateY(-140px) rotate(0deg)}to{transform:translateY(calc(var(--effect-height,100dvh) + 280px)) rotate(var(--spin))}}
+.lyricsTrack,.rLyricTrack{z-index:1}
+@media(prefers-reduced-motion:reduce){.sunsetMEffects{display:none}.rSeekFeedback.show{animation:none;opacity:1}}
+
+.remoteApp #rSeekBack,.remoteApp #rSeekForward{min-height:56px!important;padding:14px 12px!important;font-size:16px!important;border-radius:13px!important;background:#29221c!important;border:1px solid #514135!important}
+.remoteApp .rDevicePanelHost{width:100%;margin:10px 0}
+.rDevices{width:100%;border:1px solid #3c332b;border-radius:12px;background:#171513;text-align:left;font-size:13px}
+.rDevices summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:10px 12px;cursor:pointer;list-style:none;color:#d7c9bb}
+.rDevices summary::-webkit-details-marker{display:none}
+.rDevices summary::after{content:'＋';color:#a89989;font-size:16px}
+.rDevices[open] summary::after{content:'−'}
+.rDevicesSummary{margin-left:auto;color:#a69888;font-size:11px;font-variant-numeric:tabular-nums}
+.rDevicesBody{padding:0 10px 10px}
+.rDevicesHelp{color:#978a7e;font-size:11px;line-height:1.65;margin:4px 2px 10px}
+.rDeviceAdd{display:flex;align-items:flex-end;gap:8px;margin:12px 0 8px}
+.rDeviceCodeLabel{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px;color:#b7a89a;font-size:11px}
+.rDeviceAdd input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;border:1px solid #4a3d32;border-radius:9px;background:#0e0d0c;color:#eee;padding:9px 10px;font-size:16px;text-transform:uppercase}
+.rDeviceAdd button{min-height:42px;border:1px solid #78512f;border-radius:9px;background:#51351f;color:#f6ddc5;padding:8px 12px;font-size:12px;white-space:nowrap}
+.rDeviceTools{display:flex;gap:14px;margin:10px 2px}
+.rDeviceTools button{border:0;background:none;color:#be9875;font-size:12px;min-height:30px;padding:2px}
+.rDeviceList{display:grid;gap:7px}
+.rDeviceRow{display:flex;align-items:center;gap:8px;padding:9px 7px;border:1px solid #332d27;border-radius:10px;background:#1d1916;min-width:0}
+.rDeviceRow.is-primary{border-color:#705034;background:#241d17}
+.rDeviceRow>input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:#d69050}
+.rDeviceInfo{flex:1;min-width:0;display:grid;gap:3px}
+.rDeviceName{width:100%;min-width:0;box-sizing:border-box;border:0;background:transparent;color:#ead7c4;padding:4px 0;font-size:14px}
+.rDeviceName::placeholder{color:#c2ad99;opacity:1}
+.rDeviceState{font-size:10px;color:#9c8b7c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rDeviceState.is-online{color:#94af8d}
+.rDevicePreview{flex:none;min-height:36px;padding:4px 8px;border:1px solid #504032;border-radius:8px;background:#30251c;color:#ccb296;font-size:11px}
+.rDevicePreview[aria-pressed=true]{color:#ffd2a3;border-color:#855d37}
+.rDeviceRemove{flex:none;width:30px;min-height:36px;border:0;border-radius:8px;background:transparent;color:#9c8570;font-size:20px}
+.rDeviceRemove:disabled{opacity:.25}
+.rDeviceNotice{margin:8px 2px 0;color:#e5bd8d;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.rDeviceNotice:empty{display:none}
+.remoteApp .rFontRow{display:grid!important;grid-template-columns:40px auto minmax(0,1fr) 40px;gap:7px!important;align-items:center}
+.remoteApp .rFontRow button{min-width:40px!important;padding:8px 4px!important}
+.remoteApp .rFontRow>span{white-space:nowrap;font-size:12px!important}
+.remoteApp .rFontRow #rFontSize{width:100%!important;min-width:0;max-width:none}
+.remoteApp .rDeviceScan{display:block;width:100%;min-height:46px;margin:10px 0 8px;padding:10px 14px;border:1px solid #8b5d32;border-radius:10px;background:#51351f;color:#ffe0bf;font:inherit;font-size:14px;font-weight:650;touch-action:manipulation}
+.rDeviceManual{border:1px solid #3b3027;border-radius:9px;margin:10px 0;padding:0 9px}
+.rDeviceManual summary{display:list-item;min-height:40px;padding:10px 2px;color:#b09b87;font-size:12px;list-style:disclosure-closed}
+.rDeviceManual summary::after{display:none}
+.rDeviceManual[open] summary{list-style:disclosure-open}
+.rDeviceManual .rDeviceAdd{margin-top:0}
+
+/* Optional TaskbarLyrics connector lives only inside settings. */
+.taskbarSync{margin:14px 0;padding:12px;border:1px solid #494035;border-radius:12px;background:#ffffff03;font-size:12px;line-height:1.6}
+.taskbarSync summary{cursor:pointer;color:#e0ba91;list-style-position:inside;font-weight:600}
+.taskbarSync label{font-size:12px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0!important}
+.taskbarSync label[for]{display:block}
+.taskbarSync .syncSwitch{min-height:36px}
+.taskbarSync .syncSwitch input{width:18px;height:18px;accent-color:#ef8b40}
+.taskbarSync p{margin:8px 0;overflow-wrap:anywhere}
+.taskbarSync .syncHint{color:#a79a8d;font-size:11px}
+.taskbarSync a{color:#e0ba91;font-size:12px}
+.taskbarSync select,.taskbarSync input[readonly]{width:100%;min-width:0;background:#25211e;color:#eee;border:1px solid #4d4237;border-radius:8px;padding:7px;font-size:12px}
+.taskbarSync input[readonly]{font-family:ui-monospace,monospace;font-size:11px}
+.taskbarSync .syncRow{display:flex;gap:7px;margin:8px 0;align-items:stretch}
+.settings .taskbarSync button{width:auto;flex:1;min-width:0;min-height:34px;margin:0;padding:6px 9px;border:1px solid #514336;background:#30271f;color:#dfc7af;font-size:11px;line-height:1.4;border-radius:8px}
+.taskbarSync .syncRow input{flex:3;width:0}
+.taskbarSync .syncRow button{flex:1}
+.taskbarSync .syncOffset{display:flex;align-items:center;gap:7px}
+.taskbarSync output{white-space:nowrap;font-variant-numeric:tabular-nums}
+.taskbarSync .syncDiagnostics{margin:10px 0;font-size:11px}
+.taskbarSync pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;color:#998a7a;max-height:180px;overflow:auto}
+.taskbarSync #kgSyncCandidates{display:grid;gap:6px}
+.taskbarSync #kgSyncOff{width:100%;background:transparent;color:#aaa}
+.taskbarSync button:disabled{opacity:.4;cursor:default}
+.taskbarSync [hidden]{display:none!important}
+
+.settings .taskbarSync select,.settings .taskbarSync input[readonly]{max-width:none;font-size:12px}
+
+.eventLuckyHostHeader{position:relative;z-index:2;flex-shrink:0;pointer-events:auto!important}.eventLuckyHostHeader button{min-width:90px;min-height:44px;pointer-events:auto!important}.eventLuckyHostPanel{box-sizing:border-box}

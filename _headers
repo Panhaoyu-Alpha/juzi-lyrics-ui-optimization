@@ -1,0 +1,18 @@
+
+# release-cache-20261205
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/remote.html
+  Cache-Control: no-cache, must-revalidate
+/remote-download.html
+  Cache-Control: no-cache, must-revalidate
+/event/host.html
+  Cache-Control: no-cache, must-revalidate
+/event/audience.html
+  Cache-Control: no-cache, must-revalidate
+/downloads/android-update.json
+  Cache-Control: no-store
+/release.json
+  Cache-Control: no-store

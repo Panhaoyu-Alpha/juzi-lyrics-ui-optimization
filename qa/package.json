@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node remote-interaction-fixes.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  }
+}

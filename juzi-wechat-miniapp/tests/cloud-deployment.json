@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "envId": "cloud1-d4gt0qa17abc07826",
+  "command": "fn deploy",
+  "deployTime": "2026-12-05T03:27:23.070Z",
+  "resources": [
+    {
+      "name": "juzi-interactive",
+      "resourceType": "EVENT",
+      "action": "create",
+      "deployedRef": "$LATEST",
+      "deployedAt": "2026-12-05T03:27:23.070Z",
+      "deployedBy": "fn deploy"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+body:not(.apple-remote) #stage .lyricLine{width:var(--lyric-width,96%);max-width:calc(100% - 16px);padding:10px 0;margin-inline:auto;overflow-wrap:anywhere}
+body:not(.apple-remote) .lyricsViewport:has(.welcomeLogo) .lyricsTrack{position:absolute;inset:0;display:grid;place-items:center;transform:none!important}
+body:not(.apple-remote) .lyricsViewport:has(.welcomeLogo) .lyricLine{padding:0;opacity:1}
+body:not(.apple-remote) .lyricsViewport:has(.welcomeLogo) .lyricSpacer{display:none}
+body:not(.apple-remote) .welcomeLogo{display:block;margin:auto;max-width:min(66vw,440px);max-height:65dvh;object-fit:contain}
+.apple-remote .rLyricViewport{height:clamp(270px,40dvh,480px);min-height:270px}
+.apple-remote .rLyricNear{font-size:clamp(14px,3.8vw,20px);padding:8px 12px!important}
+.apple-remote .rLyricNear[data-distance="2"]{opacity:.38}.apple-remote .rLyricNear[data-distance="3"]{opacity:.2}
+@media(max-height:520px) and (orientation:landscape){.apple-remote .rLyricViewport{height:230px;min-height:230px}}
+.eventSongPicker{width:min(660px,calc(100vw - 24px));max-height:85dvh;overflow:auto;margin:auto;padding:22px;border:1px solid var(--ui-border);border-radius:24px;background:#1c1c22;color:#eee;font-family:var(--ui-font)}
+.eventSongPicker header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}.eventSongPicker h2{font-size:21px;font-weight:600}
+.eventSongPicker button{min-height:44px;padding:12px;border:1px solid var(--ui-border);background:#ffffff06;color:#eee;border-radius:12px;font-size:15px;text-align:left;cursor:pointer}
+.eventSongPicker input[type=search]{width:100%;min-height:46px;padding:12px;color:#fff;background:#ffffff06;border:1px solid var(--ui-border);border-radius:12px;font-size:16px}
+.pickerSearch{display:flex;gap:12px;align-items:center}.pickerSearch label{display:flex;align-items:center;gap:5px;white-space:nowrap}.pickerResults{display:flex;flex-direction:column;gap:6px;margin-top:12px}.eventSongPicker::backdrop{background:#0009;backdrop-filter:blur(8px)}
+.suite-raffle-mode>:not(.raffleStudio){display:none!important}.suite-raffle-mode{background:#101014;display:block;overflow:auto;padding:20px}
+.raffleStudio{color:#ededf5;font-family:var(--ui-font);width:min(1200px,100%);margin:auto;text-align:left}
+.raffleHeader{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.raffleHeader small{color:var(--ui-accent);font-size:13px}.raffleHeader h2{font-size:25px;letter-spacing:-.025em;margin:6px 0;font-weight:600}
+.raffleLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.raffleLayout>section{min-width:0;background:#1c1c22;padding:22px;border-radius:24px;border:1px solid var(--ui-border)}
+.raffleStudio h3{font-size:17px;font-weight:600;margin:0 0 14px}.raffleStudio button{min-height:44px;border:1px solid var(--ui-border);border-radius:12px;background:#ffffff07;color:#eee;padding:10px 14px;font-size:14px;cursor:pointer}
+.raffleStudio input:not([type=checkbox]),.raffleStudio select{min-width:0;min-height:44px;background:#ffffff06;border:1px solid var(--ui-border);color:#eee;font-size:16px;border-radius:12px;padding:10px;width:100%}
+.raffleStudio input[type=checkbox]{accent-color:var(--ui-accent);width:20px;height:20px;min-height:20px;flex:none}
+.raffleCreate,.raffleSearch{display:flex;align-items:center;gap:10px;margin-bottom:14px}.raffleCreate button{flex:none}.raffleSearch label{display:flex;gap:6px;white-space:nowrap;align-items:center;font-size:14px}
+.raffleStudio [data-slot=ranges]{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}.raffleStudio [data-slot=ranges]>label{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.5}
+.raffleEdit{display:grid;grid-template-columns:1fr auto;gap:10px;margin:14px 0 22px}.raffleEdit label{grid-column:1/-1;font-size:13px;color:#bbb}.raffleEdit select{margin-top:6px}.raffleEdit [data-action=delete]{grid-column:1/-1;color:#ffa0a5}
+.raffleResults{max-height:260px;overflow:auto;overscroll-behavior:contain}.raffleSong{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ui-border)}.raffleSong span{font-size:14px;line-height:1.5;min-width:0;overflow-wrap:anywhere}.raffleSong button{flex:none}
+.raffleStudio details{margin-top:12px}.raffleStudio summary{min-height:44px;font-size:14px;color:#c3c3cf;cursor:pointer;padding:12px 0}
+.raffleOptions{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}.raffleOptions label{display:flex;align-items:center;gap:8px;font-size:14px}.raffleOptions input{max-width:78px}
+.raffleStudio [data-slot=pool]{font-size:13px;color:#aaaaba;line-height:1.6;margin:14px 0}
+.raffleResult{min-height:180px;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center;padding:24px;border-radius:20px;border:1px solid var(--ui-border);background:#ffffff03;margin:14px 0}
+.raffleResult strong{font-size:clamp(26px,4vw,42px);font-weight:600;overflow-wrap:anywhere;letter-spacing:-.025em}.raffleResult span{font-size:16px;color:#b9b9c7}
+.raffleActions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 24px}.raffleActions [data-action=start],.raffleActions [data-action=stop]{background:var(--ui-accent);color:var(--ui-on-accent);border:0;flex:1;font-weight:600}
+.raffleStudio button[hidden]{display:none!important}.raffleStudio [data-slot=batch]{padding-left:24px;max-height:220px;overflow:auto;margin:14px 0}.raffleStudio [data-slot=batch] li{padding:9px 4px;font-size:16px;line-height:1.5;animation:raffleArrival .22s ease-out}
+@keyframes raffleArrival{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+.raffleNotice{font-size:14px;color:var(--ui-accent);line-height:1.6;margin-bottom:12px}
+.apple-remote .raffleLayout{grid-template-columns:1fr}.apple-remote .raffleLayout>section{padding:14px}.apple-remote .raffleHeader h2{font-size:20px}.apple-remote .raffleDraw{order:-1}.apple-remote .raffleResult{min-height:140px}
+@media(max-width:760px){.suite-raffle-mode{padding:14px}.raffleLayout{grid-template-columns:1fr}.raffleLayout>section{padding:18px}.raffleHeader h2{font-size:21px}.raffleDraw{order:-1}}
+@media(prefers-reduced-motion:reduce){.raffleStudio [data-slot=batch] li{animation:none}}

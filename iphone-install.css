@@ -1,0 +1,28 @@
+.iphoneInstallEntry{display:block;width:100%;margin:12px 0 0;padding:13px 14px;border:1px solid #6c4b2e;border-radius:11px;background:#302317;color:#f0c99f;font:600 14px/1.5 system-ui;min-height:46px;touch-action:manipulation}
+.iphoneInstallEntry:disabled{opacity:1;color:#a49b87;background:#1d2019;border-color:#3d4334;cursor:default}
+.iphoneInstallGuide{box-sizing:border-box;width:min(94vw,430px);max-height:calc(100dvh - 28px);margin:auto;padding:18px;border:1px solid #6d4b2e;border-radius:18px;background:#191511;color:#e5d3c0;font:14px/1.65 system-ui;overflow:auto;text-align:left;box-shadow:0 24px 80px #0009}
+.iphoneInstallGuide::backdrop{background:#000b;backdrop-filter:blur(4px)}
+.iphoneGuideHeader{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.iphoneInstallGuide h2{margin:0;color:#f4dfc9;font-size:19px;line-height:1.4}
+.iphoneInstallGuide .iphoneGuideClose{width:40px;min-height:40px;flex:none;padding:4px;border:0;border-radius:9px;background:transparent;color:#baa187;font:20px system-ui}
+.iphoneAppPreview{display:flex;align-items:center;gap:12px;margin:16px 0}
+.iphoneAppPreview img{flex:none;border-radius:15px;box-shadow:0 4px 16px #0005}
+.iphoneAppPreview strong,.iphoneAppPreview span{display:block}
+.iphoneAppPreview strong{font-size:17px;color:#e8c7a4}
+.iphoneAppPreview span{font-size:12px;color:#ad9781;margin-top:3px}
+.iphoneBrowserTip{margin:0 0 12px;color:#b5a08c;font-size:12px}
+.iphoneInstallGuide ol{padding-left:23px;margin:0}
+.iphoneInstallGuide li{padding:0 0 12px 3px}
+.iphoneInstallGuide li b,.iphoneInstallGuide li span{display:block}
+.iphoneInstallGuide li b{font-size:14px;font-weight:650;color:#edd6be}
+.iphoneInstallGuide li span{font-size:12px;color:#aa9681;margin-top:4px}
+.iphoneFirstUse{font-size:12px;color:#b8a18b;margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#282017}
+.iphoneInstallGuide .iphoneCopyLink{width:100%;min-height:44px;padding:10px 12px;border:1px solid #8c623b;border-radius:10px;background:#513720;color:#f8dfc4;font:600 14px system-ui}
+.iphoneInstallGuide .iphoneInstallURL{box-sizing:border-box;width:100%;padding:9px;margin:10px 0 0;letter-spacing:0;text-transform:none;text-align:left;font:13px system-ui;border:1px solid #64513d;border-radius:8px;background:#0b0b0b;color:#e8c6a3;user-select:text;-webkit-user-select:text}
+.iphoneCopyStatus{font-size:12px;color:#c8ab88;margin:8px 0 0;min-height:0}
+.iphoneCopyStatus:empty{display:none}
+.iphoneInstallGuide [hidden],.iosRemote a[hidden]{display:none!important}
+.iosRemote .remoteApp{padding-top:max(12px,env(safe-area-inset-top))!important;padding-left:max(12px,env(safe-area-inset-left))!important;padding-right:max(12px,env(safe-area-inset-right))!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
+.iosRemote .rDeviceName{font-size:16px}
+.iosRemote .rDevices input,.iosRemote .rPanels input,.iosRemote .rPanels select{font-size:16px}
+@media(orientation:landscape) and (max-height:500px){.iphoneInstallGuide{max-height:calc(100dvh - 16px);padding:12px 18px}.iphoneAppPreview{margin:8px 0}.iphoneAppPreview img{width:44px;height:44px}.iphoneInstallGuide li{padding-bottom:8px}}

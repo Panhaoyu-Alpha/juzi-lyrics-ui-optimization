@@ -1,0 +1,27 @@
+<view class="page">
+  <text class="eyebrow">桔子好声音 · 小程序验证</text>
+  <view class="title">先看看，能不能读到。</view>
+  <view class="intro">点击开始，保持页面在前台，轻摇手机约 12 秒。数字变化才说明收到了数据。</view>
+  <view wx:if="{{simulator}}" class="notice">当前是开发者工具模拟器。请点击工具栏“预览”，用手机微信扫码验证。</view>
+  <view class="card">
+    <text class="eyebrow">{{environment}}</text>
+    <view class="headline">{{running ? seconds + ' 秒' : '摇动数据检测'}}</view>
+    <view class="summary" aria-role="status">{{summary}}</view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button wx:if="{{!running}}" bindtap="onStart" hover-class="pressed">{{reason ? '重新检测' : '开始检测'}} · 12 秒</button>
+    <button wx:else bindtap="onStop" hover-class="pressed" class="secondary">结束检测</button>
+    <view class="metric"><text>收到加速度回调</text><text class="number">{{events}}</text></view>
+    <view class="metric"><text>有效坐标数据</text><text class="number">{{valid}}</text></view>
+    <view class="metric"><text>检测到数据变化</text><text class="number">{{changes}}</text></view>
+    <view class="axes"><text>X / Y / Z（接口原值）</text><text class="coordinates">{{axes}}</text></view>
+  </view>
+  <view class="card">
+    <view class="section-title">把结果发回来</view>
+    <view class="intro compact">检测结束后复制结果，便于确认是接口失败、空数据，还是已经能够识别摇动。</view>
+    <button class="secondary" bindtap="onCopy" hover-class="pressed">复制检测结果</button>
+    <button class="text-button" bindtap="onDetails" hover-class="pressed">{{details ? '收起' : '查看'}}详细记录</button>
+    <text wx:if="{{details}}" class="report" selectable>{{report}}</text>
+  </view>
+  <view class="footer">仅在本页临时处理运动数据，不联网、不录音、不定位。退出或切到后台即停止。本版本不连接抽奖房间。</view>
+  <text class="app-id">AppID {{appid}}</text>
+</view>

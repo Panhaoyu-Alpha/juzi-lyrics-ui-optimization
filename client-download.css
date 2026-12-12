@@ -1,0 +1,34 @@
+.moreMenu .clientDownloadLink{display:block;width:100%;min-height:46px;margin:4px 0;padding:10px 14px;text-align:left;border:1px solid #333;border-radius:10px;background:#24211f;color:#eee;font-size:14px;text-decoration:none}
+.moreMenu .clientDownloadLink::after{content:attr(data-label);margin-left:12px}
+.remoteInstallLink{display:block;width:fit-content;margin:14px auto 0;color:#d3ac83;font-size:13px;line-height:1.6;text-underline-offset:4px}
+.clientDownloadDialog{position:fixed;width:min(94vw,760px);max-height:calc(100dvh - 28px);margin:auto;padding:24px 22px 22px;border:1px solid #5d4935;border-radius:20px;background:#15120f;color:#eee;overflow:auto;box-shadow:0 24px 100px #0009}
+.clientDownloadDialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.clientDownloadClose{position:absolute;right:8px;top:8px;width:40px;min-height:40px;border:0;border-radius:10px;background:transparent;color:#c1a98f;font-size:18px;cursor:pointer}
+.clientDownloads{max-width:800px;margin:0 auto;font:14px/1.6 system-ui,-apple-system,"Microsoft YaHei",sans-serif;text-align:left}
+.clientDownloadHeader{display:flex;align-items:center;gap:14px;margin:0 28px 20px 0}
+.clientDownloadHeader img{flex:none;border-radius:14px;width:68px;height:68px;object-fit:contain;background:#fff}
+.clientDownloadHeader h1{font-size:23px;line-height:1.35;margin:0 0 5px;color:#f2dfca}
+.clientDownloadHeader p{font-size:12px;line-height:1.6;color:#a3917d;margin:0}
+.clientDownloadGrid{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:20px;align-items:start}
+.clientDownloadOptions{min-width:0;display:grid;gap:12px}
+.clientDownloadCard{padding:16px;border:1px solid #403226;border-radius:14px;background:#211a14;min-width:0}
+.clientDownloadCard.is-recommended{border-color:#9b6a3c;background:#2a1e14}
+.clientPlatformTag{font-size:10px;font-weight:650;letter-spacing:.12em;color:#b99875}
+.clientDownloadCard h2{font-size:18px;margin:3px 0 5px;color:#ecd3b9;line-height:1.4}
+.clientDownloadCard p{font-size:12px;color:#af9a84;line-height:1.6;margin:0 0 12px}
+.clientDownloadAction{display:block;padding:10px 12px;border:1px solid #a26b35;border-radius:9px;background:#815024;color:#fff;text-decoration:none;font-size:14px;font-weight:650;text-align:center;min-height:44px;touch-action:manipulation}
+.clientDownloadAction.is-secondary{background:#34271b;border-color:#725436;color:#e8c8a4}
+.clientDownloadCard small{display:block;font-size:11px;color:#a28d77;line-height:1.6;margin-top:8px}
+.clientInstallSteps{margin-top:10px;color:#bfa386;font-size:12px}
+.clientInstallSteps summary{cursor:pointer;min-height:30px;padding:4px 0}
+.clientInstallSteps ol{margin:7px 0 0;padding-left:18px;color:#a68f77}
+.clientInstallSteps li{padding-bottom:6px}
+.clientWebRemote{padding:6px 2px;color:#bfa082;font-size:12px;text-decoration:underline;text-underline-offset:3px;line-height:1.7}
+.clientDownloadQR{padding:12px;border:1px solid #3b3026;border-radius:14px;background:#1c1712}
+.clientDownloadQR summary{font-size:12px;color:#c5ad93;cursor:pointer;line-height:1.7;margin-bottom:10px}
+.clientDownloadQRCode{padding:8px;border-radius:10px;background:#fff;color:#30261d;text-align:center;overflow-wrap:anywhere}
+.clientDownloadQRCode svg{display:block;width:100%;height:auto}
+.clientDownloadQR p{font-size:11px;color:#a48e77;line-height:1.6;text-align:center;margin:10px 0 0}
+.clientDownloads a:focus-visible,.clientDownloads summary:focus-visible,.clientDownloadClose:focus-visible{outline:2px solid #f4b575;outline-offset:3px}
+.clientDownloadPage{box-sizing:border-box;min-height:100vh;min-height:100dvh;margin:0;padding:clamp(24px,7vh,70px) max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 0,#2b2015,#0b0b0b 65%);color:#eee}
+@media(max-width:699px){.clientDownloadGrid{grid-template-columns:minmax(0,1fr);gap:14px}.clientDownloadDialog{padding:24px 14px 16px}.clientDownloadHeader{gap:10px;margin-right:20px;margin-bottom:16px}.clientDownloadHeader img{width:56px;height:56px;border-radius:12px}.clientDownloadHeader h1{font-size:20px}.clientDownloadHeader p{font-size:11px}.clientDownloadQR{max-width:none}.clientDownloadQRCode{max-width:220px;margin:0 auto}}

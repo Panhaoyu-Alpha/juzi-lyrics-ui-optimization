@@ -1,1 +1,4 @@
 relay
+.wrangler
+.git
+wrangler.toml

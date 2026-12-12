@@ -1,0 +1,41 @@
+【历史说明】以下为 v0.1 传感器诊断说明。当前 v0.2 观众小程序的使用方法请阅读同目录《观众小程序使用说明.txt》。
+
+桔子好声音 · 微信原生摇动检测 v0.1.0
+
+AppID：wx118ded46a66b05a4
+
+当前完成的是独立检测工程，用来验证微信小程序能否读取手机加速度。
+它不连接抽奖房间，不改动现有桔子、识捞网站，也不代表完整抽奖小程序已上线。
+
+如何真机检测
+1. 安装微信官方开发者工具：https://developers.weixin.qq.com/miniprogram/dev/devtools/stable.html
+2. 用注册该小程序的管理员微信扫码登录开发者工具。
+3. 点击“导入项目”，选择本说明所在的 juzi-wechat-miniapp 整个文件夹。
+4. 确认 AppID 为 wx118ded46a66b05a4。无需云开发、服务器或 AppSecret。
+5. 编译后点击“预览”，用手机微信扫码打开。
+6. 在手机上点击“开始检测”，保持前台，轻摇约 12 秒。
+7. 查看收到回调、有效坐标、数据变化三项，再复制结果发回。
+
+这一步的二维码来自微信开发者工具预览，不是原有网页的抽奖二维码。
+若当前微信号不被允许预览，请先由管理员在小程序后台检查开发成员权限；不要更换成测试号冒充该 AppID 已验证。
+如果接口失败，结果保留微信实际返回的错误文字，据此检查基础库、设备或后台声明要求。
+开发者工具的模拟传感器结果不算手机真机验证；页面会明确标识模拟器。
+
+隐私与停止行为
+仅点击开始后监听。12 秒到时、手动结束、退出或切后台都会停止监听。
+不请求手机号、昵称、头像或登录身份；不录音、不定位；不联网、不上传、不持久保存运动数据。
+只有点击复制时，汇总结果才会写入剪贴板，由你决定是否发送。
+
+测试
+在安装了 Node.js 的电脑上运行：node --test tests/motion-session.test.cjs
+自动测试验证接口失败、无数据、无效数据、静止、数据变化、重复开始、停止、后台中断等分支。
+自动测试使用模拟微信接口，不等于微信开发者工具编译或手机真机识别成功。
+
+后续
+先根据真机数据确认小程序通道可用，再设计与现有主持人端房间、40 秒计时和排名的连接。
+网站仍部署在 Cloudflare；此检测工程暂不需要配置网络域名或变更现有服务。
+
+官方接口参考
+https://developers.weixin.qq.com/miniprogram/dev/api/device/accelerometer/wx.startAccelerometer.html
+https://developers.weixin.qq.com/miniprogram/dev/api/device/accelerometer/wx.onAccelerometerChange.html
+https://github.com/wechat-miniprogram/api-typings

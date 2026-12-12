@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/room/index",
+    "pages/motion/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "桔子好声音现场互动",
+    "navigationBarBackgroundColor": "#151518",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#101012",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

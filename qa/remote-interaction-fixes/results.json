@@ -1,0 +1,13 @@
+{
+  "kind": "Real browser UI with isolated MQTT relay; synthetic identities and test lyrics",
+  "passed": 6,
+  "checks": [
+    "中奖人数清空及输入12时不被实时消息覆盖，Enter后主持端与Remote保持12",
+    "非法中奖人数不发送；改回有效值可继续使用",
+    "主持工具滚动后投票卡片完整展开，真实加入前0人、真实加入后1人",
+    "投票开关、结算、清空可操作，观众端随开关变化",
+    "新版完整歌词同步启用时，播放暂停图标及可读标签正确切换",
+    "手机小屏主持工具自然滚动，投票开关和操作不再被压缩裁切"
+  ],
+  "issues": []
+}

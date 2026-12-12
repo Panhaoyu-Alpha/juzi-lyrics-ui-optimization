@@ -1,0 +1,33 @@
+{
+  "appid": "wx118ded46a66b05a4",
+  "projectname": "juzi-live-interactive",
+  "description": "桔子好声音现场互动：微信身份、房间、投票和摇一摇",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "setting": {
+    "es6": true,
+    "minified": true,
+    "urlCheck": true
+  },
+  "packOptions": {
+    "ignore": []
+  },
+  "libVersion": "3.18.2",
+  "condition": {
+    "miniprogram": {
+      "list": [
+        {
+          "name": "观众现场房间",
+          "pathName": "pages/room/index",
+          "query": ""
+        },
+        {
+          "name": "摇动数据诊断",
+          "pathName": "pages/motion/index",
+          "query": ""
+        }
+      ]
+    }
+  }
+}

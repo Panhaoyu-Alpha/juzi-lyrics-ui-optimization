@@ -1,0 +1,16 @@
+{
+  "version": "0.3.0",
+  "backendAutomatedTests": 19,
+  "nativeAutomatedTests": 25,
+  "officialWxmlCompiled": true,
+  "officialWxssCompiled": true,
+  "automaticIdentity": true,
+  "automaticMotionOnParticipation": true,
+  "singleHostQr": true,
+  "shakePhoneGuide": true,
+  "realMotionVerified": false,
+  "realWeChatIdentityVerified": false,
+  "directScanLaunchVerified": false,
+  "webVersion": "2026.12.05.8",
+  "wechatPublished": false
+}

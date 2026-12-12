@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "name": "冰蓝流光抽象波纹背景",
+    "src": "assets/backgrounds/preset-01.png",
+    "thumb": "assets/backgrounds/thumb-01.webp"
+  },
+  {
+    "id": 2,
+    "name": "彩色渐变玻璃弧线抽象背景",
+    "src": "assets/backgrounds/preset-02.png",
+    "thumb": "assets/backgrounds/thumb-02.webp"
+  },
+  {
+    "id": 3,
+    "name": "星尘流光与梦幻波纹",
+    "src": "assets/backgrounds/preset-03.png",
+    "thumb": "assets/backgrounds/thumb-03.webp"
+  },
+  {
+    "id": 4,
+    "name": "暖金珊瑚云雾渐变背景",
+    "src": "assets/backgrounds/preset-04.png",
+    "thumb": "assets/backgrounds/thumb-04.webp"
+  },
+  {
+    "id": 5,
+    "name": "柔和蜡彩水彩渐变背景",
+    "src": "assets/backgrounds/preset-05.png",
+    "thumb": "assets/backgrounds/thumb-05.webp"
+  },
+  {
+    "id": 6,
+    "name": "流动渐变丝带波纹背景",
+    "src": "assets/backgrounds/preset-06.png",
+    "thumb": "assets/backgrounds/thumb-06.webp"
+  },
+  {
+    "id": 7,
+    "name": "深色银灰流光科技背景",
+    "src": "assets/backgrounds/preset-07.png",
+    "thumb": "assets/backgrounds/thumb-07.webp"
+  },
+  {
+    "id": 8,
+    "name": "深邃紫蓝星云烟雾背景",
+    "src": "assets/backgrounds/preset-08.png",
+    "thumb": "assets/backgrounds/thumb-08.webp"
+  },
+  {
+    "id": 9,
+    "name": "深邃金纹烟墨大理石纹理背景",
+    "src": "assets/backgrounds/preset-09.png",
+    "thumb": "assets/backgrounds/thumb-09.webp"
+  },
+  {
+    "id": 10,
+    "name": "青绿流光水波背景",
+    "src": "assets/backgrounds/preset-10.png",
+    "thumb": "assets/backgrounds/thumb-10.webp"
+  }
+]

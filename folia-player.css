@@ -1,0 +1,11 @@
+#foliaPanel{position:fixed;inset:0;z-index:19000;background:#0d1016;display:flex;flex-direction:column;color:#f2f4f7;padding-top:env(safe-area-inset-top)}
+#foliaPanel[hidden]{display:none}
+#foliaPanel header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 18px;border-bottom:1px solid #ffffff15;background:#11151d}
+#foliaPanel strong{font-size:19px;font-weight:650;letter-spacing:.03em}
+#foliaPanel small{font-size:12px;font-weight:400;color:#b1b9ca;margin-left:5px}
+#foliaStatus{display:block;font-size:11px;color:#9ca9ba;margin-top:3px;max-width:50vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#foliaPanel nav{display:flex;align-items:center;gap:8px}
+#foliaPanel button,#foliaPanel a{font:inherit;font-size:12px;color:#d9e0eb;border:1px solid #ffffff20;background:#ffffff08;border-radius:9px;padding:8px 12px;text-decoration:none;cursor:pointer}
+#foliaPanel #foliaStage{border-color:#ff9b4540;background:#ff9b4510;color:#ffbe88}
+#foliaPanel iframe{width:100%;flex:1;min-height:0;border:0}
+@media(max-width:600px){#foliaPanel header{padding:8px;gap:7px}#foliaPanel small,#foliaPanel nav a{display:none}#foliaPanel button{font-size:11px;padding:8px}#foliaStatus{max-width:42vw}}

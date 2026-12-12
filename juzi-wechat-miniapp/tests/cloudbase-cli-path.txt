@@ -1,0 +1,1 @@
+C:\Users\练\AppData\Local\npm-cache\_npx\1faf1319747285aa\node_modules\@cloudbase\cli\bin\tcb

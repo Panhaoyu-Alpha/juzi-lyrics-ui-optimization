@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12101A">
+<title>观众互动 · 主机控制台</title>
+<link rel="icon" href="../assets/icons/icon-192.png">
+<script src="assets/mqtt.min.js?v=20261212.1"></script>
+<script src="assets/qrcode.min.js?v=20261212.1"></script>
+<script src="assets/song_catalog.js?v=20261212.1"></script><script src="../font-manager.js?v=20261212.1"></script><script src="../special-effects.js?v=20261212.1"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-user-select:none; user-select:none; }
+  html,body { height:100%; }
+  body {
+    background: radial-gradient(1200px 700px at 50% -10%, #2A2340 0%, #12101A 55%, #0B0A12 100%);
+    color:#F3EEE4; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    display:flex; flex-direction:column; min-height:100vh; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  header {
+    padding:18px 20px 10px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  header .logo { height:36px; width:auto; }
+  header h1 { font-size:22px; font-weight:800; letter-spacing:1px; }
+  header h1 em { font-style:normal; color:#FFC24B; }
+  header .tag { font-size:12px; color:#8D86A3; letter-spacing:2px; }
+
+  .byline { text-align:center; font-size:11px; color:#5A536B; letter-spacing:6px; padding:4px 0 14px; }
+
+  .wrap { flex:1; width:100%; max-width:1480px; margin:0 auto; padding:14px 20px 24px; }
+
+  /* 连接条 */
+  .conn { display:flex; align-items:center; gap:8px; font-size:13px; color:#8D86A3; padding:4px 2px 12px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#5A536B; transition:background .3s; }
+  .dot.ok { background:#4CD97B; box-shadow:0 0 8px #4CD97B; }
+  .dot.bad { background:#FF5D5D; }
+
+  /* 主布局 */
+  .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:stretch; }
+  @media (max-width:1050px){ .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .songVoteCard { grid-column:1 / -1; } }
+  @media (max-width:650px){ .grid { grid-template-columns:minmax(0,1fr); } .songVoteCard { grid-column:auto; } }
+
+  .card {
+    background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.09); border-radius:20px; padding:18px; min-width:0;
+  }
+  .card h2 { font-size:13px; color:#8D86A3; letter-spacing:2px; margin-bottom:12px; font-weight:600; }
+
+  /* 二维码卡 */
+  .qrBox { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  #qr { padding:10px; background:#fff; border-radius:16px; width:min(340px,100%); height:auto; aspect-ratio:1; display:flex; align-items:center; justify-content:center; }
+  #qr img, #qr canvas { width:100% !important; height:100% !important; }
+  .roomRow { display:flex; align-items:center; gap:10px; }
+  .roomCode { font-size:34px; font-weight:900; letter-spacing:6px; color:#FFC24B; font-variant-numeric:tabular-nums; }
+  .roomCopy { font-size:12px; color:#9B93B3; border:1px solid rgba(255,255,255,.2); border-radius:999px; padding:5px 12px; cursor:pointer; background:none; }
+  .roomCopy:active { background:rgba(255,255,255,.12); }
+  .qrHint { font-size:12px; color:#8D86A3; text-align:center; line-height:1.7; }
+  .qrHint b { color:#F3EEE4; font-weight:600; }
+
+  /* 成员卡 */
+  .countRow { display:flex; align-items:baseline; gap:8px; margin-bottom:10px; }
+  .countNum { font-size:44px; font-weight:900; color:#FFC24B; line-height:1; }
+  .countTxt { font-size:13px; color:#8D86A3; }
+  .memberViewport { height:230px; overflow:hidden; position:relative; mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 93%,transparent); }
+  .memberTrack { display:flex; flex-direction:column; }
+  .memberTrack.scrolling { animation:rosterScroll var(--roster-duration,24s) linear infinite; }
+  .memberTrack:hover, .memberTrack:focus-within { animation-play-state:paused; }
+  @keyframes rosterScroll { to { transform:translateY(-50%); } }
+  #memberList, #memberListCopy { list-style:none; display:flex; flex-direction:column; gap:6px; flex:none; width:100%; }
+  #memberListCopy { pointer-events:none; }
+  #memberList li {
+    display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:12px; flex:none;
+    background:rgba(255,255,255,.05); font-size:14px;
+  }
+  #memberList li.off { opacity:.42; }
+  #memberList li.in { border:1px solid rgba(255,194,75,.5); background:rgba(255,194,75,.08); }
+  #memberList li.in .id { color:#FFE9B8; }
+  #memberList li .no { width:26px; height:26px; border-radius:50%; background:#FFC24B; color:#12101A; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:13px; flex:none; }
+  #memberList li .id { color:#C9C2D9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #memberList li .id.nick { color:#FFF4D6; font-size:18px; font-weight:900; }
+  #memberList li .badge { margin-left:auto; font-size:11px; color:#FFC24B; border:1px solid rgba(255,194,75,.4); border-radius:999px; padding:2px 8px; flex:none; }
+  .empty { font-size:13px; color:#6E6780; padding:14px 4px; text-align:center; }
+  .historyHead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,.09); }
+  .historyHead h2 { margin:0; }
+  .historyCount { color:#FFC24B; font-variant-numeric:tabular-nums; }
+  .clearHistoryBtn { border:1px solid rgba(255,255,255,.2); border-radius:999px; padding:6px 11px; background:transparent; color:#C9C2D9; font:inherit; font-size:11px; cursor:pointer; }
+  .clearHistoryBtn:hover:not(:disabled) { border-color:rgba(255,194,75,.65); color:#FFE9B8; }
+  .clearHistoryBtn:disabled { opacity:.4; cursor:not-allowed; }
+  #winnerHistoryList { list-style:none; max-height:120px; overflow:auto; display:flex; flex-direction:column; gap:5px; margin-top:9px; }
+  #winnerHistoryList li { display:flex; align-items:center; gap:9px; padding:7px 10px; border-radius:10px; background:rgba(255,194,75,.055); color:#D8D1E4; font-size:12px; }
+  #winnerHistoryList .historyNo { color:#FFC24B; font-weight:800; flex:none; }
+  #winnerHistoryList .historyName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #winnerHistoryList .historyTime { margin-left:auto; color:#777086; font-size:10px; flex:none; }
+  #winnerHistoryList .historyEmpty { justify-content:center; color:#6E6780; background:transparent; }
+  .historyNote { margin-top:7px; color:#6E6780; font-size:10px; line-height:1.5; }
+  .songVoteCard { margin:0; position:relative; overflow:hidden; background:linear-gradient(145deg,rgba(255,194,75,.075),rgba(255,255,255,.035) 55%,rgba(126,91,196,.08)); }
+  .songVoteCard::before { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.035) 48%,transparent 72%); background-size:220% 100%; animation:voteSheen 9s ease-in-out infinite; }
+  @keyframes voteSheen { 0%,100% { background-position:120% 0; } 50% { background-position:-30% 0; } }
+  .songVoteCard > * { position:relative; }
+  .songVoteSummary { margin:-2px 0 10px; color:#8D86A3; font-size:12px; }
+  .songVoteToggleRow { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 0 12px; padding:9px 11px; border-radius:12px; background:rgba(255,255,255,.035); }
+  .songVoteToggleRow label { display:flex; align-items:center; gap:8px; color:#FFE9B8; font-size:12px; font-weight:700; cursor:pointer; }
+  .songVoteToggleRow input { width:17px; height:17px; accent-color:#FFC24B; }
+  .songVoteAvailability { color:#8D86A3; font-size:11px; }
+  .songVoteSummary b { color:#FFC24B; font-size:20px; }
+  .songVoteToolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .songVoteRoundStatus { color:#8D86A3; font-size:12px; }
+  .songVoteActions { display:flex; gap:8px; }
+  .songVoteActions button { border:1px solid rgba(255,255,255,.18); border-radius:999px; padding:7px 12px; background:rgba(255,255,255,.05); color:#D8D1E4; font:inherit; font-size:12px; cursor:pointer; }
+  .songVoteActions #settleSongVotesBtn { border-color:rgba(255,194,75,.45); color:#FFE2A3; background:rgba(255,194,75,.1); }
+  .songVoteActions button:disabled { opacity:.42; cursor:not-allowed; }
+  #songVoteList { list-style:none; display:flex; flex-direction:column; gap:7px; max-height:300px; overflow:auto; }
+  #songVoteList li { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid rgba(255,194,75,.16); border-radius:12px; background:rgba(255,194,75,.055); animation:voteRowIn .32s ease both; animation-delay:calc(var(--rank,0) * 45ms); transition:background .25s,border-color .25s,transform .25s; }
+  @keyframes voteRowIn { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+  #songVoteList li.leader { border-color:rgba(255,194,75,.52); background:linear-gradient(100deg,rgba(255,194,75,.18),rgba(255,194,75,.07)); box-shadow:inset 3px 0 #FFC24B,0 0 22px rgba(255,194,75,.07); }
+  #songVoteList .voteSongInfo { min-width:0; flex:1; }
+  #songVoteList .voteSongTitle { display:block; color:#FFF4D6; font-size:15px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #songVoteList .voteSongArtist { display:block; margin-top:3px; color:#8D86A3; font-size:11px; }
+  #songVoteList .voteSongCount { flex:none; min-width:62px; text-align:center; padding:6px 10px; border-radius:999px; background:rgba(255,194,75,.16); color:#FFD77A; font-size:13px; font-weight:900; font-variant-numeric:tabular-nums; animation:voteCountIn .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes voteCountIn { 0% { transform:scale(.84); opacity:.6; } 65% { transform:scale(1.08); } 100% { transform:scale(1); opacity:1; } }
+  @media (prefers-reduced-motion:reduce){ .memberTrack.scrolling,.songVoteCard::before,#songVoteList li,#songVoteList .voteSongCount { animation:none; } }
+  #songVoteList .voteEmpty { display:block; text-align:center; color:#6E6780; font-size:13px; padding:18px 8px; border:0; background:none; }
+
+  .drawOptions { margin:18px auto 0; display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; }
+  .drawOption { display:flex; align-items:center; gap:8px; color:#C9C2D9; font-size:13px; }
+  .drawOption select, .drawOption input { border:1px solid rgba(255,255,255,.18); border-radius:10px; background:#211C31; color:#F3EEE4; padding:9px 12px; font:inherit; outline:none; }
+  .drawOption select:focus, .drawOption input:focus { border-color:#FFC24B; }
+  .drawOption input { width:76px; text-align:center; font-weight:800; }
+  .drawOption input[type=checkbox] { width:17px; height:17px; padding:0; accent-color:#FFC24B; }
+  .drawOption:has(:disabled) { opacity:.55; }
+
+  /* 开始按钮 */
+  .startZone { margin-top:18px; display:flex; justify-content:center; }
+  #startBtn {
+    border:none; cursor:pointer; border-radius:999px; padding:18px 64px; font-size:22px; font-weight:900; letter-spacing:4px;
+    color:#1A1405; background:linear-gradient(180deg,#FFD77A,#FFB020); box-shadow:0 10px 30px rgba(255,176,32,.35), inset 0 1px 0 rgba(255,255,255,.5);
+    transition:transform .12s, filter .2s; font-family:inherit;
+  }
+  #startBtn:active { transform:scale(.96); }
+  #startBtn:disabled { filter:grayscale(.7) brightness(.8); cursor:not-allowed; }
+  #startBtn.rolling { background:linear-gradient(180deg,#8D86A3,#5A536B); color:#E7E2F0; box-shadow:none; }
+  .startZone { gap:14px; flex-wrap:wrap; }
+  #stopPickBtn {
+    border:none; cursor:pointer; border-radius:999px; padding:18px 48px; font-size:22px; font-weight:900; letter-spacing:4px;
+    color:#FFF; background:linear-gradient(180deg,#FF7A5C,#E0483D); box-shadow:0 10px 30px rgba(224,72,61,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .12s, filter .2s; font-family:inherit;
+  }
+  #stopPickBtn:active { transform:scale(.96); }
+  #stopPickBtn:disabled { filter:grayscale(.7) brightness(.8); cursor:not-allowed; }
+  .startHint { text-align:center; font-size:12px; color:#6E6780; margin-top:10px; min-height:16px; }
+
+  /* 中奖遮罩 */
+  #winnerOverlay {
+    position:fixed; inset:0; z-index:50; display:none; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    background:radial-gradient(900px 600px at 50% 42%, rgba(255,192,75,.28), rgba(18,16,26,.94) 70%);
+    backdrop-filter:blur(4px); text-align:center; padding:24px;
+  }
+  #winnerOverlay.show { display:flex; animation:fadeIn .3s ease both; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .winLabel { font-size:14px; letter-spacing:6px; color:#C9B27A; }
+  .winNo { font-size:clamp(72px,20vw,160px); font-weight:900; color:#FFC24B; line-height:1.05; text-shadow:0 0 40px rgba(255,192,75,.55); font-variant-numeric:tabular-nums; }
+  .winWho { font-size:clamp(22px,4vw,34px); color:#F3EEE4; font-weight:900; }
+  .winNo.multiple { font-size:clamp(42px,10vw,88px); }
+  .winnerList { width:min(700px,90vw); max-height:30vh; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .winnerItem { display:flex; align-items:baseline; justify-content:center; gap:12px; width:100%; }
+  .winnerItem .winnerNo { color:#FFC24B; font-size:clamp(16px,3vw,23px); font-weight:800; }
+  .winnerItem .winnerName { color:#FFF4D6; font-size:clamp(22px,5vw,36px); font-weight:900; overflow-wrap:anywhere; }
+  .winSub { font-size:13px; color:#8D86A3; margin-top:4px; }
+  #againBtn {
+    margin-top:26px; border:none; cursor:pointer; border-radius:999px; padding:14px 44px; font-size:17px; font-weight:800; letter-spacing:2px;
+    color:#1A1405; background:linear-gradient(180deg,#FFD77A,#FFB020); box-shadow:0 8px 24px rgba(255,176,32,.35); font-family:inherit;
+  }
+  #againBtn:active { transform:scale(.96); }
+  #resetBtn {
+    margin-top:14px; border:1px solid rgba(255,255,255,.28); background:none; color:#C9C2D9; cursor:pointer;
+    border-radius:999px; padding:11px 30px; font-size:14px; font-weight:700; letter-spacing:2px; font-family:inherit;
+  }
+  #resetBtn:active { background:rgba(255,255,255,.1); }
+  .confetti { position:absolute; width:10px; height:16px; border-radius:2px; opacity:0; animation:fall 2.6s ease-in forwards; }
+  @keyframes fall {
+    0% { transform:translateY(-20vh) rotate(0); opacity:1; }
+    100% { transform:translateY(110vh) rotate(720deg); opacity:0; }
+  }
+  #countdownOverlay {
+    position:fixed; inset:0; z-index:45; display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    background:radial-gradient(circle,rgba(255,194,75,.18),rgba(18,16,26,.94) 62%); text-align:center; pointer-events:none;
+  }
+  #countdownOverlay.show { display:flex; }
+  .countdownKicker { color:#D8C99F; font-size:13px; letter-spacing:5px; }
+  #countdownNum { color:#FFD77A; font-size:clamp(110px,28vw,220px); font-weight:1000; line-height:1; font-variant-numeric:tabular-nums; text-shadow:0 0 55px rgba(255,194,75,.55); animation:countPop .72s cubic-bezier(.18,.78,.25,1) both; }
+  @keyframes countPop { 0%{transform:scale(1.55);opacity:.25} 55%{transform:scale(.94);opacity:1} 100%{transform:scale(1)} }
+  .toast {
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:#2A2340; color:#F3EEE4;
+    padding:10px 18px; border-radius:999px; font-size:13px; border:1px solid rgba(255,255,255,.14); opacity:0; transition:opacity .25s; z-index:60; pointer-events:none;
+  }
+  .toast.show { opacity:1; }
+#songStage:not([hidden]){height:clamp(270px,42svh,460px);min-height:0;padding:8px clamp(14px,4vw,64px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.55rem;text-align:center;border-bottom:1px solid #53432c;background:radial-gradient(ellipse at top,#342838,#17131c 75%)}
+.songMeta,.songTools{display:flex;gap:1rem;align-items:center;justify-content:center;flex-wrap:wrap}.songMeta time{color:#ffcf72;font-variant-numeric:tabular-nums}
+#songLine{font-size:clamp(32px,5.2vw,84px);font-weight:750;line-height:1.2}#songNext,#songNote{color:#c4bacd}
+.songTools button,.songTools input{background:#322b38;color:white;border:1px solid #776578;padding:8px;border-radius:8px}.songTools input{width:4rem}#songBegin{background:#ffc24b;color:#251d0e}
+#songStage[data-final="true"] time{font-size:2em}
+
+#songStage{position:relative;overflow:visible;margin:6px 12px;border:1px solid #322b37;border-radius:18px}
+#songPrev,#songNext{font-size:clamp(14px,1.6vw,24px);line-height:1.2;min-height:1.2em;color:#736a7a}
+#songLine{max-width:96%;color:#fff;text-shadow:0 0 25px #f36b0a35}
+.songMeta{font-size:12px;color:#9a909e}.songMeta time{font-size:14px}
+.songTools{gap:8px;font-size:11px}.songTools button,.songTools input,.songTools summary{font-size:11px;padding:5px 9px;background:transparent;border-color:#423849;color:#a99bad}
+#songBegin{background:#332a20;color:#dcb47c;border-color:#675031}
+#songNote{font-size:11px;min-height:1em}
+
+
+#songClock{font-variant-numeric:tabular-nums}
+@media(max-width:650px){#songStage{margin:6px 10px;height:310px}#songLine{font-size:clamp(28px,7vw,44px)}.songTools{gap:4px}}
+header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8px}#songLine{width:100%;max-width:100%}#songTitle{font-size:12px}body{height:auto;min-height:100dvh}
+#songStage:not([hidden]){height:auto;flex:1 0 clamp(280px,38dvh,500px)}
+.wrap{flex:0 0 auto}
+@media(max-width:650px){#songStage:not([hidden]){flex-basis:310px}}
+#songLine,#songPrev,#songNext{font-family:var(--lyric-font-family,system-ui,sans-serif)}#songStage>.songMeta,#songStage>#songPrev,#songStage>#songLine,#songStage>#songNext,#songStage>.songTools,#songStage>#songNote{position:relative;z-index:1}
+</style>
+<link rel="stylesheet" href="../special-effects.css?v=20261212.1"><link rel="stylesheet" href="../apple-skin.css?v=20261212.1"><script src="../apple-skin.js?v=20261212.1" defer></script>
+<link rel="stylesheet" href="../event-upgrade.css?v=20261212.1"><link rel="stylesheet" href="../mini-host-bridge.css?v=20261212.1"><script defer src="../mini-host-bridge.js?v=20261212.1"></script><link rel="stylesheet" href="../event-visuals.css?v=20261212.1"><script src="../event-visuals.js?v=20261212.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261212.1"><script src="../ui-foundation.js?v=20261212.1" defer></script><link rel="stylesheet" href="../live-shake-stage.css?v=20261212.1"><script src="../festival-background.js?v=20261212.1"></script><script src="../live-shake-stage.js?v=20261212.1"></script><link rel="stylesheet" href="../event-qr-layout.css?v=20261212.1"><script defer src="../event-qr-layout.js?v=20261212.1"></script><link rel="stylesheet" href="../festival-stage.css?v=20261212.1"></head>
+<body class="apple-ui apple-event" data-brand="juzi">
+<header>
+  <img class="logo" src="assets/logo.png" alt="桔子好声音">
+  <h1>观众互动<em>·</em>控制台</h1>
+  <span class="tag">HOST CONSOLE</span>
+</header>
+
+<div class="conn">
+  <div class="dot" id="connDot"></div>
+  <span id="connTxt">正在连接服务器…</span>
+</div>
+
+<section id="songStage" hidden>
+  <div class="songMeta"><strong id="songTitle"></strong><time id="songClock"></time></div>
+  <div id="songPrev"></div><div id="songLine"></div><div id="songNext"></div>
+  <div class="songTools"><label id="tailLabel">歌词结束后延长 <input id="songTail" type="number" min="0" max="600" value="0"> 秒</label>
+  <button id="songBegin">播放并开放报名</button><button id="songPause" hidden>暂停</button><button id="songDrawNow" hidden>立即开奖</button><button id="songCancel" hidden>取消本轮</button></div>
+  <small id="songNote" role="status"></small>
+</section>
+<div class="wrap">
+  <div class="grid">
+    <div class="card">
+      <h2>观众扫码入口</h2>
+      <div class="qrBox">
+        <div id="qr"><span style="color:#8D86A3;font-size:12px">连接中…</span></div>
+        <div class="roomRow">
+          <span class="roomCode" id="roomCode">······</span>
+          <button class="roomCopy" id="copyBtn">复制</button>
+        </div>
+        <div class="qrHint">扫码进来，先取个昵称，再点“参与抽奖”；还可以顺手投票点歌～</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>已参与观众</h2>
+      <div class="countRow">
+        <span class="countNum" id="countNum">0</span>
+        <span class="countTxt">人已参与</span>
+      </div>
+      <div class="memberViewport" id="memberViewport"><div class="memberTrack" id="memberTrack"><ul id="memberList"><li class="empty" id="emptyTip">等待观众扫码入场…</li></ul></div></div>
+      <div class="historyHead">
+        <h2>已中奖 <span class="historyCount" id="winnerCount">0</span></h2>
+        <button class="clearHistoryBtn" id="clearHistoryBtn" type="button">清空记录</button>
+      </div>
+      <ul id="winnerHistoryList"><li class="historyEmpty">暂无中奖记录</li></ul>
+      <p class="historyNote">记录保存在主持端当前浏览器并按设备识别；换设备或清理浏览器数据会视为新观众。清空记录可恢复资格</p>
+    </div>
+    <section class="card songVoteCard" aria-labelledby="songVoteHeading">
+    <h2 id="songVoteHeading">🎶 观众点歌投票</h2>
+    <p class="songVoteSummary">已收到 <b id="songVoteTotal">0</b> 票</p>
+    <div class="songVoteToggleRow"><label><input id="songVoteEnabled" type="checkbox" checked> 开放观众点歌投票</label><span id="songVoteAvailability" class="songVoteAvailability">观众端显示投票区</span></div>
+    <div class="songVoteToolbar"><span class="songVoteRoundStatus" id="songVoteRoundStatus">投票进行中</span><div class="songVoteActions"><button id="settleSongVotesBtn" type="button">结算投票</button><button id="clearSongVotesBtn" type="button">清空票数</button></div></div>
+    <ul id="songVoteList"><li class="voteEmpty">等观众来点歌～</li></ul>
+    </section>
+  </div>
+
+  <div class="drawOptions" aria-label="本轮抽奖设置">
+    <label class="drawOption" for="drawMode">开奖方式
+      <select id="drawMode">
+        <option value="song">一首歌的时间</option><option value="auto">倒计时后随机揭晓</option>
+        <option value="manual">主持人手动停止</option><option value="shake" selected>摇一摇比赛 · 40 秒</option>
+      </select>
+    </label>
+    <label class="drawOption" for="winnerAmount">本轮中奖人数
+      <input id="winnerAmount" type="number" min="1" max="99" step="1" value="1" inputmode="numeric">
+    </label>
+    <label class="drawOption autoDrawThresholdOption" for="autoDrawEnabled">
+      <input id="autoDrawEnabled" type="checkbox">
+      参与人数达到
+      <input id="autoDrawThreshold" type="number" min="2" max="999" step="1" value="10" inputmode="numeric" aria-label="自动开奖参与人数门槛">
+      人时自动开奖
+    </label>
+  </div>
+  <div class="startZone">
+    <button id="startBtn">开始抽奖</button>
+    <button id="stopPickBtn" style="display:none">停止并选中</button>
+  </div>
+  <div class="startHint" id="startHint"></div>
+</div>
+
+<div id="winnerOverlay"></div>
+<div id="countdownOverlay"><div class="countdownKicker">抽奖即将开始</div><div id="countdownNum">3</div><div class="countdownKicker">祝你好运</div></div>
+<div class="toast" id="toast"></div>
+<div class="byline">特笑君出品</div>
+
+<script>
+(function(){
+  'use strict';
+  var MQTT_URL = 'wss://haecf9f6.ala.cn-shenzhen.emqxsl.cn:8084/mqtt';
+  var MQTT_USER = 'juzi';
+  var MQTT_PASS = 'Lian0708';
+  var BASE_URL = new URL('audience.html',location.href).href;
+
+  var room = new URLSearchParams(location.search).get('room') || localStorage.getItem('luckyHostRoom');
+  if(room && !/^[A-Z0-9_-]{4,16}$/.test(room))room=null;
+  if (!room) {
+    var chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    room = '';
+    for (var i=0;i<6;i++) room += chars[Math.floor(Math.random()*chars.length)];
+    localStorage.setItem('luckyHostRoom', room);
+  }
+
+  var members = new Map(); // id -> {no, name}
+  var ready = new Set(); // 本轮已点"参与"的 id
+  var WINNER_HISTORY_KEY = 'luckyWinnerHistory:'+room;
+  var winnerHistory = loadWinnerHistory();
+  var client = null;
+  var rolling = false;
+  var countdownActive = false;
+  var drawTimer = null;   // 抽奖滚动定时器
+  var countdownTimer = null;
+  var currentOn = null;   // 当前正在亮起的观众 id
+  var autoFinishTimer = null;
+  var songPhase='idle', songNote='', songStarting=false;
+  var activeDrawIds = [];
+  var activeWinnerCount = 1;
+  var activeMode = 'auto';
+
+  // ---- DOM ----
+  var $ = function(id){ return document.getElementById(id); };
+  var connDot = $('connDot'), connTxt = $('connTxt'), roomCode = $('roomCode');
+  var countNum = $('countNum'), memberList = $('memberList'), emptyTip = $('emptyTip');
+  var startBtn = $('startBtn'), startHint = $('startHint');
+  var stopPickBtn = $('stopPickBtn');
+  var drawMode = $('drawMode'), winnerAmount = $('winnerAmount');
+  var autoDrawToggle = $('autoDrawEnabled'), autoDrawThreshold = $('autoDrawThreshold');
+  var autoDrawArmed = true;
+  autoDrawToggle.checked = localStorage.getItem('luckyAutoDrawEnabled') === 'true';
+  var savedAutoDrawThreshold = Math.floor(Number(localStorage.getItem('luckyAutoDrawThreshold')));
+  autoDrawThreshold.value = Number.isFinite(savedAutoDrawThreshold) && savedAutoDrawThreshold >= 2 && savedAutoDrawThreshold <= 999 ? savedAutoDrawThreshold : 10;
+  var overlay = $('winnerOverlay'), toast = $('toast');
+  var winnerCount = $('winnerCount'), winnerHistoryList = $('winnerHistoryList');
+  var clearHistoryBtn = $('clearHistoryBtn'), countdownOverlay = $('countdownOverlay');
+  var countdownNum = $('countdownNum');
+  var songCatalog = Array.isArray(window.JUZI_SONG_CATALOG) ? window.JUZI_SONG_CATALOG : [];
+  var songById = new Map(songCatalog.map(function(song){ return [Number(song.id), song]; }));
+  var songVoteStateKey = 'luckySongVotes:' + room;
+  var songVotes = new Map(); // 设备 id -> 当前投票的歌曲 id
+  var songVotingClosed = false;
+  var songVotingEnabled = true;
+  var songVoteRoundLabel = '投票进行中';
+  try {
+    var storedVoteState = JSON.parse(sessionStorage.getItem(songVoteStateKey) || 'null');
+    if (storedVoteState && typeof storedVoteState === 'object') {
+      songVotingClosed = !!storedVoteState.closed;
+      songVotingEnabled = storedVoteState.enabled !== false;
+      songVoteRoundLabel = storedVoteState.label || (songVotingClosed ? '本轮已结算' : '投票进行中');
+      Object.keys(storedVoteState.votes || {}).forEach(function(id){
+        var idSong = Number(storedVoteState.votes[id]);
+        if (songById.has(idSong)) songVotes.set(id, idSong);
+      });
+    }
+  } catch(e){}
+
+  $('songVoteEnabled').checked = songVotingEnabled;
+  roomCode.textContent = room;
+
+  function toastShow(msg){
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(toastShow._t);
+    toastShow._t = setTimeout(function(){ toast.classList.remove('show'); }, 2200);
+  }
+
+  function loadWinnerHistory(){
+    try {
+      var records = JSON.parse(localStorage.getItem(WINNER_HISTORY_KEY) || '[]');
+      return Array.isArray(records) ? records.filter(function(r){ return r && typeof r.id === 'string'; }) : [];
+    } catch(e){ return []; }
+  }
+
+  function hasWon(id){
+    return excludeWinners && winnerHistory.some(function(record){ return record.id === id; });
+  }
+
+  function saveWinnerHistory(){
+    try {
+      localStorage.setItem(WINNER_HISTORY_KEY, JSON.stringify(winnerHistory));
+      return true;
+    } catch(e){
+      toastShow('中奖记录保存失败，请检查浏览器存储空间');
+      return false;
+    }
+  }
+
+  function updateWinnerHistory(){
+    winnerCount.textContent = winnerHistory.length;
+    clearHistoryBtn.disabled = winnerHistory.length === 0 || rolling || countdownActive || songPhase==='playing';
+    winnerHistoryList.innerHTML = '';
+    if (!winnerHistory.length) {
+      var empty = document.createElement('li');
+      empty.className = 'historyEmpty';
+      empty.textContent = '暂无中奖记录';
+      winnerHistoryList.appendChild(empty);
+      return;
+    }
+    winnerHistory.slice().reverse().forEach(function(record){
+      var li = document.createElement('li');
+      var no = document.createElement('span');
+      no.className = 'historyNo';
+      no.textContent = record.no ? record.no + '号' : '中奖';
+      var name = document.createElement('span');
+      name.className = 'historyName';
+      name.textContent = record.name || record.id;
+      var time = document.createElement('span');
+      time.className = 'historyTime';
+      time.textContent = record.time ? new Date(record.time).toLocaleString('zh-CN', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+      li.appendChild(no); li.appendChild(name); li.appendChild(time);
+      winnerHistoryList.appendChild(li);
+    });
+  }
+
+  function setConn(ok, txt){
+    connDot.className = 'dot ' + (ok ? 'ok' : 'bad');
+    connTxt.textContent = txt;
+    sendPlayerState(txt);
+  }
+
+  // ---- 二维码 ----
+  function renderQR(){
+    var url = BASE_URL + '?room=' + room;
+    $('qr').innerHTML = '';
+    new QRCode($('qr'), { text: url, width: 680, height: 680, correctLevel: QRCode.CorrectLevel.M });
+  }
+
+  // ---- 成员 ----
+  function syncDrawControls(){
+    var locked = rolling || countdownActive || songPhase==='playing' || isAdvancedBusy();
+    startBtn.disabled = locked;
+    drawMode.disabled = locked;
+    winnerAmount.disabled = locked;
+    autoDrawToggle.disabled = locked || ['song','shake'].includes(drawMode.value);
+    autoDrawThreshold.disabled = locked || ['song','shake'].includes(drawMode.value);
+  }
+
+  function availableDrawCount(){
+    return Array.from(ready).filter(function(id){ return !hasWon(id); }).length;
+  }
+
+  function autoDrawTarget(){
+    var threshold = Math.floor(Number(autoDrawThreshold.value));
+    if (!Number.isFinite(threshold) || threshold < 2) threshold = 2;
+    if (threshold > 999) threshold = 999;
+    autoDrawThreshold.value = threshold;
+    var winners = Math.floor(Number(winnerAmount.value));
+    if (!Number.isFinite(winners) || winners < 1) winners = 1;
+    if (winners > 99) winners = 99;
+    return Math.max(2, threshold, winners);
+  }
+
+  function maybeStartAutoDraw(){
+    if(["song","shake"].includes(drawMode.value))return;
+    var available = availableDrawCount();
+    if (!autoDrawToggle.checked) {
+      autoDrawArmed = true;
+      if (!rolling && !countdownActive && startHint.textContent.indexOf('自动开奖已开启') === 0) startHint.textContent = '';
+      return;
+    }
+    var target = autoDrawTarget();
+    if (available < target) {
+      autoDrawArmed = true;
+      if (!rolling && !countdownActive) startHint.textContent = '自动开奖已开启 · 当前 ' + available + ' / ' + target + ' 人';
+      return;
+    }
+    if (!autoDrawArmed || rolling || countdownActive) return;
+    autoDrawArmed = false;
+    startHint.textContent = '已达到 ' + target + ' 人，自动开奖中…';
+    startDraw({mode:'auto'});
+  }
+
+  function saveDrawSettings(){
+    localStorage.setItem('luckyAutoDrawEnabled', autoDrawToggle.checked ? 'true' : 'false');
+    var threshold = Math.floor(Number(autoDrawThreshold.value));
+    if (!Number.isFinite(threshold) || threshold < 2) threshold = 2;
+    if (threshold > 999) threshold = 999;
+    autoDrawThreshold.value = threshold;
+    localStorage.setItem('luckyAutoDrawThreshold', String(threshold));
+  }
+
+  function syncMemberMarquee(){
+    var track = $('memberTrack'), viewport = $('memberViewport');
+    if (!track || !viewport) return;
+    var oldCopy = $('memberListCopy'); if (oldCopy) oldCopy.remove();
+    track.classList.remove('scrolling');
+    var sourceHeight = memberList.scrollHeight;
+    if (sourceHeight <= viewport.clientHeight + 2 || members.size === 0) return;
+    var copy = memberList.cloneNode(true);
+    copy.removeAttribute('id'); copy.id = 'memberListCopy'; copy.setAttribute('aria-hidden','true');
+    copy.querySelectorAll('[id]').forEach(function(node){ node.removeAttribute('id'); });
+    track.appendChild(copy);
+    track.style.setProperty('--roster-duration', Math.max(12, sourceHeight / 24) + 's');
+    requestAnimationFrame(function(){ track.classList.add('scrolling'); });
+  }
+
+  function renderMembers(){
+    if(window._advancedUIReady)updateAdvancedUI();
+    syncDrawControls();
+    countNum.textContent = availableDrawCount();
+    updateWinnerHistory();
+    memberList.innerHTML = '';
+    if (members.size === 0) {
+      var li = document.createElement('li');
+      li.className = 'empty'; li.textContent = '等待观众扫码入场…';
+      memberList.appendChild(li);
+      syncMemberMarquee();
+      maybeStartAutoDraw();
+      sendPlayerState(connTxt.textContent);
+      return;
+    }
+    members.forEach(function(m, id){
+      var li = document.createElement('li');
+      var wonBefore = hasWon(id);
+      var inDraw = ready.has(id) && !wonBefore;
+      li.className = inDraw ? 'in' : 'off';
+      var n = document.createElement('span'); n.className = 'no'; n.textContent = m.no;
+      var t = document.createElement('span'); t.className = m.name ? 'id nick' : 'id'; t.textContent = m.name || id;
+      li.appendChild(n); if(m.avatar){var avatar=document.createElement('img');avatar.className='miniParticipantAvatar';avatar.alt='';avatar.referrerPolicy='no-referrer';avatar.src=m.avatar;li.appendChild(avatar);} li.appendChild(t);
+      if (inDraw) {
+        var b = document.createElement('span'); b.className = 'badge'; b.textContent = '已参与';
+        li.appendChild(b);
+      } else if (wonBefore) {
+        var b = document.createElement('span'); b.className = 'badge'; b.textContent = '中过奖';
+        li.appendChild(b);
+      }
+      memberList.appendChild(li);
+    });
+    syncMemberMarquee();
+    maybeStartAutoDraw();
+    broadcastRemoteState('主持端设置已同步');
+  }
+
+  function renderSongVotes(){
+    sendPlayerState(connTxt.textContent);
+    var total = $('songVoteTotal'), list = $('songVoteList');
+    var counts = new Map();
+    songVotes.forEach(function(songId){ counts.set(songId, (counts.get(songId) || 0) + 1); });
+    total.textContent = songVotes.size;
+    $('songVoteRoundStatus').textContent = songVotingEnabled ? songVoteRoundLabel : '观众端已隐藏点歌区';
+    $('songVoteAvailability').textContent = songVotingEnabled ? '观众端显示投票区' : '观众端已隐藏投票功能';
+    $('settleSongVotesBtn').disabled = songVotingClosed || !songVotes.size;
+    $('clearSongVotesBtn').disabled = !songVotes.size && !songVotingClosed;
+    list.innerHTML = '';
+    if (!counts.size) {
+      var empty = document.createElement('li'); empty.className = 'voteEmpty'; empty.textContent = '等观众来点歌～'; list.appendChild(empty); return;
+    }
+    var ranked = Array.from(counts.entries()).sort(function(a,b){ return b[1]-a[1] || Number(a[0])-Number(b[0]); });
+    var highest = ranked[0][1];
+    ranked.forEach(function(entry, rank){
+      var song = songById.get(Number(entry[0])); if (!song) return;
+      var li = document.createElement('li'); li.style.setProperty('--rank', rank); if (entry[1] === highest) li.className = 'leader';
+      var badge = document.createElement('span'); badge.className = 'voteSongCount'; badge.textContent = (rank === 0 ? '👑 ' : '#' + (rank + 1) + ' ') + entry[1] + ' 票';
+      var info = document.createElement('div'); info.className = 'voteSongInfo';
+      var title = document.createElement('span'); title.className = 'voteSongTitle'; title.textContent = song.title;
+      var artist = document.createElement('span'); artist.className = 'voteSongArtist'; artist.textContent = song.artist || '歌手未知';
+      info.appendChild(title); info.appendChild(artist); li.appendChild(badge); li.appendChild(info); list.appendChild(li);
+    });
+  }
+
+  function songVoteBoardData(){
+    var counts = new Map();
+    songVotes.forEach(function(songId){ counts.set(songId, (counts.get(songId) || 0) + 1); });
+    return Array.from(counts.entries()).sort(function(a,b){ return b[1]-a[1] || Number(a[0])-Number(b[0]); }).map(function(entry){
+      var song = songById.get(Number(entry[0]));
+      return song ? {id:Number(song.id),title:song.title,artist:song.artist || '歌手未知',count:entry[1]} : null;
+    }).filter(Boolean);
+  }
+
+  function publishSongVoteSync(type){
+    publish({type:type || 'vote-sync',enabled:songVotingEnabled,closed:songVotingClosed,label:songVoteRoundLabel,songs:songVoteBoardData()});
+  }
+
+  function saveSongVoteState(){
+    try {
+      var votes = {};
+      songVotes.forEach(function(songId,id){ votes[id] = songId; });
+      sessionStorage.setItem(songVoteStateKey, JSON.stringify({enabled:songVotingEnabled,closed:songVotingClosed,label:songVoteRoundLabel,votes:votes}));
+    } catch(e){}
+  }
+
+  $('songVoteEnabled').addEventListener('change', function(){
+    songVotingEnabled = $('songVoteEnabled').checked;
+    saveSongVoteState(); renderSongVotes(); publishSongVoteSync('vote-sync');
+    sendPlayerState("投票设置已同步");
+    toastShow(songVotingEnabled ? '观众点歌投票已开启' : '观众端点歌投票已隐藏');
+  });
+
+  $('settleSongVotesBtn').addEventListener('click', function(){
+    if (songVotingClosed) return;
+    if (!songVotes.size) { toastShow('还没有收到点歌票呢'); return; }
+    var counts = new Map(); songVotes.forEach(function(songId){ counts.set(songId, (counts.get(songId) || 0) + 1); });
+    var highest = Math.max.apply(null, Array.from(counts.values()));
+    var leaders = Array.from(counts.entries()).filter(function(entry){ return entry[1] === highest; }).map(function(entry){
+      var song = songById.get(Number(entry[0])); return '《' + song.title + '》' + entry[1] + '票';
+    });
+    songVotingClosed = true;
+    songVoteRoundLabel = '已结算 · 领先：' + leaders.join('、');
+    saveSongVoteState(); renderSongVotes();
+    publish({type:'song-vote-state',closed:true});
+    publishSongVoteSync('vote-sync');
+    toastShow('点歌已结算，排名已锁定');
+  });
+
+  $('clearSongVotesBtn').addEventListener('click', function(){
+    songVotes.clear(); songVotingClosed = false; songVoteRoundLabel = '新一轮投票进行中';
+    try { sessionStorage.removeItem(songVoteStateKey); } catch(e){}
+    renderSongVotes(); publish({type:'song-vote-state',closed:false}); publishSongVoteSync('vote-sync');
+    toastShow('票数已清空，新一轮开始啦');
+  });
+  renderSongVotes();
+
+  // ---- MQTT ----
+  function publish(obj){
+    if (client && client.connected) {
+      client.publish('juzi-stage-lucky/' + room + '/cmd', JSON.stringify(obj), { qos: 1 });
+    }
+  }
+
+  function connect(){
+    client = mqtt.connect(MQTT_URL, { username: MQTT_USER, password: MQTT_PASS, clientId: 'juziStageHost_' + room, clean: true, reconnectPeriod: 2000, connectTimeout: 8000 });
+    client.on('connect', function(){
+      setConn(true, '已连接 · 房间 ' + room);
+      client.subscribe('juzi-stage-lucky/' + room + '/join', { qos: 1 });
+      client.subscribe('juzi-stage-lucky/' + room + '/control', { qos: 1 });
+      publishSongVoteSync('vote-sync');
+      publishAudienceLyrics();
+    });
+    client.on('message', function(topic, payload){
+      try {
+        var d = JSON.parse(payload.toString());
+        if(/^W[0-9a-f]{40}$/.test(d.id||'')&&!miniReceiving)return;
+        if(handleUpgradeMessage(d))return;
+        if (topic === 'juzi-stage-lucky/' + room + '/control') {
+          handleRemoteControl(d);
+        } else if (d.type === 'vote-state-request') {
+          publishSongVoteSync('vote-sync');
+        } else if (d.type === 'join' && d.id) {
+          if (members.has(d.id)) {
+            var m = members.get(d.id);
+            if (d.name !== undefined && d.name !== m.name) {
+              m.name = d.name || '';
+              renderMembers();
+            }
+          } else {
+            members.set(d.id, { no: members.size + 1, name: d.name || '' });
+            renderMembers();
+          }
+          var mm = members.get(d.id);
+          publish({ type: 'you', id: d.id, no: mm.no });
+          publishAudienceLyrics();
+          if (hasWon(d.id)) publish({ type: 'excluded', id: d.id });
+        } else if (d.type === 'song-vote' && songVotingEnabled && !songVotingClosed && d.id && members.has(d.id)) {
+          var songId = Number(d.songId);
+          if (songById.has(songId)) {
+            songVotes.set(d.id, songId);
+            saveSongVoteState();
+            renderSongVotes();
+            publishSongVoteSync('vote-board');
+          }
+        } else if (d.type === 'ready' && d.id && members.has(d.id)) {
+          if (hasWon(d.id)) {
+            publish({ type: 'excluded', id: d.id });
+            return;
+          }
+          ready.add(d.id);
+          renderMembers();
+        }
+      } catch(e){}
+    });
+    client.on('close', function(){
+      setConn(false, '连接断开，正在重连…');
+    });
+    client.on('error', function(){ /* 断线由 close 触发重连 */ });
+  }
+
+  // ---- 遥控端控制 ----
+  function sendPlayerState(message,ok){
+    if(parent!==window && typeof parent.publishEventState==='function'){
+      parent.publishEventState({ok,connected:Boolean(client && client.connected),message,
+        songActive:songPhase==='playing',songWaiting:songPhase==='waiting',hasSong:!!player()?.snapshot().available,available:availableDrawCount(),rolling,countdownActive,mode:drawMode.value,
+        countdownSeconds:Number($('drawSeconds')?.value)||10,excludeWinners,shakeActive:isAdvancedBusy()&&advanced.mode==='shake',shakePhase:advanced?.mode==='shake'?advanced.phase:'idle',shakeConfirmed:!!advanced?.resultReady,count:Number(winnerAmount.value)||1,voting:songVotingEnabled,autoDrawEnabled:autoDrawToggle.checked,
+        room,historyCount:winnerHistory.length,presentation:window.JuziLiveStage?.inspect().settings,threshold:Number(autoDrawThreshold.value),canSettle:songVotes.size>0 && !songVotingClosed});
+    }
+  }
+  window.controlJuziEvent=function(command){
+    if(!command)return;
+    if(command.type==='remote-connect'){sendPlayerState(connTxt.textContent);return;}
+    if(!client || !client.connected){sendPlayerState('观众房间连接中');return;}
+    if(command.type==='song-pause'){if(songPhase==='playing')player()?.pause();return;}
+    if(command.type==='song-cancel'){window.cancelEventSong();return;}
+    if(command.type==='remote-settle'){
+      $('settleSongVotesBtn').click();
+      sendPlayerState(songVoteRoundLabel);
+    }else if(command.type==='remote-voting'){
+      $('songVoteEnabled').checked=Boolean(command.enabled);
+      $('songVoteEnabled').dispatchEvent(new Event('change'));
+    }else handleRemoteControl(command);
+  };
+  function replyRemote(ok, message){
+    sendPlayerState(message,ok);
+    if (client && client.connected) {
+      client.publish('juzi-stage-lucky/' + room + '/control/state', JSON.stringify({type:'remote-state',ok:ok,message:message,mode:drawMode.value,count:Number(winnerAmount.value)||1,autoDrawEnabled:autoDrawToggle.checked,autoDrawThreshold:Number(autoDrawThreshold.value)||10,available:availableDrawCount(),rolling:rolling,countdownActive:countdownActive}), {qos:1});
+    }
+  }
+  function broadcastRemoteState(message){ replyRemote(true, message); }
+  function handleRemoteControl(d){
+    if (!d || typeof d.type !== 'string') return;
+    if(d.type==='remote-presentation'){window.JuziLiveStage?.setPresentation(d.presentation||{});replyRemote(true,'赛事呈现已同步');return;}
+    if(d.type==='remote-room'){if(isAdvancedBusy()||rolling||songPhase==='playing')return replyRemote(false,'请先结束当前活动');$('eventRoomInput').value=String(d.room||'');$('eventRoomApply').click();return;}
+    if(d.type==='remote-clear-votes'){if(d.confirmed===true){$('clearSongVotesBtn').click();sendPlayerState('点歌票数已清空');}return;}
+    if(d.type==='remote-clear-history'){if(d.confirmed===true)void clearEventHistory(true);return;}
+    if(d.type==='remote-reset-room'){if(d.confirmed===true)void resetEventRoom(true);return;}
+
+    if(d.type==='remote-cancel'){cancelAdvanced();return;}
+    if(d.type==='remote-shake-pause'){toggleShakePause();return;}
+    if(d.type==='remote-shake-end'){settleAdvanced();return;}
+    if(d.type==='remote-shake-confirm'){void confirmShakeResult();return;}
+    if(d.type==='remote-shake-reveal'){revealShakeResult();return;}
+    if(d.type==='remote-next-round'){$('newEventRound').click();updateAdvancedUI();return;}
+    if(d.type==='remote-start' && ['auto','shake'].includes(drawMode.value)){startAdvanced(drawMode.value);return;}
+    if(d.type==='remote-settings' && !isAdvancedBusy() && !rolling && !countdownActive && songPhase!=='playing'){if(Number.isFinite(d.countdownSeconds)){$('drawSeconds').value=Math.max(1,Math.min(3600,Math.floor(d.countdownSeconds)));$('drawSeconds').dispatchEvent(new Event('change'));}if(typeof d.excludeWinners==='boolean'){$('excludeWinners').checked=d.excludeWinners;$('excludeWinners').dispatchEvent(new Event('change'));}}
+    if (d.type === 'remote-connect') { replyRemote(true, '已连接主持端，可开始控制'); return; }
+    if (d.type === 'remote-settings') {
+      if (isAdvancedBusy() || rolling || countdownActive || songPhase==='playing') { replyRemote(false, '本轮抽奖进行中，暂不能修改设置'); return; }
+      var mode = ['song','manual','shake'].includes(d.mode)?d.mode:'auto';
+      if(mode!==drawMode.value && songPhase==='waiting')cancelEventSong();
+      var count = Math.floor(Number(d.count));
+      if (!Number.isFinite(count) || count < 1 || count > 99) { replyRemote(false, '中奖人数需设为 1 至 99'); return; }
+      var threshold = d.autoDrawThreshold === undefined ? Number(autoDrawThreshold.value) : Math.floor(Number(d.autoDrawThreshold));
+      if (!Number.isFinite(threshold) || threshold < 2 || threshold > 999) { replyRemote(false, '自动开奖门槛需设为 2 至 999 人'); return; }
+      var wasAutoDrawEnabled = autoDrawToggle.checked;
+      var previousThreshold = Number(autoDrawThreshold.value);
+      var nextAutoDrawEnabled = typeof d.autoDrawEnabled === 'boolean' ? d.autoDrawEnabled : wasAutoDrawEnabled;
+      const modeChanged=drawMode.value!==mode;drawMode.value = mode; winnerAmount.value = count;if(modeChanged)drawMode.dispatchEvent(new Event('change'));
+      autoDrawToggle.checked = nextAutoDrawEnabled;
+      autoDrawThreshold.value = threshold;
+      saveDrawSettings();
+      if ((!wasAutoDrawEnabled && nextAutoDrawEnabled) || previousThreshold !== threshold) autoDrawArmed = true;
+      renderMembers(); replyRemote(true, '设置已同步到主持端'); return;
+    }
+    if (d.type === 'remote-start') {
+      if (rolling || countdownActive || songPhase==='playing') { replyRemote(false, '当前已有抽奖正在进行'); return; }
+      if(drawMode.value==='song'){beginSong();return;}
+      var startMode = d.mode === 'manual' ? 'manual' : 'auto';
+      var startCount = Math.floor(Number(d.count));
+      if (!Number.isFinite(startCount) || startCount < 1 || startCount > 99) { replyRemote(false, '中奖人数需设为 1 至 99'); return; }
+      var available = Array.from(ready).filter(function(id){return !hasWon(id);}).length;
+      if (available < 2) { replyRemote(false, available ? '至少需要 2 位已参与且未中过奖的观众' : '目前没有可抽观众，请先让观众点击参与抽奖'); return; }
+      if (startCount > available) { replyRemote(false, '中奖人数不能超过当前可抽人数 ' + available); return; }
+      drawMode.value = startMode; winnerAmount.value = startCount;
+      startDraw({mode:startMode,count:startCount});
+      replyRemote(true, startMode === 'manual' ? '抽奖已启动，可随时停止并选中当前观众' : '自动抽奖已启动'); return;
+    }
+    if (d.type === 'remote-stop') {
+      if(drawMode.value==='song' && (songPhase==='playing'||songPhase==='waiting')){settleSong();return;}
+      if (!rolling || !currentOn) { replyRemote(false, '当前没有可停止的滚动抽奖'); return; }
+      finishDraw(chooseWinners(currentOn, activeDrawIds, activeWinnerCount));
+      replyRemote(true, '已停止并选中当前观众');
+    }
+  }
+
+  // ---- 抽奖 ----
+  function stopRolling(){
+    if (drawTimer) { clearTimeout(drawTimer); drawTimer = null; }
+    if (countdownTimer) { clearTimeout(countdownTimer); countdownTimer = null; }
+    if (autoFinishTimer) { clearTimeout(autoFinishTimer); autoFinishTimer = null; }
+  }
+
+  function chooseWinners(primaryId, ids, count){
+    var rest = ids.filter(function(id){ return id !== primaryId && !hasWon(id); });
+    for (var i=rest.length-1;i>0;i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = rest[i]; rest[i] = rest[j]; rest[j] = tmp;
+    }
+    return [primaryId].concat(rest.slice(0, Math.max(0, count - 1)));
+  }
+
+  function chooseRandomWinners(ids, count){
+    var candidates = ids.filter(function(id){ return !hasWon(id); });
+    for (var i=candidates.length-1;i>0;i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = candidates[i]; candidates[i] = candidates[j]; candidates[j] = tmp;
+    }
+    return candidates.slice(0, count);
+  }
+
+  // 结算：本轮中奖者不重复，并逐个写入跨轮中奖记录
+  function finishDraw(winnerIds){
+    stopRolling();
+    countdownActive = false;
+    winnerIds = Array.from(new Set((Array.isArray(winnerIds) ? winnerIds : [winnerIds]).filter(function(id){ return id && !hasWon(id); })));
+    winnerIds.forEach(function(winnerId){
+      var winner = members.get(winnerId);
+      winnerHistory.push({
+        id: winnerId,
+        name: winner && winner.name ? winner.name : winnerId,
+        no: winner ? winner.no : '',
+        time: Date.now()
+      });
+      ready.delete(winnerId);
+    });
+    if (winnerIds.length) saveWinnerHistory();
+    publish({ type: 'stop', winner: winnerIds[0] || '', winners: winnerIds });
+    showWinner(winnerIds);
+    rolling = false;
+    startBtn.textContent = '开始抽奖';
+    startBtn.className = '';
+    startBtn.disabled = false;
+    startHint.textContent = '';
+    stopPickBtn.style.display = 'none';
+    renderMembers();
+  }
+
+  
+
+  function player(){return parent!==window?parent.eventPlayer:null;}
+  var lastLyricPublish=0;
+  function publishAudienceLyrics(){
+    if(!client?.connected)return;
+    var snap=player()?.snapshot();
+    publish({type:'song-lyrics',visible:drawMode.value==='song' && !!snap?.available,
+      title:snap?.title||'',line:snap?.line||'',next:snap?.next||'',
+      remaining:Math.max(0,(snap?.duration||0)-(snap?.position||0)),playing:!!snap?.playing,
+      phase:songPhase});
+  }
+  function clock(seconds){var s=Math.ceil(Math.max(0,seconds));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+  function drawSongStage(){
+    if(Date.now()-lastLyricPublish>1000){publishAudienceLyrics();lastLyricPublish=Date.now();}
+    var enabled=drawMode.value==='song', stage=$('songStage');stage.hidden=!enabled;
+    if(!enabled)return;stage.classList.toggle('waiting-song',!player()?.snapshot().available);
+    var snap=player()?.snapshot();
+    if(songPhase==='idle' && snap?.playing && client?.connected && player()?.attach(Math.min(600,Math.max(0,Number($('songTail').value)||0)))){
+      songPhase='playing';songNote='已接入当前歌曲，结束时开奖';syncDrawControls();sendPlayerState(songNote);
+    }
+    var active=songPhase==='playing', waiting=songPhase==='waiting';
+    window.JuziEffects?.render(stage,snap?.title,snap?.artist,snap?.position||0,snap?.playing);
+    $('songTitle').textContent=snap?.title||'为本轮抽奖选一首歌';
+    var tail=Math.min(600,Math.max(0,Number($('songTail').value)||0));
+    var remaining=waiting?0:active?snap.duration-snap.position:(snap?.duration||0)+(snap?.audio?0:tail);
+    $('songClock').textContent=clock(remaining);
+    stage.dataset.final=String(active && remaining<=3);
+    $('songLine').textContent=waiting?'歌曲已结束':snap?.line||snap?.lyrics?.[0]?.text||'请通过播放器或手机的搜索选歌';
+    $('songPrev').textContent=snap?.prev||'';
+    $('songNext').textContent=snap?.next||'';
+    $('songNote').textContent=songNote;
+    $('songBegin').textContent=waiting?'按当前人数开奖':'播放并开放报名';
+    $('songBegin').disabled=active || !client?.connected || (!waiting && !snap?.available);
+    $('songDrawNow').hidden=!active && !waiting;
+    $('songDrawNow').disabled=!client?.connected;
+    $('songPause').hidden=!active;$('songPause').textContent=snap?.playing?'暂停':'继续';
+    $('songCancel').hidden=!active && !waiting;$('tailLabel').hidden=active || waiting || !!snap?.audio;
+    startBtn.textContent=active?'歌曲进行中':$('songBegin').textContent;
+  }
+  function songUpdate(note){songNote=note;syncDrawControls();drawSongStage();sendPlayerState(note);}
+  function settleSong(){
+    var ids=Array.from(ready).filter(id=>!hasWon(id)), count=Number(winnerAmount.value);
+    if(songPhase!=='playing' && songPhase!=='waiting')return;
+    var message='';
+    if(!client?.connected)message='观众房间断线，重连后点击“立即开奖”';
+    else if(!Number.isInteger(count)||count<1||count>99)message='中奖人数需设为 1 至 99';
+    else if(ids.length<Math.max(count,2))message='当前可抽 '+ids.length+' 人，设置中奖 '+count+' 人；请至少保留 2 位可抽观众，并确认中奖人数不超过可抽人数';
+    if(message){
+      if(!player()?.snapshot().playing)songPhase='waiting';
+      songUpdate(message);toastShow(message);return;
+    }
+    var winners=chooseRandomWinners(ids,count);
+    player()?.cancel();
+    songPhase='complete';
+    finishDraw(winners);songUpdate('本轮已开奖');
+  }
+  function beginSong(){
+    if(songPhase==='playing'||rolling||countdownActive)return;
+    if(songPhase==='waiting'){settleSong();return;}
+    if(!client?.connected){
+      songUpdate('观众房间尚未连接，请连接后播放');return;
+    }
+    songStarting=true;
+    try{
+      if(!player()?.start(Math.min(600,Math.max(0,Number($('songTail').value)||0)))){
+        songUpdate('请先通过播放器或 remote 的搜索选歌');return;
+      }
+      songPhase='playing';songUpdate('报名中 · 歌曲结束时开奖');
+    }finally{songStarting=false;}
+  }
+  window.requestSongPlayback=function(){
+    if(drawMode.value!=='song' || songStarting || songPhase==='playing')return false;
+    if(songPhase==='waiting'){
+      songUpdate('本轮等待开奖，请先开奖或取消本轮');return true;
+    }
+    beginSong();
+    return true;
+  };
+  window.eventSongEnded=function(reason){
+    if(songPhase!=='playing')return;
+    if(reason==='ended'){settleSong();return;}
+    songPhase='idle';songUpdate('本轮已取消，可重新开始');
+  };
+  function cancelEventSong(){player()?.cancel();songPhase='idle';songUpdate('本轮已取消');}
+  window.cancelEventSong=function(){if(songPhase!=='idle')cancelEventSong();};
+  $('songBegin').onclick=beginSong;
+  $('songPause').onclick=()=>player()?.pause();
+  $('songCancel').onclick=cancelEventSong;
+  $('songDrawNow').onclick=settleSong;
+  
+  setInterval(drawSongStage,180);
+  function startDraw(remoteOptions){
+    if(drawMode.value==='shake')return startAdvanced('shake');
+    if(drawMode.value==='auto')return startAdvanced('auto');
+    if(drawMode.value==='song'){beginSong();return;}
+    if (rolling || countdownActive) return;
+    var ids = Array.from(ready).filter(function(id){ return !hasWon(id); });
+    if (ids.length === 0) { toastShow(winnerHistory.length ? '没有可抽观众；清空中奖记录可恢复资格' : '还没有观众点“参与”，让他们在手机上点一下'); return; }
+    if (ids.length === 1) { toastShow('目前只有1位可抽观众，至少需要2位'); return; }
+    var requestedCount = Number(remoteOptions && remoteOptions.count !== undefined ? remoteOptions.count : winnerAmount.value);
+    if (!Number.isInteger(requestedCount) || requestedCount < 1) { toastShow('中奖人数至少设置为1'); return; }
+    if (requestedCount > ids.length) { toastShow('本轮只有 ' + ids.length + ' 位可抽，请减少中奖人数'); return; }
+    activeMode = remoteOptions && remoteOptions.mode === 'manual' ? 'manual' : (remoteOptions && remoteOptions.mode === 'auto' ? 'auto' : (drawMode.value === 'manual' ? 'manual' : 'auto'));
+    drawMode.value = activeMode;
+    winnerAmount.value = requestedCount;
+    activeDrawIds = ids.slice();
+    activeWinnerCount = requestedCount;
+
+    countdownActive = true;
+    syncDrawControls();
+    startBtn.disabled = true;
+    startBtn.textContent = '准备抽奖…';
+    startHint.textContent = activeMode === 'auto' ? '倒数 3 秒，随后随机开奖' : '倒数 3 秒，灯光马上开始';
+    countdownOverlay.classList.add('show');
+    var value = 3;
+    function countdown(){
+      if (value > 0) {
+        countdownNum.textContent = value;
+        countdownNum.style.animation = 'none';
+        void countdownNum.offsetWidth;
+        countdownNum.style.animation = '';
+        publish({ type: 'countdown', value: value, members: ids });
+        value--;
+        countdownTimer = setTimeout(countdown, 850);
+        return;
+      }
+      countdownTimer = null;
+      countdownOverlay.classList.remove('show');
+      publish({ type: 'countdown', value: 0, mode: activeMode });
+      if (activeMode === 'auto') {
+        publish({ type: 'start', members: ids, winnerCount: requestedCount, mode: 'auto' });
+        finishDraw(chooseRandomWinners(ids, requestedCount));
+      } else {
+        beginDraw(ids, requestedCount);
+      }
+    }
+    updateWinnerHistory();
+    broadcastRemoteState('抽奖倒计时已开始');
+    countdown();
+  }
+
+  function beginDraw(ids, count){
+    stopRolling();
+    countdownActive = false;
+    rolling = true;
+    currentOn = null;
+    activeDrawIds = ids.slice();
+    activeWinnerCount = count;
+    startBtn.textContent = '抽奖进行中…';
+    startBtn.className = 'rolling';
+    syncDrawControls();
+    startHint.textContent = activeMode === 'auto' ? '自动模式 · 灯光减速后自动揭晓' : '手动模式 · 点击“停止并选中”后揭晓';
+    stopPickBtn.style.display = activeMode === 'manual' ? 'inline-block' : 'none';
+    updateWinnerHistory();
+    broadcastRemoteState('开奖滚动中');
+
+    var autoStop = activeMode === 'auto';
+    var total = autoStop ? ids.length * 3 + Math.floor(Math.random() * ids.length) : Infinity;
+    var speedCycle = ids.length * 3;
+    publish({ type: 'start', members: ids, winnerCount: count, mode: activeMode });
+    var i = 0;
+    function rollNext(){
+      if (!rolling) return;
+      if (autoStop && i >= total) {
+        autoFinishTimer = setTimeout(function(){
+          if (rolling && currentOn) finishDraw(chooseWinners(currentOn, activeDrawIds, activeWinnerCount));
+        }, 360);
+        return;
+      }
+      currentOn = ids[i % ids.length];
+      var progress = (i % speedCycle) / Math.max(1, speedCycle - 1);
+      var delay = Math.round(110 + Math.pow(progress, 3) * 850);
+      publish({ type: 'turn', on: currentOn, interval: delay });
+      if (autoStop) startHint.textContent = '自动开奖 · 灯光减速中 ' + (i + 1) + ' / ' + total;
+      i++;
+      drawTimer = setTimeout(rollNext, delay);
+    }
+    rollNext();
+  }
+
+  // ---- 停止并选中：立即锁定当前亮起的观众 ----
+  stopPickBtn.addEventListener('click', function(){
+    if (!rolling) return;
+    if (!currentOn) { toastShow('还没开始滚动'); return; }
+    finishDraw(chooseWinners(currentOn, activeDrawIds, activeWinnerCount));
+  });
+
+  async function clearEventHistory(confirmed=false){
+    if (isAdvancedBusy() || rolling || countdownActive || songPhase==='playing' || !winnerHistory.length) return;
+    if (!confirmed && !await eventConfirm('清空中奖记录后，之前的中奖者将恢复参与资格，是否继续？')) return;
+    winnerHistory = [];
+    saveWinnerHistory();
+    renderMembers();
+    publish({ type: 'history-cleared' });
+    toastShow('中奖记录已清空，观众可以重新参与');sendPlayerState('中奖记录已清空');
+  }
+  clearHistoryBtn.addEventListener('click',()=>void clearEventHistory());
+
+  // ---- 中奖展示 ----
+  function confetti(){
+    var colors = ['#FFC24B','#FF8A3D','#FFD77A','#F3EEE4','#FF5D8F'];
+    for (var i=0;i<42;i++){
+      var el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.left = (Math.random()*100) + 'vw';
+      el.style.background = colors[i % colors.length];
+      el.style.animationDelay = (Math.random()*0.9) + 's';
+      el.style.animationDuration = (2 + Math.random()*1.6) + 's';
+      el.style.width = (6 + Math.random()*8) + 'px';
+      el.style.height = (10 + Math.random()*10) + 'px';
+      overlay.appendChild(el);
+    }
+    setTimeout(function(){
+      var cs = overlay.querySelectorAll('.confetti');
+      for (var j=0;j<cs.length;j++) cs[j].remove();
+    }, 4500);
+  }
+
+  function showWinner(winnerIds){
+    if (!Array.isArray(winnerIds)) winnerIds = [winnerIds];
+    var isMultiple = winnerIds.length > 1;
+    overlay.innerHTML =
+      '<div class="winLabel">本轮结果</div>' +
+      '<div class="winNo' + (isMultiple ? ' multiple' : '') + '">' + (isMultiple ? '本轮 ' + winnerIds.length + ' 位中奖者' : ((members.get(winnerIds[0]) || {}).no || '?') + '号') + '</div>' +
+      '<div class="winWho">中奖名单</div>' +
+      '<div class="winnerList" id="winnerList"></div>' +
+      '<div class="winSub">请上台领奖</div>' +
+      '<button id="againBtn">再来一次</button>' +
+      '<button id="resetBtn">还原待抽奖</button>';
+    var list = $('winnerList');
+    winnerIds.forEach(function(id){
+      var m = members.get(id);
+      var item = document.createElement('div'); item.className = 'winnerItem';
+      var no = document.createElement('span'); no.className = 'winnerNo'; no.textContent = (m && m.no ? m.no + '号' : '观众');
+      var name = document.createElement('span'); name.className = 'winnerName'; name.textContent = m && m.name ? m.name : id;
+      item.appendChild(no); item.appendChild(name); list.appendChild(item);
+    });
+    overlay.classList.add('show');
+    confetti();
+    $('againBtn').addEventListener('click', function(){
+      overlay.classList.remove('show');
+      ready.clear();publish({type:'reset'});renderMembers();toastShow('新一轮已开放报名，准备好后点击开始');
+    });
+    $('resetBtn').addEventListener('click', function(){
+      if(advanced?.mode==='shake'){advanced.phase='idle';advanced.mode='';updateAdvancedUI();}
+      overlay.classList.remove('show');
+      ready.clear();
+      renderMembers();
+      publish({ type: 'reset' });
+      startHint.textContent = '';
+      toastShow('已还原，观众可重新点参与');
+    });
+  }
+
+  // ---- 事件 ----
+  startBtn.addEventListener('click', startDraw);
+  function onDrawSettingsChange(event){
+    if(event.target===drawMode){ready.clear();publish({type:"reset"});}
+    if (rolling || countdownActive) return;
+    var winnerValue = Math.floor(Number(winnerAmount.value));
+    if (!Number.isFinite(winnerValue) || winnerValue < 1) winnerValue = 1;
+    if (winnerValue > 99) winnerValue = 99;
+    winnerAmount.value = winnerValue;
+    if(event.target===drawMode && songPhase==='waiting')cancelEventSong();
+    if(drawMode.value!=='song')startBtn.textContent='开始抽奖';
+    saveDrawSettings();
+    if (event.target === autoDrawToggle && autoDrawToggle.checked) autoDrawArmed = true;
+    if (event.target === autoDrawThreshold) autoDrawArmed = true;
+    renderMembers();
+    broadcastRemoteState('主持端设置已更新');
+  }
+  drawMode.addEventListener('change', onDrawSettingsChange);
+  winnerAmount.addEventListener('change', onDrawSettingsChange);
+  autoDrawToggle.addEventListener('change', onDrawSettingsChange);
+  autoDrawThreshold.addEventListener('change', onDrawSettingsChange);
+  $('copyBtn').addEventListener('click', function(){
+    var inp = document.createElement('input');
+    inp.value = room;
+    document.body.appendChild(inp);
+    inp.select();
+    try { document.execCommand('copy'); toastShow('房间码已复制'); } catch(e){}
+    inp.remove();
+  });
+
+  // Room-local settings and advanced rounds. This code shares the existing host state.
+  var excludeWinners=localStorage.getItem('luckyExclude:'+room)!=='false';
+  var advanced={phase:'idle',mode:'',id:'',deadline:0,ids:[],scores:new Map(),timer:null,lastWinners:[]};
+  function eventConfirm(message){return new Promise(resolve=>{var box=document.createElement('dialog');box.className='eventConfirmDialog';var text=document.createElement('p'),buttons=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button');text.textContent=message;yes.textContent='确认';no.textContent='取消';buttons.append(no,yes);box.append(text,buttons);document.body.append(box);var finish=value=>{box.close();box.remove();resolve(value);};yes.onclick=()=>finish(true);no.onclick=()=>finish(false);box.oncancel=e=>{e.preventDefault();finish(false);};box.showModal();});}
+  var extra=document.createElement('section');extra.className='eventSetup';extra.innerHTML='<label>房间 <input id="eventRoomInput" maxlength="16" aria-label="房间码"><button id="eventRoomApply">设置房间</button></label><label><input id="excludeWinners" type="checkbox"> 排除本房间历史中奖者</label><label id="countdownSetting">倒计时 <input id="drawSeconds" type="number" min="1" max="3600" value="10"> 秒</label><button id="newEventRound">开始新一轮</button><button id="cancelAdvancedRound" hidden>取消本轮</button><button id="eventChooseSong">选歌 / 换歌</button>';
+  document.querySelector('.drawOptions').before(extra);
+  $('eventRoomInput').value=room;$('excludeWinners').checked=excludeWinners;
+  $('drawSeconds').value=Math.max(1,Math.min(3600,Number(localStorage.getItem('luckySeconds:'+room))||10));
+  $('drawSeconds').onchange=()=>{var v=Math.floor(Number($('drawSeconds').value));$('drawSeconds').value=Math.max(1,Math.min(3600,v||10));localStorage.setItem('luckySeconds:'+room,$('drawSeconds').value);};
+  $('excludeWinners').onchange=()=>{excludeWinners=$('excludeWinners').checked;localStorage.setItem('luckyExclude:'+room,excludeWinners);renderMembers();publish({type:'history-cleared'});};
+  $('eventRoomApply').onclick=()=>{if(isAdvancedBusy()||rolling||songPhase==='playing')return toastShow('请先结束当前活动');var value=$('eventRoomInput').value.trim().toUpperCase();if(!/^[A-Z0-9_-]{4,16}$/.test(value))return toastShow('房间码请使用 4—16 位字母、数字或下划线');localStorage.setItem('luckyHostRoom',value);var u=new URL(location.href);u.searchParams.set('room',value);location.href=u.href;};
+  $('eventChooseSong').onclick=async()=>{if(songPhase==='playing'||songPhase==='waiting'){if(!await eventConfirm('换歌会取消本轮，是否继续？'))return;cancelEventSong();}if(parent!==window&&parent.JuziChooseEventSong)parent.JuziChooseEventSong();else toastShow('请从播放器“控制栏 → 观众互动”进入，即可在主机选歌');};
+  var resetRoomButton=document.createElement('button');resetRoomButton.textContent='重置房间';resetRoomButton.id='resetEventRoom';extra.append(resetRoomButton);resetRoomButton.onclick=()=>void resetEventRoom();async function resetEventRoom(confirmed=false){if(isAdvancedBusy()||rolling||songPhase==='playing')return toastShow('请先结束或取消本轮');if(!confirmed&&!await eventConfirm('清空本房间的报名、成绩、投票与中奖记录？房间码保持不变。'))return;ready.clear();members.clear();songVotes.clear();songVotingClosed=false;songVoteRoundLabel='新一轮投票进行中';winnerHistory=[];saveWinnerHistory();saveSongVoteState();advanced={phase:'idle',mode:'',id:'',deadline:0,ids:[],scores:new Map(),timer:null,lastWinners:[]};overlay.classList.remove('show');renderMembers();renderSongVotes();publish({type:'reset'});publish({type:'history-cleared'});publishSongVoteSync();broadcastRound();updateAdvancedUI();toastShow('房间活动数据已重置');sendPlayerState('房间活动数据已重置');};
+  $('newEventRound').onclick=()=>{if(isAdvancedBusy()||rolling||songPhase==='playing')return toastShow('请先结束或取消本轮');ready.clear();overlay.classList.remove('show');advanced.phase='idle';advanced.mode='';advanced.ids=[];advanced.scores=new Map();advanced.lastWinners=[];advanced.resultReady=false;publish({type:'reset'});renderMembers();broadcastRound();toastShow('已开放新一轮报名，历史中奖记录保留');};
+  var clockBox=document.createElement('section');clockBox.id='roundClock';clockBox.hidden=true;clockBox.innerHTML='<span id="roundClockLabel"></span><strong id="roundClockValue"></strong><p id="roundClockHint"></p>';document.querySelector('.wrap').before(clockBox);
+  var rankPanel=document.createElement('section');rankPanel.id='shakeRanking';rankPanel.hidden=true;rankPanel.innerHTML='<header class="rankStageHeader"><div><h2>实时排名</h2><p data-rank-total></p></div><div class="rankStageActions"><button class="rankStageCancel" id="rankStageCancel">取消本轮</button></div></header><ol id="shakeRankList"></ol>';clockBox.after(rankPanel);
+  function isAdvancedBusy(){return ['countdown','playing','paused','settling'].includes(advanced?.phase);}
+  var shakeRoundNumber=0;
+  function roundRemaining(){return advanced.phase==='paused'?advanced.pauseRemaining||0:Math.max(0,(advanced.phase==='countdown'?advanced.startsAt:advanced.deadline)-Date.now());}
+  function roundPacket(){return {type:'round-state',mode:drawMode.value,phase:isAdvancedBusy()?advanced.phase:songPhase==='playing'?'playing':advanced.phase==='complete'?'complete':'idle',id:advanced.id,remaining:isAdvancedBusy()?roundRemaining():0,members:advanced.ids,scores:rankedShake().map(x=>({id:x.id,name:members.get(x.id)?.name||'',count:x.count})),winners:advanced.phase==='complete'?advanced.lastWinners:[],exclude:excludeWinners,round:shakeRoundNumber,confirmed:!!advanced.resultReady};}
+  function broadcastRound(){publish(roundPacket());}
+  function rankedShake(){return advanced.ids.map(id=>({id,count:advanced.scores.get(id)?.count||0,at:advanced.scores.get(id)?.at||Infinity})).sort((a,b)=>b.count-a.count||a.at-b.at||advanced.ids.indexOf(a.id)-advanced.ids.indexOf(b.id));}
+  function updateAdvancedUI(){
+    var busy=isAdvancedBusy();drawMode.disabled=winnerAmount.disabled=busy||rolling||songPhase==='playing';$('cancelAdvancedRound').hidden=!busy;$('eventRoomApply').disabled=$('excludeWinners').disabled=$('drawSeconds').disabled=$('newEventRound').disabled=busy||rolling||songPhase==='playing';
+    $('countdownSetting').hidden=drawMode.value!=='auto';$('eventChooseSong').hidden=drawMode.value!=='song';
+    document.body.classList.toggle('shake-active',busy&&advanced.mode==='shake');clockBox.hidden=!busy;rankPanel.hidden=advanced.mode!=='shake'||advanced.phase==='idle';
+    if(busy){var sec=Math.ceil(roundRemaining()/1000);$('roundClockValue').textContent=sec;$('roundClockLabel').textContent=advanced.mode==='shake'?'摇一摇比赛':'距离随机揭晓';$('roundClockHint').textContent=advanced.mode==='shake'?'摇得越多，排名越高':'报名仍在开放，扫码填写昵称即可参与';}
+    window.JuziEventVisuals.updateRanking($('shakeRankList'),rankedShake().map(r=>({...r,name:members.get(r.id)?.name||'观众',avatar:members.get(r.id)?.avatar||''})));
+    window.JuziLiveStage?.render({mode:drawMode.value,phase:advanced.mode==='shake'?advanced.phase:'idle',id:advanced.id,round:shakeRoundNumber||1,remaining:roundRemaining(),connected:!!client?.connected,participants:[...ready].filter(id=>!hasWon(id)&&members.get(id)?.name).map(id=>({id,...members.get(id)})),scores:rankedShake().map(r=>({...r,name:members.get(r.id)?.name||'观众',avatar:members.get(r.id)?.avatar||''})),winners:advanced.phase==='complete'?miniWinnerProfiles(advanced.lastWinners):[],confirmed:!!advanced.resultReady,confirming:!!advanced.confirming,confirmError:advanced.confirmError||'',confirmNote:advanced.confirmNote||''},{start:()=>startAdvanced('shake'),pause:toggleShakePause,end:()=>advanced.phase==='countdown'?cancelAdvanced():settleAdvanced(),confirm:confirmShakeResult,reveal:revealShakeResult,next:()=>{$('newEventRound').click();updateAdvancedUI();}});
+    var remotePhaseKey=drawMode.value+'|'+advanced.phase+'|'+!!advanced.resultReady;if(window._lastAdvancedPhaseKey!==remotePhaseKey){window._lastAdvancedPhaseKey=remotePhaseKey;sendPlayerState(advanced.mode==='shake'?({countdown:'比赛准备开始',playing:'比赛进行中',paused:'比赛已暂停',settling:advanced.resultReady?'成绩已确认，等待揭晓':'正在确认成绩',complete:'本轮已揭晓'}[advanced.phase]||'报名已开放'):connTxt.textContent);}
+
+  }
+  function startAdvanced(mode){
+    if(isAdvancedBusy()||rolling||songPhase==='playing'||songPhase==='waiting')return;
+    if(!client?.connected)return toastShow('活动房间正在连接，请稍后');
+    var count=Math.floor(Number(winnerAmount.value));if(count<1||count>99)return toastShow('中奖人数需为 1—99');
+    var ids=[...ready].filter(id=>!hasWon(id)&&members.get(id)?.name&&(mode!=='shake'||members.get(id)?.motionReady));
+    if(mode==='shake'&&ids.length<count)return toastShow('已完成摇动授权并报名的人数不足，请检查观众手机准备状态');
+    $('drawSeconds').value=Math.max(1,Math.min(3600,Math.floor(Number($('drawSeconds').value))||10));
+    var now=Date.now(),preparing=mode==='shake';if(preparing)shakeRoundNumber++;
+    advanced={phase:preparing?'countdown':'playing',mode,id:crypto.randomUUID(),startsAt:now+(preparing?3000:0),deadline:now+(preparing?43000:Number($('drawSeconds').value)*1000),ids:preparing?ids:[],scores:new Map(),timer:null,lastWinners:[],resultReady:false};
+    countdownActive=true;activeWinnerCount=count;activeMode=mode;overlay.classList.remove('show');syncDrawControls();startHint.textContent=preparing?'准备开始 · 3 秒后开始计分':'倒计时内仍可扫码参与';broadcastRound();updateAdvancedUI();
+    advanced.timer=setInterval(()=>{
+      if(advanced.phase==='paused'||advanced.phase==='settling')return;
+      if(advanced.phase==='countdown'){if(Date.now()>=advanced.startsAt){advanced.phase='playing';startHint.textContent='比赛进行中 · 轻轻摇动即可';broadcastRound();}updateAdvancedUI();return;}
+      if(Date.now()>=advanced.deadline){settleAdvanced();return;}updateAdvancedUI();broadcastRound();
+    },250);
+  }
+  function toggleShakePause(){
+    if(advanced.mode!=='shake'||!['playing','paused'].includes(advanced.phase))return;
+    if(advanced.phase==='playing'){advanced.pauseRemaining=roundRemaining();advanced.phase='paused';}else{advanced.deadline=Date.now()+advanced.pauseRemaining;advanced.phase='playing';}
+    broadcastRound();updateAdvancedUI();sendPlayerState(advanced.phase==='paused'?'比赛已暂停':'比赛继续');
+  }
+  async function confirmShakeResult(){
+    if(advanced.phase!=='settling'||advanced.confirming)return;var id=advanced.id;advanced.confirming=true;advanced.confirmError='';updateAdvancedUI();
+    try{
+      var packet=roundPacket(),bridge=window.JuziMiniBridge,status=bridge?.status?.();
+      if(status?.enabled){if(!status.ready)throw Error('参与通道正在重连，请恢复连接后重试。');await bridge.confirmRound(packet);}
+      if(advanced.id!==id||advanced.phase!=='settling')return;
+      advanced.resultReady=true;advanced.confirmNote=status?.enabled?'云端已保存本轮冻结成绩，等待主持人揭晓。':'主机已冻结本轮成绩 · 当前使用网页通道。';
+    }catch(e){if(advanced.id===id)advanced.confirmError=e.message||'确认未完成，请重试。';}
+    finally{if(advanced.id===id){advanced.confirming=false;updateAdvancedUI();broadcastRound();sendPlayerState(advanced.resultReady?'成绩已确认，可以揭晓':'成绩等待确认');}}
+  }
+  function settleAdvanced(){
+    if(!['playing','paused'].includes(advanced.phase))return;clearInterval(advanced.timer);
+    var all=advanced.mode==='shake'?rankedShake().filter(x=>x.count>0).map(x=>x.id):[...ready].filter(id=>!hasWon(id)&&members.get(id)?.name);
+    advanced.lastWinners=advanced.mode==='shake'?all.slice(0,activeWinnerCount):chooseRandomWinners(all,Math.min(activeWinnerCount,all.length));
+    if(advanced.mode==='shake'){
+      advanced.phase='settling';advanced.pauseRemaining=0;broadcastRound();updateAdvancedUI();void confirmShakeResult();return;
+    }
+    advanced.phase='complete';countdownActive=false;broadcastRound();updateAdvancedUI();if(advanced.lastWinners.length)finishDraw(advanced.lastWinners);else{syncDrawControls();startHint.textContent='没有有效报名，本轮未产生中奖者';publish({type:'round-cancelled'});}
+  }
+  function revealShakeResult(){
+    if(advanced.phase!=='settling'||!advanced.resultReady)return;advanced.phase='complete';countdownActive=false;
+    if(advanced.lastWinners.length)finishDraw(advanced.lastWinners);else{syncDrawControls();startHint.textContent='本轮没有有效成绩，未产生获奖者';publish({type:'round-cancelled'});}
+    broadcastRound();updateAdvancedUI();sendPlayerState('本轮已揭晓');
+  }
+  function cancelAdvanced(){if(isAdvancedBusy()){clearInterval(advanced.timer);advanced.phase='idle';countdownActive=false;syncDrawControls();updateAdvancedUI();publish({type:'round-cancelled'});broadcastRound();startHint.textContent='本轮已取消，未产生中奖者';}else cancelEventSong();}
+  $('cancelAdvancedRound').onclick=cancelAdvanced;
+  $('rankStageCancel').onclick=cancelAdvanced;
+  var oldWinnerDisplay=showWinner;
+  showWinner=function(ids){oldWinnerDisplay(ids);if(advanced.mode!=='shake'||advanced.phase!=='complete')return;var list=$('winnerList');list.classList.add('shakePodium');list.replaceChildren();ids.forEach((id,i)=>{var item=document.createElement('div');item.className='podiumPlace place'+(i+1);var rank=document.createElement('b'),name=document.createElement('strong'),score=document.createElement('span');rank.textContent='第 '+(i+1)+' 名';name.textContent=members.get(id)?.name||'观众';score.textContent=(advanced.scores.get(id)?.count||0)+'次';item.append(rank,name,score);list.append(item);});$('againBtn').textContent='新一轮报名';var next=$('againBtn').cloneNode(true);$('againBtn').replaceWith(next);next.onclick=e=>{e.stopImmediatePropagation();overlay.classList.remove('show');ready.clear();advanced.phase='idle';advanced.mode='';publish({type:'reset'});renderMembers();updateAdvancedUI();broadcastRound();};};
+  function handleUpgradeMessage(d){
+    if(!d||typeof d!=='object')return true;
+    if(d.type==='shake-hit'){
+      if(advanced.phase!=='playing'||advanced.mode!=='shake'||d.round!==advanced.id||Date.now()>=advanced.deadline||!advanced.ids.includes(d.id)||!Number.isSafeInteger(d.seq)||d.seq<1)return true;
+      var prev=advanced.scores.get(d.id)||{count:0,seq:0,at:0};if(d.seq<=prev.seq)return true;if(Date.now()-prev.at<180){advanced.scores.set(d.id,{...prev,seq:d.seq});return true;}advanced.scores.set(d.id,{count:prev.count+1,seq:d.seq,at:Date.now()});return true;
+    }
+    if(['join','ready'].includes(d.type)){
+      if(typeof d.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(d.id))return true;
+      if(d.type==='join'){
+        var name=Array.from(String(d.name||'').trim()).slice(0,32).join(''),old=members.get(d.id);
+        if(!name){publish({type:'join-error',id:d.id,message:'先填个昵称，再来参加吧'});return true;}
+        if(!miniReceiving&&[...members].some(([id,m])=>id!==d.id&&m.name===name)){publish({type:'join-error',id:d.id,message:'这个昵称有人用了，换一个吧'});return true;}
+        if(isAdvancedBusy()&&advanced.mode==='shake'&&old&&old.name!==name){publish({type:'join-error',id:d.id,message:'比赛期间暂不能修改昵称'});return true;}
+        if(old)old.motionReady=Boolean(d.motionReady);
+        else members.set(d.id,{no:members.size+1,name,motionReady:Boolean(d.motionReady)});renderMembers();
+        broadcastRound();
+      }else{
+        if(isAdvancedBusy()&&advanced.mode==='auto'&&Date.now()>=advanced.deadline){publish({type:'ready-error',id:d.id,message:'本轮报名已截止'});return true;}
+        if(!members.get(d.id)?.name){publish({type:'join-error',id:d.id,message:'请先填写昵称'});return true;}
+        if(isAdvancedBusy()&&advanced.mode==='shake'&&!advanced.ids.includes(d.id)){publish({type:'ready-error',id:d.id,message:'本轮已开始，等下一轮再参加吧'});return true;}
+        if(hasWon(d.id)){publish({type:'excluded',id:d.id});return true;}
+        if(drawMode.value==='shake'&&!members.get(d.id).motionReady){publish({type:'ready-error',id:d.id,message:'请先允许摇动检测'});return true;}
+        ready.add(d.id);publish({type:'ready-ok',id:d.id});renderMembers();broadcastRound();return true;
+      }
+    }
+    return false;
+  }
+  window.cancelEventSong=(function(old){return function(){if(isAdvancedBusy())cancelAdvanced();old();};})(window.cancelEventSong);
+  window.addEventListener('juzi-live-presentation-change',()=>sendPlayerState('赛事呈现已更新'));
+  setInterval(updateAdvancedUI,300);
+  drawMode.addEventListener('change',()=>{advanced.phase='idle';advanced.mode='';publish({type:'reset'});broadcastRound();updateAdvancedUI();});
+  setInterval(()=>{if(!isAdvancedBusy())broadcastRound();},1000);
+  updateAdvancedUI();
+
+  window._advancedUIReady=true;
+  // Native mini-program spectators enter through an authenticated Cloudflare relay.
+  var miniReceiving=false, miniResultDetails=[], miniStateEpoch=crypto.randomUUID(), miniStateRevision=0;
+  function miniWinnerProfiles(ids){return (Array.isArray(ids)?ids:[ids].filter(Boolean)).map((id,i)=>{var m=members.get(id)||{};return {id,name:m.name||'观众',avatar:m.avatar||'',no:m.no||0,place:i+1,count:advanced.scores.get(id)?.count||0};});}
+  window.JuziMiniHost={
+    info:()=>({brand:'juzi',displayRoom:room}),
+    audienceLink:()=>BASE_URL+'?room='+room,
+    refreshEntry:()=>renderQR(),
+    receive:function(d){
+      if(d.type==='mini-shake-count'){
+        if(advanced.phase!=='playing'||advanced.mode!=='shake'||advanced.id!==d.round||Date.now()>=advanced.deadline||!advanced.ids.includes(d.id)||!Number.isSafeInteger(d.count)||d.count<0||d.count>185)return;
+        var previous=advanced.scores.get(d.id)||{count:0,seq:0,at:0};if(d.count<=previous.count)return;
+        advanced.scores.set(d.id,{count:d.count,seq:d.count,at:Date.now()});return;
+      }
+      if(client&&typeof client.emit==='function'){miniReceiving=true;try{client.emit('message','juzi-stage-lucky/'+room+'/join',JSON.stringify(d));if(d.type==='join'&&members.has(d.id)&&typeof d.avatar==='string'&&/^https:\/\/[^\s]{1,4000}$/.test(d.avatar)){members.get(d.id).avatar=d.avatar;renderMembers();}}finally{miniReceiving=false;}}
+    },
+    snapshot:function(){publishSongVoteSync('vote-sync');broadcastRound();publishAudienceLyrics();}
+  };
+  var publishBeforeMini=publish;publish=function(d){if(['reset','start','round-cancelled'].includes(d.type))miniResultDetails=[];if(d.type==='stop'){if(advanced.mode==='shake')d={...d,roundId:advanced.id};miniResultDetails=miniWinnerProfiles(d.winners||[d.winner].filter(Boolean));d={...d,winnerDetails:miniResultDetails};}publishBeforeMini(d);window.JuziMiniBridge?.publish(d);};
+  var qrBeforeMini=renderQR;renderQR=function(){var url=window.JuziMiniBridge?.entryUrl();if(!url)return qrBeforeMini();var target=$('qr');target.replaceChildren();target.dataset.miniRoom=window.JuziMiniBridge.roomId();new QRCode(target,{text:url,width:680,height:680,correctLevel:QRCode.CorrectLevel.M});};
+  var roundBeforeMini=roundPacket;roundPacket=function(){var p=roundBeforeMini();p.epoch=miniStateEpoch;p.revision=++miniStateRevision;p.scores=p.scores.map(x=>({...x,avatar:members.get(x.id)?.avatar||''}));p.winnerDetails=p.phase==='complete'&&p.winners.length?miniWinnerProfiles(p.winners):['countdown','playing','paused','settling'].includes(p.phase)?[]:miniResultDetails;return p;};
+  var winnerBeforeMini=showWinner;showWinner=function(ids){winnerBeforeMini(ids);window.JuziEventVisuals.renderWinners($('winnerList'),miniWinnerProfiles(ids),drawMode.value);};
+
+  // ---- 启动 ----
+  renderQR();
+  renderMembers();
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>桔子好声音 · 遥控器</title>
+<meta name="apple-mobile-web-app-title" content="桔子遥控">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/juzi-20261121-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="assets/icons/juzi-20261121-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="assets/icons/juzi-20261121-152.png">
+<link rel="manifest" href="remote-manifest.json">
+<title>桔子好声音 · 主机与遥控</title>
+<link rel="stylesheet" href="remote-scan.css?v=20261212.1">
+<link rel="stylesheet" href="iphone-install.css?v=20261212.1">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;}
   body{
@@ -29,39 +38,68 @@
     background:#f36b0a;color:#fff;font-size:18px;font-weight:700;cursor:pointer;
   }
   button:active{transform:scale(.97);}
+  button:disabled{opacity:.55;cursor:wait}
   .err{color:#ff5555;font-size:13px;margin-top:14px;min-height:18px;}
   .foot{color:#555;font-size:12px;margin-top:28px;line-height:1.7;}
+  .resume{margin-top:12px;background:#29221c;color:#dfbb95;border:1px solid #5c442d;font-size:15px}
+  .manual{margin-top:20px;border:1px solid #342b24;border-radius:12px;padding:0 12px;text-align:left}
+  .manual summary{padding:12px 0;color:#aa9581;font-size:13px;cursor:pointer}
+  .manual input{margin:4px 0 10px;font-size:18px;letter-spacing:3px;padding:12px}
+  .manual button{padding:12px;margin-bottom:12px;background:#3a2c21;color:#e3c3a2;font-size:15px}
+  .box>[hidden]{display:none}
   @media(max-height:520px){.box{padding-top:16px;padding-bottom:16px}.logo{font-size:40px;margin-bottom:6px}.tip{margin-bottom:16px}.foot{margin-top:16px}}
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="apple-skin.css?v=20261212.1"><script src="apple-skin.js?v=20261212.1" defer></script>
+<link rel="stylesheet" href="ui-foundation.css?v=20261212.1"><script src="ui-foundation.js?v=20261212.1" defer></script></head>
+<body class="apple-ui apple-landing" data-brand="juzi">
   <div class="box">
-    <div class="logo">🎮</div>
-    <h1>桔子好声音遥控器</h1>
-    <p class="tip">输入电脑屏幕上显示的<br><b>设备码</b>即可连接</p>
-    <input id="code" maxlength="8" autocomplete="off" spellcheck="false" placeholder="例如 AB3K9F">
-    <button id="btn" aria-label="连接遥控器">连接遥控器</button>
+    <div class="logo"><img src="assets/logo.png" alt="桔子好声音"></div>
+    <h1>桔子好声音</h1>
+    <p class="tip">选择使用方式<br>主机显示歌词，遥控控制其它设备</p>
+    <a id="standaloneRecognition" href="index.html" style="display:block;padding:13px;margin:16px 0;border:1px solid #704323;border-radius:12px;color:#ffbb86;text-decoration:none;font-size:15px">进入主机 · 本机显示歌词</a>
+    <button id="scanBtn" type="button" disabled>正在加载扫码…</button>
+    <button id="resumeBtn" class="resume" type="button" hidden>继续上次遥控</button>
+    <details class="manual"><summary>手动输入设备码</summary>
+      <input id="code" maxlength="32" autocomplete="off" spellcheck="false" placeholder="例如 AB3K9F" aria-label="设备码">
+      <button id="btn" aria-label="连接遥控器">连接遥控器</button>
+    </details>
     <p class="err" id="err"></p>
-    <div class="foot">连接后进入遥控器页面<br>之后打开会自动记住设备码，无需再输</div>
+    <div class="foot"><a href="downloads/juzi-remote-1.6.3.apk" style="color:#cf9c66">下载 Android 客户端 · 支持扫码和更新提醒</a><br>遥控模式内也可用这台手机收音识曲<br>连接后可继续扫码添加其他设备<br>自动记住设备、备注与控制范围</div>
   </div>
+  <script src="jsQR.min.js?v=20261212.1"></script>
+  <script src="remote-scan.js?v=20261212.1"></script>
+  <script src="remote-devices.js?v=20261212.1"></script>
   <script>
     const code=document.getElementById('code');
     const btn=document.getElementById('btn');
     const err=document.getElementById('err');
     // 之前连过自动填
-    const saved=localStorage.getItem('juzi_remoteRoom');
+    const memory=window.JuziRemoteGroup.readMemory();
+    const saved=memory.primary;
     if(saved)code.value=saved;
+    const resume=document.getElementById('resumeBtn');
+    if(saved){
+      resume.hidden=false;resume.textContent='继续上次遥控 · '+memory.devices.length+' 台设备';
+      resume.onclick=()=>{location.href='index.html?remote='+encodeURIComponent(saved);};
+    }
+    document.getElementById('scanBtn').onclick=()=>window.JuziDeviceScan.open({title:'扫码连接设备',onResult(id){
+      location.href='index.html?remote='+encodeURIComponent(id);
+    }});
+    document.getElementById('scanBtn').textContent='进入遥控 · 扫码连接';
+    document.getElementById('scanBtn').disabled=false;
     code.addEventListener('keydown',e=>{if(e.key==='Enter')connect();});
     btn.addEventListener('click',connect);
     function connect(){
       const c=code.value.trim().toUpperCase();
-      if(c.length<4){
-        err.textContent='设备码太短了，看看电脑上显示的码';
+      if(!/^[A-Z0-9_-]{4,32}$/.test(c)){
+        err.textContent='设备码格式不正确，看看电脑上显示的码';
         return;
       }
       err.textContent='';
       location.href='index.html?remote='+c;
     }
   </script>
+  <script src="android-client-update.js?v=20261212.1"></script>
+  <script src="iphone-install.js?v=20261212.1"></script>
 </body>
 </html>

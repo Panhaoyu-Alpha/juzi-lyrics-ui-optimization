@@ -1,0 +1,8 @@
+{
+  "test": "Isolated multi-device transport with synthetic hosts",
+  "twoSelectedHostsReceiveSameState": true,
+  "instantPlayPauseFeedback": true,
+  "stalePlayStateIgnored": true,
+  "rapidDoubleTapReversesState": true,
+  "acknowledgmentRestoresAuthority": true
+}

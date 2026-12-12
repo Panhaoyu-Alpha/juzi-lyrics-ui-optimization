@@ -42,7 +42,7 @@ function createMqttShim(room){
     const proto=location.protocol==='https:'?'wss:':'ws:';
     const wsurl=proto+'//'+JUZI_RELAY_HOST+'/ws?room='+encodeURIComponent(room);
     try{ ws=new WebSocket(wsurl); }catch(e){ if(myGen===gen)schedule(); return; }
-    ws.onopen=()=>{ if(myGen!==gen)return; retry=0; obj.connected=true; emit('connect'); };
+    ws.onopen=()=>{ if(myGen!==gen)return; retry=0; obj.connected=true; emit('connect'); if(!isRemoteMode&&room===getFixedRoomId())requestPeerSnapshot(); };
     ws.onmessage=(e)=>{
       if(myGen!==gen)return;
       (listeners['message']||[]).forEach(cb=>{try{cb('juzi/'+room+'/x',e.data);}catch(err){console.error(err);}});
@@ -61,13 +61,14 @@ function createMqttShim(room){
     if(ws && ws.readyState===1){ try{ ws.send(msg); }catch(e){} }
   };
   obj.end=function(){ closed=true; clearTimeout(reconnectTimer); if(ws){ try{ ws.onopen=null; ws.onmessage=null; ws.onerror=null; ws.onclose=null; ws.close(); }catch(e){} } };
+  obj.reconnect=function(){if(closed)return;clearTimeout(reconnectTimer);obj.connected=false;connectWs();};
   connectWs();
   return obj;
 }
 // 遥控器模式检测提前（主机端初始化要用它做守卫）
 let isRemoteMode=new URLSearchParams(location.search).has('remote');
 
-const audio=document.querySelector('#audio');
+let audio=document.querySelector('#audio');
 const playBtn=document.querySelector('#playBtn'), progress=document.querySelector('#progress');
 const titleEl=document.querySelector('#nowTitle'), timeEl=document.querySelector('#time');
 const lyricsTrack=document.querySelector('#lyricsTrack');
@@ -82,26 +83,16 @@ const closePlaylistBtn=document.querySelector('#closePlaylist');
 const playlistBtn=document.querySelector('#playlistBtn');
 let currentSinger=null;
 const controls=document.querySelector('#controls');
+const showControlsBtn=document.querySelector('#showControlsBtn');
 const stage=document.querySelector('#stage');
 const searchPanel=document.querySelector('#searchPanel');
 const appEl=document.querySelector('#app');
 const logoBg=document.querySelector('#logoBg');
-const countdownDisplay=document.querySelector('#countdownDisplay');
 const seekFeedback=document.querySelector('#seekFeedback');
-/* ===== 互动模式 ===== */
-let interactiveMode=false;
-let interactiveData={};
-fetch('data/interactive.json').then(r=>r.json()).then(d=>{interactiveData=d;}).catch(()=>{});
-function getInteractiveRole(songKey, time){
-  const cfg=interactiveData[songKey];
-  if(!cfg)return null;
-  for(const seg of cfg){
-    if(time>=seg.s-0.5&&time<seg.e)return seg.r;
-  }
-  return null;
-}
-let current={title:'',lyrics:[]}, offset=0, localSongs=[];
+let isLocked=false;
+let current={title:'',lyrics:[]}, localSongs=[];
 let virtTime=0, virtTimer=null, virtPlaying=false;
+let endScreenTimer=null;
 // 更新结束画面时间
 setInterval(()=>{
   if(isRemoteMode)return;
@@ -126,7 +117,7 @@ setInterval(()=>{
   const endD=document.querySelector('#endDate');
   if(endD)endD.textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 星期'+days[now.getDay()];
 },1000);
-let hideTimer=null, countdownSec=0, countdownTimer=null, seekFbTimer=null;
+let hideTimer=null, seekFbTimer=null;
 let wakeLock=null;
 
 /* ===== 全屏歌名渐隐 ===== */
@@ -134,7 +125,8 @@ const titleSplash=document.querySelector('#titleSplash');
 const titleSplashSong=document.querySelector('#titleSplashSong');
 const titleSplashArtist=document.querySelector('#titleSplashArtist');
 let titleSplashTimer=null;
-let titleSplashEnabled=false;
+let titleSplashHideTimer=null;
+let titleSplashEnabled=true;
 let lastSplashTitle='';
 
 /* ===== 我的歌单系统 ===== */
@@ -152,8 +144,6 @@ const mpPlaylistName=document.querySelector('#mpPlaylistName');
 const mpPlayMode=document.querySelector('#mpPlayMode');
 const mpInterval=document.querySelector('#mpInterval');
 const mpAddFilter=document.querySelector('#mpAddFilter');
-const prevBtn=document.querySelector('#prevBtn');
-const nextBtn=document.querySelector('#nextBtn');
 
 let playlists=[];let isAutoPlaylistSwitch=false; // {id, name, songs:[{artist,title}], mode:'manual'|'auto', interval:3}
 let currentPlaylist=null;
@@ -186,10 +176,109 @@ function parseLRC(text){
   }
   return out.sort((a,b)=>a.t-b.t);
 }
-function hasAudio(){return !!audio.src && audio.src!=='';}
+function onlineLrcCacheKey(song){
+  const artist=String(song?.artist||'').trim().toLocaleLowerCase();
+  const title=String(song?.title||'').trim().toLocaleLowerCase();
+  return 'juzi_online_lrc_v1:'+encodeURIComponent(artist+'|||'+title);
+}
+function saveOnlineLrcCache(song,text){try{localStorage.setItem(onlineLrcCacheKey(song),text);}catch(e){}}
+async function searchOnlineLrcCandidates(query,signal){
+  const params=new URLSearchParams({q:query,title:query});
+  let response=await fetch('/api/lrc/search?'+params,{signal,headers:{Accept:'application/json'}});
+  if(response.status===404){
+    const url=new URL('https://lrclib.net/api/search');url.searchParams.set('q',query);
+    response=await fetch(url,{signal,headers:{'Lrclib-Client':'JuziLyricsWeb/1.0 (https://juzi-lyrics.pages.dev)',Accept:'application/json'}});
+    if(!response.ok)throw new Error(response.status===429?'LRCLIB 正在限流，请稍后再搜。':'在线歌词搜索暂不可用。');
+    const rows=await response.json();
+    return {results:Array.isArray(rows)?rows.slice(0,20).map(item=>({source:'lrclib',id:String(item.id||''),title:item.trackName||item.name||'',artist:item.artistName||'',album:item.albumName||'',duration:Number(item.duration)||0,instrumental:!!item.instrumental,hasSynced:!!item.syncedLyrics,hasPlain:!!item.plainLyrics})):[],errors:[{source:'netease',message:'静态模式无法访问网易云搜索'}]};
+  }
+  const type=response.headers.get('content-type')||'';
+  if(!type.includes('application/json'))throw new Error('在线歌词搜索服务暂不可用。');
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||'在线歌词搜索失败。');
+  return payload;
+}
+async function fetchOnlineLrcCandidate(item,signal){
+  const params=new URLSearchParams({source:item.source,id:item.id});
+  let response=await fetch('/api/lrc/lyrics?'+params,{signal,headers:{Accept:'application/json'}});
+  if(response.status===404&&item.source==='lrclib')response=await fetch('https://lrclib.net/api/get/'+encodeURIComponent(item.id),{signal,headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error(response.status===429?'歌词源正在限流，请稍后再试。':'这个版本的歌词暂时无法获取。');
+  return response.json();
+}
+function setupOnlineLrcSearch({input,toggle,list,renderLocal,onCandidate}){
+  if(!input||!toggle||!list)return;
+  let timer=null,seq=0,controller=null,candidateController=null;
+  const clearOnline=()=>{if(timer){clearTimeout(timer);timer=null;}seq++;if(controller){controller.abort();controller=null;}if(candidateController){candidateController.abort();candidateController=null;}list.querySelectorAll('.onlineLrcGroup').forEach(node=>node.remove());};
+  const appendStatus=(message,isError=false)=>{
+    const group=document.createElement('div');group.className='onlineLrcGroup';
+    const line=document.createElement('div');line.className='onlineLrcStatus'+(isError?' error':'');line.textContent=message;group.appendChild(line);list.appendChild(group);
+  };
+  const startSearch=async query=>{
+    const clean=String(query||'').trim();
+    if(!toggle.checked)return;
+    if(clean.length<2){if(clean)appendStatus('再输入一点关键词即可联网搜索。');return;}
+    const token=++seq,active=new AbortController();controller=active;
+    appendStatus('正在搜索 LRCLIB 和网易云…');
+    try{
+      const payload=await searchOnlineLrcCandidates(clean,active.signal);
+      if(active.signal.aborted||token!==seq)return;
+      const group=document.createElement('div');group.className='onlineLrcGroup';
+      const heading=document.createElement('div');heading.className='onlineLrcHeading';heading.textContent='联网歌词候选';group.appendChild(heading);
+      const items=Array.isArray(payload.results)?payload.results:[];
+      if(!items.length){
+        const failed=(payload.errors||[]).map(error=>error.source==='lrclib'?'LRCLIB':'网易云').join('、');
+        const empty=document.createElement('div');empty.className='onlineLrcStatus';empty.textContent=failed?'暂无结果，'+failed+'暂时不可用。':'没有找到在线候选，试试缩短关键词。';group.appendChild(empty);
+      }
+      items.forEach(item=>{
+        const row=document.createElement('button');row.type='button';row.className='onlineLrcItem';
+        const song=document.createElement('span');song.className='onlineLrcTitle';song.textContent=(item.title||'未命名歌曲')+' — '+(item.artist||'未知歌手');
+        const meta=document.createElement('span');meta.className='onlineLrcMeta';
+        meta.textContent=(item.source==='lrclib'?'LRCLIB':'网易云')+' · '+(item.hasSynced?'有时间轴':item.hasPlain?'纯文本':'点选获取');
+        row.append(song,meta);row.addEventListener('click',async()=>{
+          if(row.classList.contains('loading'))return;
+          if(candidateController)candidateController.abort();
+          const lyricController=new AbortController();candidateController=lyricController;
+          row.classList.add('loading');meta.textContent='正在获取歌词…';
+          try{
+            const lyrics=await fetchOnlineLrcCandidate(item,lyricController.signal);
+            if(lyricController.signal.aborted||token!==seq)return;
+            const text=lyrics.syncedLyrics||'';const lines=parseLRC(text);
+            if(!lines.length){meta.textContent=lyrics.plainLyrics?'只有纯文本歌词，没有时间轴，无法同步播放。':'这个版本暂无可播放的 LRC 歌词。';row.classList.remove('loading');return;}
+            const track={title:item.title||clean,artist:item.artist||''};
+            saveOnlineLrcCache(track,text);
+            row.classList.add('selected');
+            await onCandidate({item,track,text,lines},row,meta);
+          }catch(error){
+            if(error.name==='AbortError')return;
+            meta.textContent=error.message||'获取歌词失败，请重试。';row.classList.remove('loading');
+          }finally{if(candidateController===lyricController)candidateController=null;}
+        });
+        group.appendChild(row);
+      });
+      const prior=list.querySelector('.onlineLrcGroup');if(prior)prior.remove();
+      list.appendChild(group);
+    }catch(error){
+      if(error.name==='AbortError'||token!==seq)return;
+      const prior=list.querySelector('.onlineLrcGroup');if(prior)prior.remove();
+      appendStatus(error.message||'联网搜索失败，请稍后再试。',true);
+    }finally{if(controller===active)controller=null;}
+  };
+  const refresh=()=>{
+    clearOnline();
+    renderLocal(input.value);
+    if(toggle.checked){timer=setTimeout(()=>{timer=null;startSearch(input.value);},450);}
+  };
+  input.addEventListener('input',refresh);
+  toggle.addEventListener('change',refresh);
+}
+function hasAudio(){return !!audio.getAttribute('src');}
 function getCurTime(){return hasAudio()?audio.currentTime:virtTime;}
+let eventSongEnd=0;
 function getDuration(){
+  if(window.JuziFolia?.active)return window.JuziFolia.duration();
+  if(eventSongEnd)return eventSongEnd;
   if(hasAudio()&&isFinite(audio.duration))return audio.duration;
+  if(Number.isFinite(current.duration)&&current.duration>0)return current.duration;
   if(current.lyrics.length)return current.lyrics[current.lyrics.length-1].t+3;
   return 0;
 }
@@ -203,19 +292,16 @@ function buildLyrics(){
     return;
   }
   let html=current.lyrics.map((l,i)=>{
-    let roleClass='';
-    if(interactiveMode&&current.artist&&current.title){
-      const role=getInteractiveRole(current.artist+' - '+current.title,l.t);
-      if(role)roleClass=' role-'+role;
-    }
-    return `<div class="lyricLine${roleClass}" data-idx="${i}">${l.text}</div>`;
+    const text=String(l.text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    return `<div class="lyricLine" data-idx="${i}" tabindex="0" role="button" title="双击跳到这句歌词">${text}</div>`;
   }).join('');
   html+='<div class="lyricSpacer" style="height:'+(viewH/2)+'px"></div>';
   lyricsTrack.innerHTML=html;
 }
 function scrollLyrics(){
+  window.JuziEffects?.render(lyricsViewport,current.title,current.artist,getCurTime(),isPlaying());
   if(!current.lyrics.length)return;
-  const t=getCurTime()+offset;
+  const t=window.JuziScreenStyle?.displayTime(getCurTime())??getCurTime();
   let idx=0;
   for(let i=0;i<current.lyrics.length;i++){if(current.lyrics[i].t<=t)idx=i;else break;}
   const lines=lyricsTrack.children;
@@ -228,10 +314,8 @@ function scrollLyrics(){
   }
   const active=lyricsTrack.querySelector('.lyricLine.active');
   if(active){
-    // 相对于整个窗口居中，而非仅歌词视口居中
-    const viewportRect=lyricsViewport.getBoundingClientRect();
-    const windowCenter=window.innerHeight/2;
-    const targetY=windowCenter-viewportRect.top-active.offsetHeight/2;
+    // 当前句上移，下方留出更多后续歌词预览空间。
+    const targetY=Math.max(lyricsViewport.clientHeight*.12,lyricsViewport.clientHeight*.34-active.offsetHeight/2);
     const ty=-(active.offsetTop)+targetY;
     lyricsTrack.style.transform=`translateY(${ty}px)`;
   }
@@ -244,7 +328,24 @@ function updateUI(){
 }
 
 /* ===== 虚拟时钟（纯歌词模式） ===== */
+function revealLyrics(){
+  clearTimeout(endScreenTimer);endScreenTimer=null;
+  document.querySelector('#endScreen').classList.remove('show');
+  lyricsViewport.style.opacity='1';
+}
+function scheduleEndScreen(){
+  clearTimeout(endScreenTimer);
+  const endedTrack=current;
+  endScreenTimer=setTimeout(()=>{
+    endScreenTimer=null;
+    // An old song's delayed end screen must never hide the next song.
+    if(current!==endedTrack||isPlaying()||getCurTime()<getDuration()-.05)return;
+    document.querySelector('#endScreen').classList.add('show');
+    lyricsViewport.style.opacity='0';
+  },10000);
+}
 function startVirt(){
+  revealLyrics();
   if(virtTimer)return;
   virtPlaying=true; playBtn.textContent='Ⅱ';
   let last=performance.now();
@@ -254,11 +355,9 @@ function startVirt(){
     const dur=getDuration();
     if(virtTime>=dur && dur>0){
       virtTime=dur;
+      if(eventSongEnd){stopVirt();updateUI();endEventSong("ended");return;}
       // 10秒后显示结束画面
-      setTimeout(()=>{
-        document.querySelector('#endScreen').classList.add('show');
-        document.querySelector('.lyricsViewport').style.opacity='0';
-      },10000);
+      scheduleEndScreen();
       // 歌单自动播放模式：播完自动切下一首
       if(playlistPlaying&&currentPlaylist&&currentPlaylist.mode==='auto'){
         stopVirt();
@@ -274,74 +373,60 @@ function startVirt(){
 function stopVirt(){
   if(virtTimer){clearInterval(virtTimer);virtTimer=null;}
   virtPlaying=false; playBtn.textContent='▶';
+  window.JuziEffects?.render(lyricsViewport,current.title,current.artist,getCurTime(),false);
   releaseScreenOn();
 }
 function isPlaying(){return hasAudio()?!audio.paused:virtPlaying;}
 function doPlay(){
+  if(!syncInRemoteCall)syncRemoteUntil=0;
+  window.JuziExternalSync?.manual("播放歌词");
+  const eventPanel=document.querySelector('#eventLuckyHostPanel');
+  if(eventPanel && !eventPanel.classList.contains('hidden')){
+    const host=document.querySelector('#eventLuckyHostFrame')?.contentWindow;
+    if(host?.requestSongPlayback?.())return;
+  }
+
   // 隐藏结束画面
-  document.querySelector('#endScreen').classList.remove('show');
-  document.querySelector('.lyricsViewport').style.opacity='1';
+  revealLyrics();
   if(hasAudio()){audio.play().catch(()=>{});}
   else{
-    if(virtTime>=getDuration()-0.5)virtTime=0;
+    if(!eventSongEnd && virtTime>=getDuration()-0.5)virtTime=0;
     startVirt();
   }
   keepScreenOn();
 }
-function startCountdownThenPlay(){
-  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
-  // 切歌立刻显示全屏歌名
-  if(current.title&&current.title!==lastSplashTitle){
-    showTitleSplash(current.title,current.artist);
-  }
-  let remain=countdownSec;
-  countdownDisplay.classList.remove('hidden');
-  // 显示第一个数字，触发动画
-  countdownDisplay.textContent=remain;
-  countdownDisplay.classList.remove('show');
-  void countdownDisplay.offsetWidth; // 强制重排，重启动画
-  countdownDisplay.classList.add('show');
-
-  countdownTimer=setInterval(()=>{
-    remain--;
-    if(remain<=0){
-      clearInterval(countdownTimer);countdownTimer=null;
-      countdownDisplay.classList.add('hidden');
-      countdownDisplay.classList.remove('show');
-      // 倒计时结束才开始播放
-      doPlay();
-      resetHideTimer();
-    }else{
-      // 每个数字触发一次动画
-      countdownDisplay.textContent=remain;
-      countdownDisplay.classList.remove('show');
-      void countdownDisplay.offsetWidth;
-      countdownDisplay.classList.add('show');
-    }
-  },1000);
-}
-let countdownShownOnce=false;
 function togglePlay(){
+  if(window.JuziFolia?.remote({type:'playpause'}))return;
+  if(!syncInRemoteCall)syncRemoteUntil=0;
+  window.JuziExternalSync?.manual("暂停/继续歌词");
   if(isPlaying()){
     if(hasAudio())audio.pause();else stopVirt();
-    if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;countdownDisplay.classList.add('hidden');}
     showControls();
     return;
   }
-  // 只有第一次播放、或切歌后第一次播放才走倒计时，暂停后继续不走
-  if(countdownSec>0&&!countdownShownOnce){
-    countdownShownOnce=true;
-    startCountdownThenPlay();
-  }
-  else{doPlay();resetHideTimer();}
+  doPlay();resetHideTimer();
 }
 function seekBy(sec){
+  if(window.JuziFolia?.active){window.JuziFolia.command('seek',getCurTime()+sec);return;}
+  if(!syncInRemoteCall)syncRemoteUntil=0;
+  window.JuziExternalSync?.manual("调整歌词进度");
+  endEventSong('changed');
+  revealLyrics();
+
   if(hasAudio()){
     audio.currentTime=Math.max(0,Math.min(audio.duration||0,audio.currentTime+sec));
   }else{
     virtTime=Math.max(0,Math.min(getDuration(),virtTime+sec));
     updateUI();
   }
+}
+
+// Cue seeking reuses the normal transport and never changes play/pause state.
+function seekToLyric(position){
+  if(!current.lyrics.length||!Number.isFinite(position)||position<0)return false;
+  seekBy(Math.min(getDuration(),position)-getCurTime());
+  updateUI();publishPlayerState(true);broadcastPeerPlaybackNow();
+  return true;
 }
 
 /* ===== 屏幕常亮（防止手机息屏） ===== */
@@ -372,8 +457,14 @@ function showSeekFeedback(sec){
 }
 
 /* ===== 控制栏+歌单 自动隐藏 ===== */
+function setControlsVisible(visible){
+  controls.classList.toggle('hiddenBar',!visible);
+  if(!visible) searchPanel.classList.add('hiddenBar');
+  document.body.classList.toggle('controlsHidden',!visible);
+}
 function showControls(){
-  controls.classList.remove('hiddenBar');
+  if(isLocked)return;
+  setControlsVisible(true);
   resetHideTimer();
 }
 function toggleSearch(){
@@ -382,30 +473,31 @@ function toggleSearch(){
     // 确保搜索栏在视口顶部，聚焦输入框，歌单滚到顶部
     window.scrollTo(0,0);
     localListEl.scrollTop=0;
-    setTimeout(()=>filterInput.focus(),100);
+    setTimeout(()=>{if(!searchPanel.classList.contains('hiddenBar'))filterInput.focus();},100);
   }else{
     filterInput.blur();
   }
 }
 function hideControls(){
   if(isPlaying()){
-    controls.classList.add('hiddenBar');
-    searchPanel.classList.add('hiddenBar');
+    setControlsVisible(false);
   }
 }
 function resetHideTimer(){
   if(hideTimer)clearTimeout(hideTimer);
+  if(!isPlaying()||isLocked)return;
   hideTimer=setTimeout(hideControls,3000);
 }
 function hideNow(){
-  controls.classList.add('hiddenBar');
-  searchPanel.classList.add('hiddenBar');
+  setControlsVisible(false);
   if(hideTimer)clearTimeout(hideTimer);
 }
 stage.addEventListener('click',()=>{if(!dragJustEnded)showControls();});
 stage.addEventListener('touchstart',()=>{if(!dragJustEnded)showControls();},{passive:true});
 controls.addEventListener('click',e=>{e.stopPropagation();showControls();});
 controls.addEventListener('touchstart',e=>{e.stopPropagation();showControls();},{passive:true});
+showControlsBtn?.addEventListener('click',e=>{e.stopPropagation();showControls();});
+document.querySelector('#endScreen')?.addEventListener('pointerdown',()=>showControls(),{passive:true});
 
 /* ===== 拖动歌词调整进度（优化版：rAF节流+缓存高亮行） ===== */
 let dragState={dragging:false,startY:0,startTime:0,lastY:0,moved:false,pendingY:0};
@@ -437,7 +529,7 @@ function doDragUpdate(){
   let newTime=dragState.startTime+delta;
   newTime=Math.max(0,Math.min(getDuration(),newTime));
   // 预览歌词位置
-  const t=newTime+offset;
+  const t=newTime;
   let idx=0;
   for(let i=0;i<current.lyrics.length;i++){if(current.lyrics[i].t<=t)idx=i;else break;}
   // 只改变化的行，不遍历所有
@@ -464,9 +556,7 @@ function doDragUpdate(){
     // 滚动到当前行
     const active=lines[idx];
     if(active){
-      const viewportRect=lyricsViewport.getBoundingClientRect();
-      const windowCenter=window.innerHeight/2;
-      const targetY=windowCenter-viewportRect.top-active.offsetHeight/2;
+      const targetY=Math.max(lyricsViewport.clientHeight*.12,lyricsViewport.clientHeight*.34-active.offsetHeight/2);
       const ty=-(active.offsetTop)+targetY;
       lyricsTrack.style.transform=`translateY(${ty}px)`;
     }
@@ -480,6 +570,7 @@ function onDragMove(y){
   if(!dragState.dragging)return;
   if(Math.abs(y-dragState.startY)>DRAG_THRESHOLD)dragState.moved=true;
   if(!dragState.moved)return;
+  window.JuziExternalSync?.manual("滑动歌词");
   dragState.pendingY=y;
   dragState.lastY=y; // 手势结束时总是使用最新坐标，不丢 rAF 间隔内的最后位移
   // 用requestAnimationFrame节流，每帧只更新一次
@@ -489,6 +580,7 @@ function onDragMove(y){
 }
 
 function onDragEnd(){
+  if(!syncInRemoteCall)syncRemoteUntil=0;
   if(!dragState.dragging)return;
   const wasMoved=dragState.moved;
   dragState.dragging=false;
@@ -496,9 +588,12 @@ function onDragEnd(){
   if(rafId){cancelAnimationFrame(rafId);rafId=null;}
   seekFeedback.classList.add('hidden');
   if(wasMoved){
+  endEventSong('changed');
+
     const delta=(dragState.startY-dragState.lastY)*DRAG_SENSITIVITY;
     let newTime=dragState.startTime+delta;
     newTime=Math.max(0,Math.min(getDuration(),newTime));
+    if(window.JuziFolia?.active){window.JuziFolia.command('seek',newTime);dragJustEnded=true;setTimeout(()=>{dragJustEnded=false;},350);return;}
     if(hasAudio()){audio.currentTime=newTime;}
     else{virtTime=newTime;updateUI();}
     const sel=document.querySelector('#fontSize');
@@ -522,11 +617,17 @@ function fixIOSHeight(){
   if(isRemoteMode)return;
   const mainEl=document.querySelector('main');
   if(!mainEl)return;
-  const h=window.innerHeight;
-  mainEl.style.height=h+'px';
-  mainEl.style.maxHeight=h+'px';
+  const h=window.visualViewport?.height||window.innerHeight;
+  document.documentElement.style.setProperty('--app-height',h+'px');
+  mainEl.style.removeProperty('height');mainEl.style.removeProperty('max-height');
 }
 window.addEventListener('resize',fixIOSHeight);
+window.visualViewport?.addEventListener('resize',fixIOSHeight);
+if(!isRemoteMode)new ResizeObserver(()=>{
+  const spacer=lyricsTrack.querySelector('.lyricSpacer');
+  if(spacer)spacer.style.height=lyricsViewport.clientHeight/2+'px';
+  scrollLyrics();
+}).observe(lyricsViewport);
 window.addEventListener('orientationchange',()=>{setTimeout(fixIOSHeight,300);});
 fixIOSHeight();
 
@@ -539,31 +640,51 @@ stage.addEventListener('dblclick',e=>{
   showSeekFeedback(delta);
   showControls();
 });
+window.JuziLyricCueSeek?.bind(lyricsTrack,{
+  selector:'.lyricLine',enabled:()=>window.JuziScreenStyle?.role()!=='prompter',
+  resolve:row=>({position:current.lyrics[Number(row.dataset.idx)]?.t,version:current.lyrics}),
+  onSeek:seekToLyric
+});
 
 /* ===== 加载本地歌曲 ===== */
 async function loadLocalLRC(song){
   // 兜底：lrc为空或路径不存在时，自动按 歌手 - 歌名.lrc 找文件
-  const paths=[song.lrc, 'lrc/'+song.artist+' - '+song.title+'.lrc'];
+  const matching=localSongs.find(track=>track.title===song.title && track.artist===song.artist);
+  const paths=[song.lrc,matching?.lrc, 'lrc/'+song.artist+' - '+song.title+'.lrc'];
   for(const p of paths){
     if(!p)continue;
     try{
-      const resp=await fetch(p);
+      const resp=await fetch(p,{cache:'no-cache'});
       if(!resp.ok)throw new Error('HTTP '+resp.status);
-      return parseLRC(await resp.text());
+      const parsed=parseLRC(await resp.text());
+      if(parsed.length)return parsed;
     }catch(e){console.warn('LRC加载失败:',p,e);}
   }
-  return [];
+  try{return parseLRC(localStorage.getItem(onlineLrcCacheKey(song))||'');}catch(e){return [];}
 }
-async function setLocalTrack(song){
+async function setLocalTrack(song,options={}){
+  if(!options.musicOutput&&!options.externalSync&&!options.syncApply){const forwarded=window.JuziScreenLinks?.routeTrack(song,options);if(forwarded)return forwarded;}
+  if(!options.musicOutput&&!options.externalSync&&!options.syncApply&&window.JuziMusicOutput?.enabled())return window.JuziMusicOutput.requestTrack(song,options);
+  window.JuziMusicOutput?.beforeTrackChange(options);
+  if(!options.externalSync)window.JuziFolia?.stop();
+  if(!options.externalSync)window.JuziExternalSync?.manual("手动选歌");
+  endEventSong('changed');
+  revealLyrics();
+
   stopVirt(); virtTime=0;
-  current={title:song.title,artist:song.artist,lyrics:[]};
-  countdownShownOnce=false;
+  current={title:song.title,artist:song.artist,lyrics:[],duration:options.duration||0};
+  const pendingTrack=current;
+  window.JuziEffects?.render(lyricsViewport,current.title,current.artist,0,false);
   titleEl.textContent=current.title;
   if(hasAudio()){audio.pause();audio.src='';}
   playBtn.textContent='▶';
   buildLyrics();
-  current.lyrics=await loadLocalLRC(song);
+  const incomingLyrics=Array.isArray(options.lyrics)?options.lyrics:await loadLocalLRC(song);
+  if(current!==pendingTrack)return false;
+  current.lyrics=incomingLyrics;
   buildLyrics(); updateUI();
+  window.JuziMusicOutput?.trackChanged();
+  document.querySelector('#eventLuckyHostFrame')?.contentWindow?.controlJuziEvent?.({type:'remote-connect'});
   // 选完歌自动收起搜索栏（所有设备）
   searchPanel.classList.add('hiddenBar');
   showControls();
@@ -571,12 +692,13 @@ async function setLocalTrack(song){
   if(current.title&&current.title!==lastSplashTitle){
     showTitleSplash(current.title,current.artist);
   }
+  return true;
 }
 
 /* ===== 本地歌单 ===== */
 function renderLocalList(filter=''){
   const f=filter.trim().toLowerCase();
-  const list=f?localSongs.filter(s=>s.title.toLowerCase().includes(f)||s.artist.toLowerCase().includes(f)):localSongs;
+  const list=f?localSongs.filter(s=>[s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(f)):localSongs;
   if(!list.length){localListEl.innerHTML='<div class="resultMeta" style="padding:10px 0;color:#888">没有匹配的歌曲。</div>';return;}
   localListEl.innerHTML='';
   for(const s of list){
@@ -690,11 +812,12 @@ function showTitleSplash(title,artist){
   titleSplashArtist.textContent=artist||'';
   titleSplash.classList.remove('hidden','hide');
   if(titleSplashTimer)clearTimeout(titleSplashTimer);
+  if(titleSplashHideTimer)clearTimeout(titleSplashHideTimer);
   // 显示时长：和倒计时一致，最少2.5秒
-  const showTime=Math.max(countdownSec*1000+1000,2500);
+  const showTime=2500;
   titleSplashTimer=setTimeout(()=>{
     titleSplash.classList.add('hide');
-    setTimeout(()=>titleSplash.classList.add('hidden'),800);
+    titleSplashHideTimer=setTimeout(()=>{titleSplash.classList.add('hidden');titleSplashHideTimer=null;},800);
   },showTime);
 }
 
@@ -834,7 +957,7 @@ function renderAddSongList(keyword){
   mpAddList.innerHTML='';
   const kw=keyword.trim().toLowerCase();
   const addedKeys=new Set(currentPlaylist.songs.map(s=>s.artist+' - '+s.title));
-  const list=kw?localSongs.filter(s=>(s.title+s.artist).toLowerCase().includes(kw)):localSongs.slice(0,100);
+  const list=kw?localSongs.filter(s=>[s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(kw)):localSongs.slice(0,100);
   list.forEach(s=>{
     const key=s.artist+' - '+s.title;
     const added=addedKeys.has(key);
@@ -875,14 +998,18 @@ function playSongInPlaylist(){
   const match=localSongs.find(x=>x.artist===s.artist&&x.title===s.title);
   if(match){
     isAutoPlaylistSwitch=true;
-    setLocalTrack(match);
-    setTimeout(()=>{
-      togglePlay();
+    setLocalTrack(match).then(ok=>{
+      if(ok!==false&&!isPlaying())doPlay();
       isAutoPlaylistSwitch=false;
-    },300);
+    });
   }else{
-    // 匹配不到，跳过
-    nextSong();
+    // 在线候选如果已有本机缓存歌词，也可加入自建歌单播放。
+    let cached=[];
+    try{cached=parseLRC(localStorage.getItem(onlineLrcCacheKey(s))||'');}catch(e){}
+    if(cached.length){
+      isAutoPlaylistSwitch=true;
+      setLocalTrack(s,{lyrics:cached}).then(ok=>{if(ok!==false&&!isPlaying())doPlay();isAutoPlaylistSwitch=false;});
+    }else nextSong();
   }
 }
 function nextSong(){
@@ -1273,13 +1400,26 @@ function exportPlaylistQR(){
 }
 
 /* ===== 事件绑定 ===== */
-audio.addEventListener('timeupdate',()=>{if(hasAudio())updateUI();});
-audio.addEventListener('play',()=>{playBtn.textContent='Ⅱ';resetHideTimer();});
-audio.addEventListener('pause',()=>{if(hasAudio()){playBtn.textContent='▶';showControls();releaseScreenOn();}});
-audio.addEventListener('ended',()=>{playBtn.textContent='▶';showControls();releaseScreenOn();});
+function bindCoreAudio(element){
+ element.addEventListener('timeupdate',()=>{if(audio===element&&hasAudio())updateUI();});
+ element.addEventListener('play',()=>{if(audio===element){playBtn.textContent='Ⅱ';resetHideTimer();}});
+ element.addEventListener('pause',()=>{if(audio===element&&hasAudio()){playBtn.textContent='▶';showControls();releaseScreenOn();}});
+ element.addEventListener('ended',()=>{if(audio!==element)return;const eventSong=!!eventSongEnd;endEventSong('ended');playBtn.textContent='▶';showControls();releaseScreenOn();if(!eventSong)scheduleEndScreen();});
+}
+bindCoreAudio(audio);
+function adoptPreparedAudio(element){
+ if(!(element instanceof HTMLAudioElement))throw new Error('音频未准备好');
+ const previous=audio;audio=element;element.id='audio';element.volume=previous.volume;element.muted=previous.muted;
+ previous.replaceWith(element);bindCoreAudio(element);previous.pause();previous.removeAttribute('src');previous.load();
+}
+
 
 playBtn.onclick=togglePlay;
 progress.oninput=()=>{
+  window.JuziExternalSync?.manual("拖动进度条");
+  endEventSong('changed');
+  revealLyrics();
+
   const dur=getDuration();if(!dur)return;
   const t=Number(progress.value)/100*dur;
   if(hasAudio())audio.currentTime=t;else virtTime=t;
@@ -1327,13 +1467,18 @@ myPlaylistBtn.onclick=e=>{e.stopPropagation();openMyPlaylist();};
 closeMyPlaylistBtn.onclick=closeMyPlaylist;
 myPlaylistOverlay.onclick=closeMyPlaylist;
 myPlaylistPanel.addEventListener('click',e=>e.stopPropagation());
-prevBtn.onclick=e=>{e.stopPropagation();prevSong();};
-nextBtn.onclick=e=>{e.stopPropagation();nextSong();};
 function clearCurrentLyrics(skipConfirm=false){
+  window.JuziExternalSync?.manual("清空歌词");
+  endEventSong('changed');
+
   if(!current.lyrics.length)return;
   if(skipConfirm||confirm('确定清空当前歌词？')){
+    window.JuziMusicOutput?.stop();
     if(isPlaying())togglePlay();
     current={title:'',artist:'',lyrics:[]};
+    revealLyrics();
+    clearTimeout(titleSplashTimer);clearTimeout(titleSplashHideTimer);
+    titleSplash.classList.add('hidden','hide');
     lastSplashTitle='';
     titleEl.textContent='未选择歌曲';
     buildLyrics();
@@ -1377,14 +1522,17 @@ mpInterval.onchange=()=>{if(currentPlaylist){currentPlaylist.interval=Number(mpI
 
 // 添加歌曲
 document.querySelector('#mpAddBackBtn').onclick=()=>{showMpView('edit');renderEditSongs();};
-mpAddFilter.addEventListener('input',e=>renderAddSongList(e.target.value));
-filterInput.addEventListener('input',e=>renderLocalList(e.target.value));
+  setupOnlineLrcSearch({input:filterInput,toggle:document.querySelector('#mainOnlineSearch'),list:localListEl,renderLocal:renderLocalList,onCandidate:({track,lines})=>setLocalTrack(track,{lyrics:lines})});
+  setupOnlineLrcSearch({input:mpAddFilter,toggle:document.querySelector('#playlistOnlineSearch'),list:mpAddList,renderLocal:renderAddSongList,onCandidate:({track})=>{
+    if(!currentPlaylist)return;
+    const exists=currentPlaylist.songs.some(song=>song.artist===track.artist&&song.title===track.title);
+    if(!exists){currentPlaylist.songs.push({artist:track.artist,title:track.title});savePlaylists();renderAddSongList(mpAddFilter.value);}
+  }});
 filterInput.addEventListener('focus',()=>{if(hideTimer)clearTimeout(hideTimer);});
 filterInput.addEventListener('blur',()=>resetHideTimer());
 
 document.querySelector('#settingsBtn').onclick=()=>{document.querySelector('#settings').classList.toggle('hidden');showControls();};
 document.querySelector('#closeSettings').onclick=()=>document.querySelector('#settings').classList.add('hidden');
-document.querySelector('#offset').oninput=e=>{offset=Number(e.target.value)||0;scrollLyrics();};
 function applyFontSize(val){
   document.documentElement.style.setProperty('--active-size',val+'px');
   // iOS Safari 需要强制重排才能让动态CSS变量生效
@@ -1392,6 +1540,7 @@ function applyFontSize(val){
   // 下一帧重新计算歌词位置，确保字号变化后布局同步
   requestAnimationFrame(()=>scrollLyrics());
 }
+window.JuziFonts?.bind(document.querySelector('#lyricFontSelect'),document.querySelector('#lyricFontImport'),document.querySelector('#lyricFontStatus'));
 const fontSizeSel=document.querySelector('#fontSize');
 fontSizeSel.addEventListener('change',e=>{
   applyFontSize(e.target.value);
@@ -1414,17 +1563,7 @@ document.querySelector('#logoScale').addEventListener('input',e=>{
   document.querySelector('#logoScaleVal').textContent=val.toFixed(1);
   localStorage.setItem('juzi_logoScale',val);
 });
-document.querySelector('#countdownSel').onchange=e=>{countdownSec=Number(e.target.value);localStorage.setItem('juzi_countdown',e.target.value);};
 document.querySelector('#titleSplashToggle').onchange=e=>{titleSplashEnabled=e.target.checked;localStorage.setItem('juzi_titleSplash',e.target.checked);};
-document.querySelector('#interactiveToggle').onchange=e=>{
-  interactiveMode=e.target.checked;
-  const legend=document.querySelector('#interactiveLegend');
-  if(interactiveMode)legend.classList.remove('hidden');
-  else legend.classList.add('hidden');
-  localStorage.setItem('juzi_interactive',e.target.checked);
-  if(current.lyrics.length)buildLyrics();
-};
-
 /* ===== 图片背景（设置中开启，不影响其他功能） ===== */
 const bgLayer=document.querySelector('#bgImageLayer');
 const bgImageToggle=document.querySelector('#bgImageToggle');
@@ -1475,12 +1614,12 @@ if(bgImageFile)bgImageFile.onchange=e=>{
         localStorage.setItem('juzi_bgEnabled','true');
         if(bgImageToggle)bgImageToggle.checked=true;
         applyBgImage();
-        alert('背景图已设置');
+        window.JuziNotice?.('背景图已设置');
       }catch(err){
-        alert('图片太大，无法保存。请换一张更小的图片。');
+        window.JuziNotice?.('图片太大，无法保存。请换一张更小的图片。');
       }
     };
-    img.onerror=()=>alert('图片读取失败');
+    img.onerror=()=>window.JuziNotice?.('图片读取失败');
     img.src=reader.result;
   };
   reader.readAsDataURL(f);
@@ -1503,34 +1642,24 @@ if(bgOpacitySel){
 }
 
 /* ===== 锁定控制栏 ===== */
-let isLocked=false;
 const unlockBtn=document.querySelector('#unlockBtn');
-document.querySelector('#lockBtn').onclick=e=>{
-  e.stopPropagation();
-  isLocked=true;
-  controls.classList.add('hiddenBar');
-  searchPanel.classList.add('hiddenBar');
-  unlockBtn.classList.remove('hidden');
-  if(hideTimer)clearTimeout(hideTimer);
-};
-unlockBtn.onclick=e=>{
-  e.stopPropagation();
-  isLocked=false;
-  controls.classList.remove('hiddenBar');
-  searchPanel.classList.remove('hiddenBar');
-  unlockBtn.classList.add('hidden');
-  controls.style.opacity='1';
-  controls.style.transform='translateY(0)';
-  controls.style.maxHeight='200px';
-  origShowControls();
-  resetHideTimer();
-};
-// 锁定状态下不唤出控制栏
-const origShowControls=showControls;
-showControls=function(){if(!isLocked)origShowControls();};
+function publishLockState(){
+  if(mqttClient?.connected)mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({type:'lockState',locked:isLocked}));
+}
+function setLocked(locked){
+  isLocked=Boolean(locked);
+  document.body.classList.toggle('controlsLocked',isLocked);
+  unlockBtn.classList.toggle('hidden',!isLocked);
+  for(const property of ['pointer-events','opacity','transform','max-height','visibility'])controls.style.removeProperty(property);
+  if(isLocked)hideNow();else showControls();
+  publishLockState();
+}
+document.querySelector('#lockBtn').onclick=e=>{e.stopPropagation();setLocked(true);};
+unlockBtn.onclick=e=>{e.stopPropagation();setLocked(false);};
 
-/* ===== 电脑键盘快捷键 ===== */
+/* ===== 电脑键盘快捷键 ===== *//* ===== 电脑键盘快捷键 ===== */
 document.addEventListener('keydown',e=>{
+  if(isRemoteMode)return;
   // 输入框聚焦时不触发快捷键
   const tag=e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
@@ -1698,6 +1827,24 @@ let mqttClient=null;
 let roomId='';
 // isRemoteMode 已在文件开头提前检测
 
+function setupMoreMenu(container,buttonIds){
+  const opener=document.createElement('button');
+  opener.type='button';opener.textContent='•••';opener.dataset.label='更多';
+  opener.setAttribute('aria-label','更多');opener.className='moreOpener';
+  const dialog=document.createElement('dialog');dialog.className='moreMenu';
+  const close=document.createElement('button');close.type='button';close.textContent='关闭';
+  close.onclick=()=>dialog.close();dialog.append(close);
+  for(const id of buttonIds){
+    const button=document.getElementById(id);
+    if(!button)continue;
+    button.addEventListener('click',()=>dialog.close());dialog.append(button);
+  }
+  document.body.append(dialog);container.append(opener);
+  opener.onclick=()=>dialog.showModal();
+  dialog.onclick=event=>{if(event.target===dialog)dialog.close();};
+}
+if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistBtn','luckyBtn','foliaBtn','clientDownloadLink']);
+
 // 检查是否是遥控器模式（只认URL带?remote=xxx，主页永远显示播放器）
 (function checkRemoteMode(){
   const params=new URLSearchParams(location.search);
@@ -1715,6 +1862,15 @@ let roomId='';
     <h2 style="margin:0 0 8px 0">🎮 遥控器</h2>
     <p id="rSong" style="color:#4fc3f7;margin:0;font-size:16px;">等待连接...</p>
     
+    <section class="rLyrics" aria-label="实时歌词">
+      <div class="rLyricToolbar"><span id="rLyricTitle">实时歌词</span><button id="rLyricFull" type="button" aria-label="全屏看歌词" aria-pressed="false">⛶ 全屏</button></div>
+      <div class="rLyricViewport"><div class="rLyricTrack">
+        <p id="rLyricPrev" class="rLyricNear"></p>
+        <p id="rLyricCurrent" class="rLyricCurrent">等待播放器同步歌词</p>
+        <p id="rLyricNext" class="rLyricNear"></p>
+      </div></div>
+      <span id="rLyricStatus" class="rLyricStatus">正在连接</span>
+    </section>
     <!-- 进度条 -->
     <div style="width:100%;max-width:400px;">
       <input type="range" id="rProgress" min="0" max="100" value="0" step="0.1" style="width:100%;">
@@ -1726,19 +1882,17 @@ let roomId='';
     
     <!-- 播放控制 -->
     <div class="rPlayRow" style="display:flex;gap:20px;align-items:center;margin:10px 0;">
-      <button id="rPrev" style="width:60px;height:60px;border-radius:50%;border:none;background:#333;color:#fff;font-size:22px;cursor:pointer;">⏮</button>
       <button id="rPlay" style="width:80px;height:80px;border-radius:50%;border:none;background:#4fc3f7;color:#000;font-size:32px;cursor:pointer;">▶</button>
-      <button id="rNext" style="width:60px;height:60px;border-radius:50%;border:none;background:#333;color:#fff;font-size:22px;cursor:pointer;">⏭</button>
     </div>
     
     <!-- 快进快退 -->
-    <div style="display:flex;gap:10px;">
-      <button data-cmd="seek-back" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">⏪ 后退 0.5 秒</button>
-      <button data-cmd="seek-forward" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">前进 0.5 秒 ⏩</button>
+    <div class="rSeekRow" style="display:flex;gap:10px;">
+      <button id="rSeekBack" data-cmd="seek-back" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">⏪ 后退 0.5 秒</button>
+      <button id="rSeekForward" data-cmd="seek-forward" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">前进 0.5 秒 ⏩</button>
     </div>
     
     <!-- 字号调整 -->
-    <div style="display:flex;gap:10px;align-items:center;">
+    <div class="rFontRow" style="display:flex;gap:10px;align-items:center;">
       <button data-cmd="font-down" aria-label="缩小歌词字号" style="width:44px;height:44px;border-radius:8px;border:none;background:#333;color:#fff;font-size:18px;cursor:pointer;">A−</button>
       <span style="color:#888;font-size:14px;">字号 <b id="rFontSizeValue">38</b></span>
       <input id="rFontSize" type="range" min="20" max="180" step="1" value="38" aria-label="歌词字号" style="width:min(42vw,220px);accent-color:#4fc3f7;">
@@ -1754,23 +1908,14 @@ let roomId='';
       <button id="rShowSearch" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">🔍 搜索</button>
       <button id="rShowSettings" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">⚙️ 设置</button>
       <button id="rShowLucky" style="padding:12px;border-radius:10px;border:none;background:#f36b0a;color:#fff;font-size:14px;cursor:pointer;grid-column:span 2;">🎵 歌单抽奖</button>
-      <button id="rShowEventLucky" style="padding:12px;border-radius:10px;border:none;background:#a64dff;color:#fff;font-size:14px;cursor:pointer;grid-column:span 2;">🎟 现场抽奖遥控</button>
-    </div>
-    
-    <!-- 倒计时设置 -->
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
-      <span style="color:#888;font-size:14px;">倒计时:</span>
-      <button data-cmd="countdown-0" style="padding:8px 12px;border-radius:6px;border:none;background:#333;color:#fff;font-size:13px;cursor:pointer;">关</button>
-      <button data-cmd="countdown-3" style="padding:8px 12px;border-radius:6px;border:none;background:#333;color:#fff;font-size:13px;cursor:pointer;">3秒</button>
-      <button data-cmd="countdown-5" style="padding:8px 12px;border-radius:6px;border:none;background:#333;color:#fff;font-size:13px;cursor:pointer;">5秒</button>
-      <button data-cmd="countdown-10" style="padding:8px 12px;border-radius:6px;border:none;background:#333;color:#fff;font-size:13px;cursor:pointer;">10秒</button>
+      <button id="rShowEventLucky" style="padding:12px;border-radius:10px;border:none;background:#a64dff;color:#fff;font-size:14px;cursor:pointer;grid-column:span 2;">🎟 观众互动</button>
     </div>
     
     </div>
     <div class="rPanels">
     <!-- 搜索面板（默认隐藏） -->
     <div id="rSearchPanel" style="width:100%;max-width:400px;margin-top:10px;display:none;">
-      <input id="rSearch" placeholder="搜索歌曲..." style="width:100%;padding:10px;border-radius:8px;border:none;background:#222;color:#fff;font-size:14px;box-sizing:border-box;">
+      <div class="remoteOnlineSearchRow"><input id="rSearch" placeholder="搜索歌曲..." style="flex:1;min-width:0;padding:10px;border-radius:8px;border:none;background:#222;color:#fff;font-size:14px;box-sizing:border-box;"><label class="onlineSearchToggle"><input id="rOnlineSearch" type="checkbox"><span>联网</span></label></div>
       <div id="rSearchResults" style="margin-top:8px;max-height:200px;overflow-y:auto;"></div>
       <button id="rPlaySelected" style="width:100%;padding:12px;border-radius:8px;border:none;background:#4fc3f7;color:#000;font-size:15px;font-weight:bold;cursor:pointer;margin-top:8px;">▶ 播放选中歌曲</button>
     </div>
@@ -1796,10 +1941,6 @@ let roomId='';
         <span style="color:#fff;font-size:14px;">全屏歌名</span>
         <button data-cmd="toggle-title-splash" id="rTitleSplashToggle" style="padding:6px 12px;border-radius:6px;border:none;background:#444;color:#fff;font-size:13px;cursor:pointer;">关</button>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="color:#fff;font-size:14px;">互动模式</span>
-        <button data-cmd="toggle-interactive" id="rInteractiveToggle" style="padding:6px 12px;border-radius:6px;border:none;background:#444;color:#fff;font-size:13px;cursor:pointer;">关</button>
-      </div>
     </div>
     
     <!-- 抽奖面板（完整移植） -->
@@ -1817,7 +1958,7 @@ let roomId='';
         </div>
         <div id="luckyArtistTab"><div id="luckyArtistGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;"></div><div id="luckyArtistSongs" style="display:none;max-height:300px;overflow-y:auto;"></div></div>
         <div id="luckySearchTab" style="display:none;margin-bottom:10px;">
-          <input id="luckySearchInput" placeholder="搜歌名/歌手/拼音(fssx=富士山下)" style="width:100%;padding:10px;border-radius:8px;border:none;background:#222;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px;">
+          <div class="remoteOnlineSearchRow"><input id="luckySearchInput" placeholder="搜歌名/歌手/拼音(fssx=富士山下)" style="flex:1;min-width:0;padding:10px;border-radius:8px;border:none;background:#222;color:#fff;font-size:14px;box-sizing:border-box;margin-bottom:8px;"><label class="onlineSearchToggle"><input id="luckyOnlineSearch" type="checkbox"><span>联网</span></label></div>
           <div id="luckySearchResults" style="max-height:300px;overflow-y:auto;"></div>
         </div>
         <div id="luckySelectedTab" style="display:none;">
@@ -1830,46 +1971,160 @@ let roomId='';
       </div>
     </div>
     <section id="rEventLuckyPanel" style="width:100%;max-width:400px;margin-top:10px;display:none;background:#171717;border:1px solid #333;border-radius:14px;padding:14px;">
-      <h3 style="font-size:16px;margin:0 0 6px;color:#d8b6ff;">🎟 现场观众抽奖</h3>
-      <p style="font-size:12px;color:#999;line-height:1.5;margin:0 0 12px;">输入主持人页面显示的房间码，即可远程设置并控制开奖。</p>
-      <div style="display:flex;gap:8px;">
-        <input id="rEventRoom" maxlength="8" autocomplete="off" placeholder="主持人房间码" style="flex:1;min-width:0;padding:12px;border:1px solid #444;border-radius:10px;background:#222;color:#fff;font-size:16px;text-transform:uppercase;">
-        <button id="rEventConnect" style="padding:10px 14px;border:0;border-radius:10px;background:#4fc3f7;color:#081018;font-weight:700;">连接</button>
-      </div>
+      <h3 class="rInteractionTitle">观众互动</h3>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;">
-        <button id="rEventEnter" style="min-height:46px;border:0;border-radius:10px;background:#7843ad;color:#fff;font-size:13px;font-weight:700;">进入主持台</button>
-        <button id="rEventExit" style="min-height:46px;border:0;border-radius:10px;background:#333;color:#eee;font-size:13px;font-weight:700;">退出主持台</button>
+        <button id="rEventEnter" style="min-height:46px;border:0;border-radius:10px;background:#7843ad;color:#fff;font-size:13px;font-weight:700;">打开观众互动</button>
+        <button id="rEventExit" style="min-height:46px;border:0;border-radius:10px;background:#333;color:#eee;font-size:13px;font-weight:700;">返回歌词</button>
       </div><div id="rEventStatus" role="status" style="margin:10px 0;color:#999;font-size:13px;">尚未连接主持人</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;">
-        <label style="font-size:12px;color:#aaa;">开奖方式
+        <label style="font-size:12px;color:#aaa;">互动玩法
           <select id="rEventMode" style="display:block;width:100%;margin-top:6px;padding:10px;border-radius:9px;background:#222;color:#fff;border:1px solid #444;font-size:14px;">
-            <option value="auto">自动停止</option><option value="manual">手动停止选中</option>
+            <option value="song">一首歌的时间</option><option value="auto">倒计时随机揭晓</option><option value="manual">手动停止选中</option><option value="shake" selected>摇一摇挑战赛 · 40 秒</option>
           </select>
         </label>
         <label style="font-size:12px;color:#aaa;">中奖人数
           <input id="rEventCount" type="number" min="1" max="99" step="1" value="1" inputmode="numeric" style="display:block;width:100%;margin-top:6px;padding:10px;border-radius:9px;background:#222;color:#fff;border:1px solid #444;font-size:16px;">
         </label>
       </div>
-      <button id="rEventStart" style="width:100%;min-height:50px;border:0;border-radius:11px;background:#f36b0a;color:#fff;font-size:16px;font-weight:700;">开始现场抽奖</button>
-      <button id="rEventStop" style="width:100%;min-height:50px;margin-top:8px;border:0;border-radius:11px;background:#7536aa;color:#fff;font-size:16px;font-weight:700;">停止并选中当前观众</button>
-      <p style="font-size:11px;color:#777;line-height:1.5;margin:10px 0 0;">停止按钮仅在开奖滚动时生效。</p>
+      <label class="eventOption" data-r-event-auto><input type="checkbox" id="rEventAuto"> 满员自动开奖 <input id="rEventThreshold" aria-label="自动开奖人数" type="number" min="2" max="999" value="10"> 人</label>
+      <label class="eventOption" data-r-event-seconds>倒计时秒数 <input id="rEventSeconds" type="number" min="1" max="3600" value="10"></label><label class="eventOption"><input id="rEventExclude" type="checkbox" checked> 排除历史中奖者</label><button id="rRoundCancel" hidden>取消本轮活动</button><button id="rEventStart" style="width:100%;min-height:50px;border:0;border-radius:11px;background:#f36b0a;color:#fff;font-size:16px;font-weight:700;">开始观众互动</button>
+      <div class="rShakeActions"><button id="rShakePause" hidden>暂停比赛</button><button id="rShakeEnd" hidden>提前结束并结算</button><button id="rShakeConfirm" hidden>重试确认成绩</button><button id="rShakeReveal" hidden>揭晓获奖者</button><button id="rShakeNext" hidden>下一轮报名</button></div><button id="rSongPause" hidden>暂停 / 继续歌曲</button><button id="rSongCancel" hidden>取消本轮</button><button id="rEventStop" style="width:100%;min-height:50px;margin-top:8px;border:0;border-radius:11px;background:#7536aa;color:#fff;font-size:16px;font-weight:700;">停止并选中当前观众</button>
+      <details class="rInteractionTools"><summary>主持工具 <span id="rEventRoomLabel"></span></summary><div class="rInteractionToolsContent">
+        <label>房间码 <span class="rEventRoomRow"><input id="rEventRoom" maxlength="16" autocapitalize="characters" aria-label="观众互动房间码"><button id="rEventRoomApply" type="button">更换房间</button></span></label>
+        <label>赛事动效 <select id="rEventEffects"><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select></label>
+        <label><input id="rEventReduced" type="checkbox"> 减少动态效果</label><label><input id="rEventMuted" type="checkbox" checked> 关闭音效</label>
+        <label>音效音量 <input id="rEventVolume" type="range" min="0" max="100" value="25"></label>
+        <button id="rEventNewRound" type="button">开放新一轮报名</button><button id="rEventClearVotes" type="button">清空点歌票数</button><button id="rEventClearHistory" type="button">清空中奖记录</button><button id="rEventReset" type="button">重置房间数据</button>
+        <small>清空中奖记录可恢复参与资格；重置房间会同时清空报名、成绩和投票。</small>
+      </div></details>
+      <p style="font-size:11px;color:#777;line-height:1.5;margin:10px 0 0;"><label><input type="checkbox" id="rEventVoting"> 开放观众点歌投票</label></p><button id="rEventSettle" type="button">结算本轮投票</button>
     </section>
     </div>
     <p id="rStatus" style="color:#888;font-size:13px;margin-top:16px;">正在连接...</p>
   `;
   document.body.appendChild(app);
 
+  const remoteLyrics=document.querySelector('.rLyrics');
+  const remoteFeedback=document.createElement('div');remoteFeedback.className='rSeekFeedback';remoteFeedback.setAttribute('aria-live','polite');remoteLyrics.append(remoteFeedback);
+  let feedbackTimer;
+  function showRemoteSeek(button){
+    const forward=button.dataset.cmd==='seek-forward';
+    remoteFeedback.textContent=(forward?'+':'−')+'0.5 秒';
+    remoteFeedback.classList.remove('show');void remoteFeedback.offsetWidth;remoteFeedback.classList.add('show');
+    button.animate([{transform:'scale(.94)',background:'#a85c29'},{transform:'scale(1)',background:'#262626'}],{duration:400});
+    clearTimeout(feedbackTimer);feedbackTimer=setTimeout(()=>remoteFeedback.classList.remove('show'),700);
+  }
+  const remoteLyricViewport=document.querySelector('.rLyricViewport');
+  const remoteLyricTrack=document.querySelector('.rLyricTrack');
+  const remoteFullButton=document.querySelector('#rLyricFull');
+  let lastLyricText='',lyricAnimation=null,nativeLyricFull=false,remoteScrollY=0;
+  function layoutRemoteLyrics(){
+    if(window.JuziRemotePrompter?.active())return;
+    const line=document.querySelector('#rLyricCurrent');
+      const target=remoteLyricViewport.clientHeight/2-line.offsetTop-line.offsetHeight/2;
+      const changed=lastLyricText && lastLyricText!==line.textContent;
+      lastLyricText=line.textContent;
+      if(changed)lyricAnimation?.cancel();
+      remoteLyricTrack.style.transform='translateY('+target+'px)';
+      if(changed && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const step=Math.min(line.offsetHeight+20,80);
+        lyricAnimation=remoteLyricTrack.animate([
+          {transform:'translateY('+(target+step)+'px)',opacity:.55},
+          {transform:'translateY('+target+'px)',opacity:1}
+        ],{duration:380,easing:'cubic-bezier(.22,.61,.36,1)'});
+      }
+  }
+  function setRemoteLyricsFull(full){
+    if(full)remoteScrollY=window.scrollY;
+    remoteLyrics.classList.toggle('is-fullscreen',full);
+    document.body.classList.toggle('remoteLyricsFullscreen',full);
+    remoteFullButton.textContent=full?'⛶ 退出全屏':'⛶ 全屏';
+    remoteFullButton.setAttribute('aria-label',full?'退出歌词全屏':'全屏看歌词');
+    remoteFullButton.setAttribute('aria-pressed',String(full));
+    layoutRemoteLyrics();
+    if(!full)window.scrollTo(0,remoteScrollY);
+  }
+  remoteFullButton.onclick=async()=>{
+    if(remoteLyrics.classList.contains('is-fullscreen')){
+      if(document.fullscreenElement===remoteLyrics)await document.exitFullscreen().catch(()=>{});
+      nativeLyricFull=false;setRemoteLyricsFull(false);return;
+    }
+    setRemoteLyricsFull(true);
+    if(remoteLyrics.requestFullscreen){
+      try{await remoteLyrics.requestFullscreen();nativeLyricFull=true;}catch(error){nativeLyricFull=false;}
+    }
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    if(nativeLyricFull && document.fullscreenElement!==remoteLyrics){
+      nativeLyricFull=false;setRemoteLyricsFull(false);
+    }
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && remoteLyrics.classList.contains('is-fullscreen') && !document.fullscreenElement)setRemoteLyricsFull(false);
+  });
+  const remoteLyricObserver=new ResizeObserver(layoutRemoteLyrics);
+  remoteLyricObserver.observe(remoteLyricViewport);
+  remoteLyricObserver.observe(document.querySelector('#rLyricCurrent'));
+  window.addEventListener('resize',layoutRemoteLyrics);
+  window.visualViewport?.addEventListener('resize',layoutRemoteLyrics);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)layoutRemoteLyrics();});
+  document.fonts.ready.then(layoutRemoteLyrics);
+  layoutRemoteLyrics();
+
   // 连接MQTT
   // MQTT连接
-  mqttClient=createMqttShim(roomId);
+  mqttClient=window.JuziRemoteGroup.connect(roomId,createMqttShim,{
+    onPrimaryChange(id){
+      roomId=remoteId=id;
+      resetRemotePreview();
+      try{
+        localStorage.setItem('juzi_remoteRoom',id);
+        const url=new URL(location.href);url.searchParams.set('remote',id);history.replaceState(null,'',url);
+      }catch(error){}
+    }
+  });
+  const devicePanelHost=document.createElement('div');
+  devicePanelHost.className='rDevicePanelHost';
+  document.querySelector('#rSong').after(devicePanelHost);
+  mqttClient.mount(devicePanelHost);
+  document.addEventListener('juzi-remote-resume',()=>mqttClient?.reconnect?.());
+  try{localStorage.setItem('juzi_remoteRoom',roomId);}catch(error){}
+  function renderRemotePlay(playing){
+    const button=document.getElementById('rPlay');
+    if(!button.querySelector('svg'))button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path class="rPlayIcon" d="M8 4l13 8-13 8z"/><path class="rPauseIcon" d="M6 4h4v16H6z M14 4h4v16h-4z"/></svg>';
+    button.dataset.playing=String(Boolean(playing));
+    button.setAttribute('aria-label',playing?'暂停歌词':'播放歌词');button.title=playing?'暂停歌词':'播放歌词';
+  }
+  renderRemotePlay(false);
+  function resetRemotePreview(){
+    nativeLyricSync=false;
+    legacySequence++;legacySong='';legacyLines=[];legacyLoading='';
+    document.querySelector('#rSong').textContent='等待设备 '+roomId+' 同步…';
+    document.querySelector('#rLyricTitle').textContent='实时歌词';
+    document.querySelector('#rLyricPrev').textContent='';
+    document.querySelector('#rLyricCurrent').textContent='等待播放器同步歌词';
+    document.querySelector('#rLyricNext').textContent='';
+    document.querySelector('#rProgress').value=0;
+    document.querySelector('#rCurTime').textContent='00:00';
+    document.querySelector('#rTotalTime').textContent='00:00';
+    renderRemotePlay(false);
+    document.querySelector('#rPlaylistSongs').replaceChildren();
+    remotePlayed=[];renderLuckyPlayed();
+    document.querySelector('#rLuckyStart').style.display='block';
+    for(const id of ['rLuckyStop','rLuckyPlay','rLuckyAgain'])document.getElementById(id).style.display='none';
+    window.JuziEffects?.render(remoteLyrics,'','',0,false);
+    const lockButton=document.querySelector('[data-cmd="lock"]');
+    lockButton.disabled=true;delete lockButton.dataset.locked;
+  }
   mqttClient.on('connect',()=>{
-    document.querySelector('#rStatus').textContent='✅ 已连接！正在加载歌单...';
+    resetRemotePreview();
+    document.querySelector('#rStatus').textContent='通道已连接，等待播放器回应…';
     document.querySelector('#rStatus').style.color='#4fc3f7';
     mqttClient.subscribe('juzi/'+roomId+'/state');
     window.remoteAllSongs=[];
     fetch('data/songs.json').then(r=>r.json()).then(songs=>{
       window.remoteAllSongs=songs;
-      document.querySelector('#rStatus').textContent='✅ 已连接！共'+songs.length+'首歌';
+      loadLegacyLyrics();
     }).catch(e=>{
       document.querySelector('#rStatus').textContent='❌ 歌单加载失败';
     });
@@ -1877,15 +2132,107 @@ let roomId='';
     // 主动请求已唱列表
     mqttClient.publish('juzi/'+roomId+'/cmd',JSON.stringify({type:'get-played'}));
   });
+  let nativeLyricSync=false,legacySong='',legacyLines=[],legacySequence=0;
+  let legacyPosition=0,legacyPlaying=false,legacyLoading='';
+  function renderLegacyLyrics(){
+    if(nativeLyricSync)return;
+    let index=0;
+    for(let i=0;i<legacyLines.length;i++){if(legacyLines[i].t<=legacyPosition)index=i;else break;}
+    document.querySelector('#rLyricPrev').textContent=legacyLines[index-1]?.text||'';
+    document.querySelector('#rLyricCurrent').textContent=legacyLines[index]?.text||(legacySong?'正在获取歌词…':'等待播放器发送歌曲');
+    document.querySelector('#rLyricNext').textContent=legacyLines[index+1]?.text||'';
+    document.querySelector('#rLyricStatus').textContent=legacyLines.length?(legacyPlaying?'播放中':'已暂停'):'';
+    layoutRemoteLyrics();
+  }
+  async function loadLegacyLyrics(){
+    if(nativeLyricSync || !legacySong || legacyLoading===legacySong)return;
+    const track=(window.remoteAllSongs||[]).find(song=>song.title+' - '+song.artist===legacySong);
+    if(!track){
+      if((window.remoteAllSongs||[]).length){
+        document.querySelector('#rLyricCurrent').textContent='请刷新电脑上的播放器以同步这首歌';
+        document.querySelector('#rLyricStatus').textContent='主播放器未发送歌词';
+      }
+      return;
+    }
+    const sequence=++legacySequence;
+    legacyLoading=legacySong;
+    const lines=await loadLocalLRC(track);
+    if(sequence!==legacySequence || nativeLyricSync)return;
+    legacyLines=lines;renderLegacyLyrics();
+    if(!lines.length)document.querySelector('#rLyricCurrent').textContent='歌词未取得，请刷新电脑上的播放器';
+  }
   let remotePlayed=JSON.parse(localStorage.getItem('luckyPlayed')||'[]');
+  mqttClient.on('change',rows=>{
+    const preview=rows.find(row=>row.primary);
+    if(preview && !preview.online){
+      document.querySelector('.rLyrics').classList.add('disconnected');
+      document.querySelector('#rStatus').textContent='设备 '+preview.id+' 暂未回应，可在设备列表切换';
+      document.querySelector('#rStatus').style.color='#c99868';
+    }
+  });
   mqttClient.on('message',(topic,msg)=>{
     try{
       const data=JSON.parse(msg.toString());
+      if(data.type==='playState'||data.type==='timeUpdate'){
+        if(typeof data.playing==='boolean'){legacyPlaying=data.playing;renderRemotePlay(data.playing);}
+        document.querySelector('#rStatus').textContent='已同步播放器';
+        document.querySelector('#rStatus').style.color='#4fc3f7';
+        document.querySelector('.rLyrics').classList.remove('disconnected');
+      }
       if(data.type==='playState'){
-        document.querySelector('#rPlay').textContent=data.playing?'⏸':'▶';
+        document.querySelector('#rLyricTitle').textContent=data.song||'实时歌词';
+        legacyPlaying=Boolean(data.playing);
+        if(!nativeLyricSync && data.song && data.song!==legacySong){
+          legacySequence++;legacySong=data.song;legacyLines=[];legacyLoading='';
+          renderLegacyLyrics();loadLegacyLyrics();
+        }
+        renderRemotePlay(data.playing);
         document.querySelector('#rSong').textContent=data.song||'未知歌曲';
       }
+      if(data.type==='lockState'||data.type==='timeUpdate'){
+        const button=document.querySelector('[data-cmd="lock"]');
+        if(typeof data.locked==='boolean'){
+          button.dataset.locked=String(data.locked);
+          button.textContent=data.locked?'🔓 解锁':'🔒 锁定';button.disabled=false;
+        }
+      }
       if(data.type==='timeUpdate'){
+        if(Number.isFinite(data.fontSize)){
+          document.querySelector('#rFontSize').value=data.fontSize;
+          document.querySelector('#rFontSizeValue').textContent=data.fontSize;
+        }
+        for(const [id,value] of [['rLogoToggle',data.showLogo],['rTitleSplashToggle',data.showTitleSplash]]){
+          if(typeof value==='boolean'){
+            const button=document.getElementById(id);button.textContent=value?'开':'关';
+            button.style.background=value?'#4fc3f7':'#444';button.style.color=value?'#000':'#fff';
+          }
+        }
+        if(data.lyrics){
+          nativeLyricSync=true;
+          if(!window.JuziExpandedLyrics){
+          nativeLyricSync=true;legacySequence++;
+          const write=(id,value)=>{const node=document.getElementById(id);if(node.textContent!==value)node.textContent=value;};
+          write('rLyricPrev',data.lyrics.previous||'');
+          write('rLyricCurrent',data.lyrics.current||(data.title?'这首歌暂无歌词':'请先选择歌曲'));
+          write('rLyricNext',data.lyrics.next||'');
+          write('rLyricStatus',data.playing?'播放中':'已暂停');
+          write('rLyricTitle',data.title||'实时歌词');
+          layoutRemoteLyrics();
+          window.JuziEffects?.render(remoteLyrics,data.title,data.artist,Number(data.position)||0,data.playing);
+          write('rSong',data.title?[data.title,data.artist].filter(Boolean).join(' — '):'未选择歌曲');
+          document.querySelector('.rLyrics').classList.remove('disconnected');
+          renderRemotePlay(data.playing);
+        }
+        }
+        if(!data.lyrics && !nativeLyricSync){
+          if(/^(?:0+:)?0+:0+$/.test(String(data.total||''))){
+            legacySequence++;legacySong='';legacyLines=[];legacyLoading='';
+          }
+          const parts=String(data.cur||'0:0').split(':').map(Number);
+          legacyPosition=(parts[0]||0)*60+(parts[1]||0);
+          renderLegacyLyrics();loadLegacyLyrics();
+          renderRemotePlay(legacyPlaying);
+        }
         document.querySelector('#rCurTime').textContent=data.cur||'00:00';
         document.querySelector('#rTotalTime').textContent=data.total||'00:00';
         if(!rDragging){
@@ -1932,6 +2279,8 @@ let roomId='';
     document.querySelector('#rStatus').style.color='#f44';
   });
   mqttClient.on('close',()=>{
+    document.querySelector('.rLyrics').classList.add('disconnected');
+    document.querySelector('#rLyricStatus').textContent='已断开，等待重新同步';
     document.querySelector('#rStatus').textContent='⚠️ 连接断开，正在重连...';
     document.querySelector('#rStatus').style.color='#f44';
   });
@@ -1942,44 +2291,28 @@ let roomId='';
       mqttClient.publish('juzi/'+roomId+'/cmd',JSON.stringify({type:cmd,payload:payload||{}}));
     }
   }
+  window.JuziRemoteHost={transport:mqttClient,room:()=>roomId,send:sendCmd};
 
   // 按钮事件
-  document.querySelector('#rPrev').onclick=()=>sendCmd('prev');
-  document.querySelector('#rNext').onclick=()=>sendCmd('next');
   document.querySelector('#rPlay').onclick=()=>sendCmd('playpause');
 
   document.querySelectorAll('[data-cmd]').forEach(btn=>{
     btn.onclick=()=>{
+      if(btn.dataset.cmd==='seek-back'||btn.dataset.cmd==='seek-forward')showRemoteSeek(btn);
       if(btn.dataset.cmd==='font-up'||btn.dataset.cmd==='font-down'){
         const slider=document.querySelector('#rFontSize');
-        slider.value=Math.max(20,Math.min(180,Number(slider.value)+(btn.dataset.cmd==='font-up'?2:-2)));
+        slider.value=Math.max(Number(slider.min)||20,Math.min(Number(slider.max)||180,Number(slider.value)+(btn.dataset.cmd==='font-up'?2:-2)));
         document.querySelector('#rFontSizeValue').textContent=slider.value;
       }
-      sendCmd(btn.dataset.cmd);
+      if(btn.dataset.cmd==='lock'){
+        if(mqttClient?.connected){
+          sendCmd('set-lock',{locked:btn.dataset.locked!=='true'});
+          btn.disabled=true;setTimeout(()=>{btn.disabled=false;},1800);
+        }
+      }else sendCmd(btn.dataset.cmd);
     };
   });
 
-  // 面板切换
-  const searchPanel=document.querySelector('#rSearchPanel');
-  const playlistPanel=document.querySelector('#rPlaylistPanel');
-  document.querySelector('#rShowSearch').onclick=()=>{
-    if(searchPanel.style.display==='none'||!searchPanel.style.display){
-      searchPanel.style.display='block';
-      playlistPanel.style.display='none';
-    }else{
-      searchPanel.style.display='none';
-    }
-  };
-  document.querySelector('#rShowPlaylist').onclick=()=>{
-    if(playlistPanel.style.display==='none'||!playlistPanel.style.display){
-      playlistPanel.style.display='block';
-      searchPanel.style.display='none';
-      document.querySelector('#rSettingsPanel').style.display='none';
-      sendCmd('get-playlist');
-    }else{
-      playlistPanel.style.display='none';
-    }
-  };
   // 抽奖模式（完整移植独立抽奖）
   let luckySelected=new Map(JSON.parse(localStorage.getItem('luckyPool')||'[]'));
   const LUCKY_ARTISTS=['陈奕迅','容祖儿','杨千嬅','邓紫棋','蔡依林','梁静茹','张惠妹','A-Lin','郭静','徐佳莹','刘若英','孙燕姿','田馥甄','杨丞琳','谢安琪','陈慧娴','郑秀文','吴雨霏','周杰伦','林俊杰'];
@@ -2072,7 +2405,7 @@ let roomId='';
     const el=document.querySelector('#luckySearchResults');
     if(!f){el.innerHTML='<div style="text-align:center;color:#666;padding:30px;font-size:13px;">输入歌名/歌手/拼音搜索</div>';return;}
     const results=(window.remoteAllSongs||[]).filter(s=>{
-      if(s.title.toLowerCase().includes(f)||s.artist.toLowerCase().includes(f))return true;
+      if([s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(f))return true;
       if(/^[a-z]+$/.test(f)&&s._py&&s._py.startsWith(f))return true;
       return false;
     }).slice(0,50);
@@ -2137,20 +2470,7 @@ let roomId='';
       if(t==='selected')renderLuckySelected();
     };
   });
-  document.querySelector('#luckySearchInput').oninput=(e)=>renderLuckySearch(e.target.value);
-  document.querySelector('#rShowLucky').onclick=()=>{
-    document.querySelector('#rLuckyPanel').style.display='block';
-    document.querySelector('#rSearchPanel').style.display='none';
-    document.querySelector('#rPlaylistPanel').style.display='none';
-    document.querySelector('#rSettingsPanel').style.display='none';
-    renderLuckyArtistGrid();
-    // 通知电脑打开抽奖页面，同时带上当前已选的歌单
-    mqttClient.publish('juzi/'+remoteId+'/cmd',JSON.stringify({type:'lucky-open',songs:Array.from(luckySelected.values())}));
-  };
-  document.querySelector('#rLuckyClose').onclick=()=>{
-    document.querySelector('#rLuckyPanel').style.display='none';
-    mqttClient.publish('juzi/'+remoteId+'/cmd',JSON.stringify({type:'lucky-exit'}));
-  };
+  setupOnlineLrcSearch({input:document.querySelector('#luckySearchInput'),toggle:document.querySelector('#luckyOnlineSearch'),list:document.querySelector('#luckySearchResults'),renderLocal:renderLuckySearch,onCandidate:({track,text})=>toggleLuckySelect({...track,lrcText:text})});
   document.querySelector('#rLuckyStart').onclick=()=>{
     if(luckySelected.size===0){alert('先选歌！');return;}
     const songs=Array.from(luckySelected.values());
@@ -2182,16 +2502,6 @@ let roomId='';
     document.querySelector('#rLuckyPlay').style.display='none';
     document.querySelector('#rLuckyStart').style.display='block';
   };
-  document.querySelector('#rShowSettings').onclick=()=>{
-    const sp=document.querySelector('#rSettingsPanel');
-    if(sp.style.display==='none'||!sp.style.display){
-      sp.style.display='block';
-      playlistPanel.style.display='none';
-      searchPanel.style.display='none';
-    }else{
-      sp.style.display='none';
-    }
-  };
   // logo大小调节
   document.querySelector('#rLogoScale').oninput=(e)=>{
     sendCmd('set-logo-scale',{value:parseFloat(e.target.value)});
@@ -2199,9 +2509,9 @@ let roomId='';
 
   // 搜索输入
   const searchInput=document.querySelector('#rSearch');
-  searchInput.oninput=()=>{
-    const q=searchInput.value.trim().toLowerCase();
-    const searchResults=document.querySelector('#rSearchResults');
+  const searchResults=document.querySelector('#rSearchResults');
+  const renderRemoteSearch=q=>{
+    q=String(q||'').trim().toLowerCase();
     if(!q){
       searchResults.innerHTML='';
       return;
@@ -2213,7 +2523,7 @@ let roomId='';
       return;
     }
     const results=all.filter(s=>
-      s.title.toLowerCase().includes(q)||s.artist.toLowerCase().includes(q)
+      [s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(q)
     ).slice(0,20);
     searchResults.innerHTML='';
     if(results.length===0){
@@ -2224,23 +2534,30 @@ let roomId='';
       const item=document.createElement('div');
       item.style.cssText='padding:10px;border-bottom:1px solid #333;cursor:pointer;color:#fff;font-size:14px;';
       item.textContent=s.title+' - '+s.artist;
+      item.className='remoteSongOption';
       item.onclick=()=>{
-        searchResults.querySelectorAll('div').forEach(d=>d.style.background='');
+        searchResults.querySelectorAll('.remoteSongSelected').forEach(d=>{d.style.background='';d.classList.remove('remoteSongSelected');});
         item.style.background='#4fc3f7';
+        item.classList.add('remoteSongSelected');
         item.dataset.title=s.title;
         item.dataset.artist=s.artist;
       };
       searchResults.appendChild(item);
     });
   };
+  setupOnlineLrcSearch({input:searchInput,toggle:document.querySelector('#rOnlineSearch'),list:searchResults,renderLocal:renderRemoteSearch,onCandidate:({track,text},row)=>{
+    searchResults.querySelectorAll('.remoteSongSelected').forEach(d=>{d.style.background='';d.classList.remove('remoteSongSelected');});
+    row.dataset.title=track.title;row.dataset.artist=track.artist;row.dataset.lrcText=text;
+    row.classList.add('remoteSongSelected');row.style.background='#4fc3f7';
+  }});
   // 播放选中歌曲
   document.querySelector('#rPlaySelected').onclick=()=>{
-    const selected=document.querySelector('#rSearchResults div[style*="background"]');
+    const selected=document.querySelector('#rSearchResults .remoteSongSelected');
     if(!selected){
       alert('请先选择一首歌曲');
       return;
     }
-    sendCmd('play-song',{title:selected.dataset.title,artist:selected.dataset.artist,lrc:selected.dataset.lrc});
+    sendCmd('play-song',{title:selected.dataset.title,artist:selected.dataset.artist,lrc:selected.dataset.lrc,lrcText:selected.dataset.lrcText||''});
     document.querySelector('#rSearchResults').innerHTML='';
     searchInput.value='';
   };
@@ -2255,69 +2572,159 @@ let roomId='';
     else{this.textContent='开';this.style.background='#4fc3f7';this.style.color='#000';}
     sendCmd('toggle-title-splash');
   };
-  document.querySelector('#rInteractiveToggle').onclick=function(){
-    if(this.textContent==='开'){this.textContent='关';this.style.background='#444';this.style.color='#fff';}
-    else{this.textContent='开';this.style.background='#4fc3f7';this.style.color='#000';}
-    sendCmd('toggle-interactive');
-  };
-
   // 字号滑杆：拖动时实时预览并同步到主机。
   const remoteFontSize=document.querySelector('#rFontSize');
   const remoteFontSizeValue=document.querySelector('#rFontSizeValue');
   remoteFontSize.oninput=()=>{remoteFontSizeValue.textContent=remoteFontSize.value;sendCmd('set-font-size',{value:Number(remoteFontSize.value)});};
 
-  // 现场抽奖远程主控：与现有 juzi-lucky 主持端共享 MQTT 控制通道。
-  let eventLuckyClient=null,eventLuckyRoom='';
-  const eventRoomInput=document.querySelector('#rEventRoom');
+  // 通过播放器已有配对控制同站主持台。以主持台回报为准。
   const eventStatus=document.querySelector('#rEventStatus');
-  eventRoomInput.value=(localStorage.getItem('luckyRemoteRoom')||'').toUpperCase();
-  const setEventStatus=(text,color='#999')=>{eventStatus.textContent=text;eventStatus.style.color=color;};
-  document.querySelector('#rShowEventLucky').onclick=()=>{
-    const panel=document.querySelector('#rEventLuckyPanel');
-    panel.style.display=panel.style.display==='none'?'block':'none';
-    document.querySelector('#rSearchPanel').style.display='none';
-    document.querySelector('#rPlaylistPanel').style.display='none';
-    document.querySelector('#rSettingsPanel').style.display='none';
-    document.querySelector('#rLuckyPanel').style.display='none';
-  };
-  document.querySelector('#rEventConnect').onclick=()=>{
-    const code=eventRoomInput.value.trim().toUpperCase();
-    if(code.length<4){setEventStatus('请输入主持人页面显示的房间码','#ff8a80');return;}
-    eventRoomInput.value=code;localStorage.setItem('luckyRemoteRoom',code);
-    if(eventLuckyClient){try{eventLuckyClient.end(true);}catch(e){}eventLuckyClient=null;}
-    setEventStatus('正在连接主持人…','#ffd180');
-    const connectClient=()=>{
-      if(!window.mqtt){setEventStatus('抽奖控制模块加载失败，请刷新重试','#ff8a80');return;}
-      eventLuckyRoom=code;
-      eventLuckyClient=window.mqtt.connect('wss://haecf9f6.ala.cn-shenzhen.emqxsl.cn:8084/mqtt',{username:'juzi',password:'Lian0708',clientId:'luckyRemote_'+Math.random().toString(36).slice(2,10),clean:true,reconnectPeriod:2000,connectTimeout:8000});
-      eventLuckyClient.on('connect',()=>{eventLuckyClient.subscribe('lucky/'+eventLuckyRoom+'/control/state',{qos:1});setEventStatus('已连接抽奖服务 · 正在联系主持端','#4fc3f7');eventLuckyClient.publish('lucky/'+eventLuckyRoom+'/control',JSON.stringify({type:'remote-connect'}),{qos:1});});
-      eventLuckyClient.on('message',(topic,payload)=>{try{const m=JSON.parse(payload.toString());if(m.type==='remote-state'){if(m.ok===false){setEventStatus(m.message||'主持端暂不可操作','#ff8a80');return;}if(m.mode)document.querySelector('#rEventMode').value=m.mode;if(m.count)document.querySelector('#rEventCount').value=m.count;const suffix=Number.isFinite(Number(m.available))?' · 可抽 '+m.available+' 人':'';setEventStatus((m.message||'已连接主持端，可开始控制')+suffix,'#a5d6a7');}}catch(e){}});
-      eventLuckyClient.on('close',()=>setEventStatus('抽奖服务断开，正在重连…','#ff8a80'));
-      eventLuckyClient.on('error',()=>setEventStatus('连接异常，请检查房间码或网络','#ff8a80'));
-    };
-    if(window.mqtt){connectClient();}else{
-      let script=document.querySelector('#rEventMqttScript');
-      if(!script){script=document.createElement('script');script.id='rEventMqttScript';script.src='https://juzi-lucky.pages.dev/assets/mqtt.min.js';script.onload=connectClient;script.onerror=()=>setEventStatus('抽奖控制模块加载失败，请刷新重试','#ff8a80');document.head.appendChild(script);}
-      else{script.addEventListener('load',connectClient,{once:true});}
+  const eventMode=document.querySelector('#rEventMode');
+  const eventCount=document.querySelector('#rEventCount');
+  const eventVoting=document.querySelector('#rEventVoting');
+  const autoDraw=document.querySelector('#rEventAuto');
+  const threshold=document.querySelector('#rEventThreshold');
+  const settle=document.querySelector('#rEventSettle');
+  const eventStart=document.querySelector('#rEventStart');
+  const eventStop=document.querySelector('#rEventStop');
+  let lastEventState={};
+  const eventDrafts=new Map();
+  function syncEventNumber(node,value){
+    if(value===undefined||value===null)return;
+    const draft=eventDrafts.get(node.id);
+    if(draft&&(Number(value)===draft.value||Date.now()>draft.until))eventDrafts.delete(node.id);
+    if(document.activeElement===node||eventDrafts.has(node.id))return;
+    node.value=value;
+  }
+  function validEventNumbers(){
+    for(const id of ['rEventCount','rEventSeconds','rEventThreshold']){
+      const node=document.getElementById(id);if(!node||node.disabled)continue;
+      if(!node.checkValidity()||!node.value.trim()){
+        eventStatus.textContent=id==='rEventCount'?'中奖人数请填写 1–99 的整数':'请填写设置范围内的整数';node.focus();node.reportValidity();return false;
+      }
     }
-  };
-  const sendEventControl=(message)=>{
-    if(!eventLuckyClient||!eventLuckyClient.connected){setEventStatus('请先连接主持人房间','#ff8a80');return false;}
-    eventLuckyClient.publish('lucky/'+eventLuckyRoom+'/control',JSON.stringify(message),{qos:1});return true;
-  };
+    return true;
+  }
+  function updateEventPanel(state={}){
+    lastEventState=state;
+    if(!state.connected||state.ok===false)eventDrafts.clear();
+    const ready=Boolean(state.connected && state.visible && mqttClient.connected);
+    const busy=state.rolling || state.countdownActive || state.songActive || state.shakeActive;
+    eventStatus.textContent=state.visible ? (state.message || '主持台已打开')+' · 可抽 '+(state.available||0)+' 人' : '点“打开观众互动”开始';
+    if(state.mode) eventMode.value=state.mode;
+    syncEventNumber(document.querySelector('#rEventSeconds'),state.countdownSeconds);
+    if(typeof state.excludeWinners==='boolean')document.querySelector('#rEventExclude').checked=state.excludeWinners;
+    document.querySelector('#rEventSeconds').disabled=!ready||busy||state.mode!=='auto';
+    document.querySelector('#rEventExclude').disabled=!ready||busy;
+    document.querySelector('#rRoundCancel').hidden=!busy;
+    syncEventNumber(eventCount,state.count);
+    autoDraw.checked=Boolean(state.autoDrawEnabled);
+    syncEventNumber(threshold,state.threshold);
+    autoDraw.disabled=!ready || busy;
+    threshold.disabled=!ready || busy || !autoDraw.checked;
+    settle.disabled=!ready || !state.canSettle;
+    eventVoting.checked=Boolean(state.voting);
+    eventMode.disabled=eventCount.disabled=!ready || busy;
+    eventVoting.disabled=!ready;
+    const shakePhase=state.shakePhase||'idle',isShake=state.mode==='shake';
+    document.querySelector('#rShakePause').hidden=!isShake||!['playing','paused'].includes(shakePhase);document.querySelector('#rShakePause').textContent=shakePhase==='paused'?'继续比赛':'暂停比赛';
+    document.querySelector('#rShakeEnd').hidden=!isShake||!['playing','paused'].includes(shakePhase);
+    document.querySelector('#rShakeConfirm').hidden=!isShake||shakePhase!=='settling'||state.shakeConfirmed;
+    document.querySelector('#rShakeReveal').hidden=!isShake||shakePhase!=='settling'||!state.shakeConfirmed;
+    document.querySelector('#rShakeNext').hidden=!isShake||shakePhase!=='complete';
+    document.querySelectorAll('.rShakeActions button').forEach(b=>b.disabled=!ready);
+    document.querySelector('[data-r-event-auto]').hidden=['song','shake'].includes(state.mode);
+    document.querySelector('[data-r-event-seconds]').hidden=state.mode!=='auto';
+    document.querySelector('#rEventRoomLabel').textContent=state.room?'· '+state.room:'';
+    const roomInput=document.getElementById('rEventRoom');if(document.activeElement!==roomInput)roomInput.value=state.room||'';
+    document.getElementById('rEventRoomApply').disabled=!ready||busy;document.getElementById('rEventNewRound').disabled=!ready||busy;document.getElementById('rEventClearVotes').disabled=!ready;
+    document.getElementById('rEventClearHistory').disabled=!ready||busy||!state.historyCount;
+    document.getElementById('rEventReset').disabled=!ready||busy;
+    const presentation=state.presentation||{};
+    for(const [id,key]of [['rEventEffects','effects'],['rEventReduced','reduced'],['rEventMuted','muted'],['rEventVolume','volume']]){const node=document.getElementById(id);node.disabled=!ready;if(document.activeElement===node||presentation[key]===undefined)continue;if(node.type==='checkbox')node.checked=presentation[key];else node.value=key==='volume'?Math.round(presentation[key]*100):presentation[key];}
+    const songMode=state.mode==='song';
+    eventStart.textContent=state.songWaiting?'按当前人数开奖':songMode?'播放并开放报名':isShake?'开始比赛':'开始抽奖';
+    eventStart.disabled=!ready || busy || (songMode ? (!state.hasSong && !state.songWaiting) : state.mode==='auto'?false:state.available<Math.max(state.mode==='shake'?1:2,Number(eventCount.value)));
+    autoDraw.disabled ||= songMode||state.mode==='shake';
+    threshold.disabled ||= songMode||state.mode==='shake';
+    document.querySelector('#rSongPause').hidden=!state.songActive;
+    document.querySelector('#rSongCancel').hidden=!state.songActive && !state.songWaiting;
+    eventStop.hidden=!(ready && ((state.rolling && state.mode==='manual') || state.songActive || state.songWaiting));
+    eventStop.textContent=(state.songActive||state.songWaiting)?'立即开奖':'停止并选中当前观众';
+    document.querySelector('#rEventExit').disabled=!state.visible;
+  }
+  function eventCommand(type){
+    if(['remote-settings','remote-start'].includes(type)&&!validEventNumbers())return;
+    if(type==='remote-settings')for(const node of [eventCount,threshold,document.getElementById('rEventSeconds')]){
+      eventDrafts.set(node.id,{value:Number(node.value),until:Date.now()+5000});
+    }
+    sendCmd('event-control',{type,mode:eventMode.value,count:Number(eventCount.value),enabled:eventVoting.checked,autoDrawEnabled:autoDraw.checked,autoDrawThreshold:Number(threshold.value),countdownSeconds:Number(document.querySelector("#rEventSeconds").value),excludeWinners:document.querySelector("#rEventExclude").checked});
+  }
+  mqttClient.on('message',(_topic,msg)=>{
+    const message=JSON.parse(msg.toString());
+    if(message.type==='event-state') updateEventPanel(message);
+  });
+  function confirmInteraction(message){return new Promise(resolve=>{const dialog=document.createElement('dialog');dialog.className='rInteractionConfirm';const text=document.createElement('p'),actions=document.createElement('div'),cancel=document.createElement('button'),yes=document.createElement('button');text.textContent=message;cancel.textContent='取消';yes.textContent='确认';actions.append(cancel,yes);dialog.append(text,actions);document.body.append(dialog);const finish=value=>{dialog.close();dialog.remove();resolve(value);};cancel.onclick=()=>finish(false);yes.onclick=()=>finish(true);dialog.oncancel=e=>{e.preventDefault();finish(false);};dialog.showModal();cancel.focus();});}
+  document.getElementById('rEventNewRound').onclick=()=>eventCommand('remote-next-round');
+  document.getElementById('rEventRoomApply').onclick=()=>{const room=document.getElementById('rEventRoom').value.trim().toUpperCase();if(!/^[A-Z0-9_-]{4,16}$/.test(room)){eventStatus.textContent='房间码请使用 4–16 位字母、数字或下划线';return;}sendCmd('event-control',{type:'remote-room',room});};
+  for(const [id,type,message]of [['rEventClearVotes','remote-clear-votes','清空点歌票数，并重新开放本轮投票？'],['rEventClearHistory','remote-clear-history','清空中奖记录？之前的中奖者会恢复参与资格。'],['rEventReset','remote-reset-room','重置本房间？报名、成绩、投票和中奖记录都会被清空。']])document.getElementById(id).onclick=async()=>{if(await confirmInteraction(message))sendCmd('event-control',{type,confirmed:true});};
+  for(const id of ['rEventEffects','rEventReduced','rEventMuted','rEventVolume'])document.getElementById(id).onchange=()=>sendCmd('event-control',{type:'remote-presentation',presentation:{effects:document.getElementById('rEventEffects').value,reduced:document.getElementById('rEventReduced').checked,muted:document.getElementById('rEventMuted').checked,volume:Number(document.getElementById('rEventVolume').value)/100}});
+
+  mqttClient.on('connect',()=>eventCommand('remote-connect'));
+  mqttClient.on('close',()=>updateEventPanel());
+  updateEventPanel();
   document.querySelector('#rEventEnter').onclick=()=>sendCmd('live-lucky-open');
-  document.querySelector('#rEventExit').onclick=()=>sendCmd('live-lucky-close');  document.querySelector('#rEventMode').onchange=()=>sendEventControl({type:'remote-settings',mode:document.querySelector('#rEventMode').value,count:Number(document.querySelector('#rEventCount').value)||1});
-  document.querySelector('#rEventCount').onchange=()=>sendEventControl({type:'remote-settings',mode:document.querySelector('#rEventMode').value,count:Number(document.querySelector('#rEventCount').value)||1});
-  document.querySelector('#rEventStart').onclick=()=>{
-    const count=Math.max(1,Math.min(99,Math.floor(Number(document.querySelector('#rEventCount').value)||1)));
-    document.querySelector('#rEventCount').value=count;
-    sendEventControl({type:'remote-start',mode:document.querySelector('#rEventMode').value,count});
+  document.querySelector('#rEventExit').onclick=()=>sendCmd('live-lucky-close');
+  settle.onclick=()=>eventCommand('remote-settle');
+  document.querySelector('#rRoundCancel').onclick=()=>eventCommand('remote-cancel');
+  eventMode.onchange=eventCount.onchange=autoDraw.onchange=threshold.onchange=document.querySelector('#rEventSeconds').onchange=document.querySelector('#rEventExclude').onchange=()=>eventCommand('remote-settings');
+  for(const node of [eventCount,threshold,document.getElementById('rEventSeconds')])node.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();node.blur();}});
+  eventVoting.onchange=()=>eventCommand('remote-voting');
+  eventStart.onclick=()=>eventCommand('remote-start');
+  for(const [id,type]of Object.entries({rShakePause:'remote-shake-pause',rShakeEnd:'remote-shake-end',rShakeConfirm:'remote-shake-confirm',rShakeReveal:'remote-shake-reveal',rShakeNext:'remote-next-round'}))document.getElementById(id).onclick=()=>eventCommand(type);
+  document.querySelector('#rSongPause').onclick=()=>eventCommand('song-pause');
+  document.querySelector('#rSongCancel').onclick=()=>eventCommand('song-cancel');
+  eventStop.onclick=()=>eventCommand('remote-stop');
+
+  // 各面板互斥；切换本机工具不会中断大屏上的抽奖。
+  const remotePanels=[
+    ['rShowSearch','rSearchPanel'],['rShowPlaylist','rPlaylistPanel'],
+    ['rShowSettings','rSettingsPanel'],['rShowLucky','rLuckyPanel'],
+    ['rShowEventLucky','rEventLuckyPanel']
+  ];
+  function selectRemotePanel(id){
+    for(const [button,panel] of remotePanels){
+      document.getElementById(panel).style.display=panel===id?'block':'none';
+      document.getElementById(button).setAttribute('aria-expanded',String(panel===id));
+    }
+  }
+  for(const [button,id] of remotePanels){
+    const tab=document.getElementById(button);
+    tab.setAttribute('aria-controls',id);
+    tab.onclick=()=>{
+      const opening=document.getElementById(id).style.display!=='block';
+      selectRemotePanel(opening?id:null);
+      if(!opening)return;
+      if(id==='rPlaylistPanel')sendCmd('get-playlist');
+      if(id==='rEventLuckyPanel')eventCommand('remote-connect');
+      if(id==='rLuckyPanel'){
+        renderLuckyArtistGrid();
+        mqttClient.publish('juzi/'+remoteId+'/cmd',JSON.stringify({type:'lucky-open',songs:Array.from(luckySelected.values())}));
+      }
+      document.getElementById(id).scrollIntoView({block:'nearest'});
+    };
+  }
+  selectRemotePanel(null);
+  document.querySelector('#rLuckyClose').onclick=()=>{
+    selectRemotePanel(null);
+    mqttClient.publish('juzi/'+remoteId+'/cmd',JSON.stringify({type:'lucky-exit'}));
   };
-  document.querySelector('#rEventStop').onclick=()=>sendEventControl({type:'remote-stop'});
 
   // 进度条拖动
   const progressBar=document.querySelector('#rProgress');
   progressBar.onpointerdown=()=>{rDragging=true;};
+  progressBar.onpointercancel=()=>{rDragging=false;};
+  progressBar.onchange=()=>{sendCmd('seek',{value:parseFloat(progressBar.value)});};
   progressBar.onpointerup=()=>{
     rDragging=false;
     sendCmd('seek',{value:parseFloat(progressBar.value)});
@@ -2360,16 +2767,20 @@ function ensureHostConnected(){
   });
 }
 // 歌词端：打开配对面板
+function getRemotePairingInfo(){
+  searchPanel.classList.add('hiddenBar');filterInput.blur();
+  ensureHostConnected();roomId=getFixedRoomId();
+  return {code:roomId,url:location.origin+location.pathname+'?remote='+encodeURIComponent(roomId)};
+}
 if(remoteBtn){
   remoteBtn.onclick=()=>{
+    const pairing=getRemotePairingInfo();
     remotePairPanel.classList.remove('hidden');
-    ensureHostConnected();
-    roomId=getFixedRoomId();
-    remotePeerIdEl.textContent=roomId;
+    remotePeerIdEl.textContent=pairing.code;
     // 生成二维码（码固定，二维码永远有效）
     remoteQRCode.innerHTML='';
     const qr=qrcode(0,'M');
-    qr.addData(location.origin+location.pathname+'?remote='+roomId);
+    qr.addData(pairing.url);
     qr.make();
     const modules=qr.getModuleCount();
     const cellSize=Math.floor(180/modules);
@@ -2391,7 +2802,27 @@ if(remoteBtn){
 
 // 歌词端：处理遥控器指令
 function handleRemoteCmd(data){
+  syncInRemoteCall=true;try{return handleRemoteCmdInner(data);}finally{
+    syncInRemoteCall=false;
+    if(['seek-position','seek','seek-forward','seek-back','set-playing','playpause'].includes(data?.type))broadcastPeerPlaybackNow();
+  }
+}
+function handleRemoteCmdInner(data){
   if(!data||!data.type)return;
+  if(window.JuziScreenStyle?.handleRemote(data))return;
+  if(window.JuziMusicOutput?.remote(data))return;
+  if(window.JuziFolia?.remote(data))return;
+  if(data.type==='sync-peers'){configureSyncPeers(data.payload?.members);return;}
+  if(data.type==='sync-state-request'){
+    const peer=syncPeerClients.get(data.payload?.replyTo);
+    if(peer&&current.lyrics.length){let sent=false;const reply=()=>{if(sent||!peer.connected)return;sent=true;peer.publish('',JSON.stringify(peerPlaybackPacket()));};if(peer.connected)reply();else peer.on('connect',reply);}
+    return;
+  }
+  if(data.type==='sync-playback'){applySyncedPlayback(data.payload);return;}
+  if(['seek-position','seek','seek-forward','seek-back','set-playing','playpause','play-song','play-playlist-song','clear','prev','next','lucky-play'].includes(data.type)){
+    syncRemoteUntil=Date.now()+1500;lastRemoteCommandId=data.commandId||'';
+  }
+  if(["seek","playpause","set-playing","prev","next","lucky-open","lucky-start","live-lucky-open","clear"].includes(data.type))window.JuziExternalSync?.manual("遥控操作");
   switch(data.type){
     case 'playpause':
       togglePlay();
@@ -2401,6 +2832,22 @@ function handleRemoteCmd(data){
           playing:isPlaying(),
           song:current.title+' - '+current.artist
         }));
+      }
+      break;
+    case 'set-playing':
+      if(typeof data.payload?.playing==='boolean'){
+        if(data.payload.playing && !isPlaying()){doPlay();resetHideTimer();}
+        else if(!data.payload.playing && isPlaying())togglePlay();
+        publishPlayerState(true);
+      }
+      break;
+    case 'seek-position':
+      if(typeof data.payload?.position==='number' && Number.isFinite(data.payload.position)){
+        window.JuziExternalSync?.manual('遥控调整歌词进度');
+        endEventSong('changed');revealLyrics();
+        const position=Math.max(0,Math.min(getDuration(),data.payload.position));
+        if(hasAudio())audio.currentTime=position;else virtTime=position;
+        updateUI();publishPlayerState(true);
       }
       break;
     case 'prev':
@@ -2434,10 +2881,12 @@ function handleRemoteCmd(data){
       seekBy(0.5);
       break;
     case 'seek':
+  endEventSong('changed');
+
       if(data.payload&&typeof data.payload.value==='number'){
         const dur=getDuration();
-        virtTime=dur*data.payload.value/100;
-        updateUI();
+        if(hasAudio())audio.currentTime=dur*data.payload.value/100;else virtTime=dur*data.payload.value/100;
+        revealLyrics();updateUI();
       }
       break;
     case 'font-up':
@@ -2446,6 +2895,13 @@ function handleRemoteCmd(data){
     case 'font-down':
       adjustFontSize(-2);
       break;
+    case 'event-control': {
+      const frame=document.querySelector('#eventLuckyHostFrame');
+      const active=!document.querySelector('#eventLuckyHostPanel').classList.contains('hidden');
+      if(active && frame.contentWindow.controlJuziEvent)frame.contentWindow.controlJuziEvent(data.payload);
+      else publishEventState();
+      break;
+    }
     case 'live-lucky-open':
       setLiveLuckyHostVisible(true);
       break;
@@ -2462,9 +2918,11 @@ function handleRemoteCmd(data){
       const btn=document.querySelector('#fullBtn');
       if(btn)btn.click();
       break;
+    case 'set-lock':
+      if(typeof data.payload?.locked==='boolean')setLocked(data.payload.locked);
+      break;
     case 'lock':
-      const lbtn=document.querySelector('#lockBtn');
-      if(lbtn)lbtn.click();
+      setLocked(!isLocked);
       break;
     case 'clear':
       clearCurrentLyrics(true);
@@ -2499,7 +2957,10 @@ function handleRemoteCmd(data){
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({type:'new-played',song:s}));
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({type:'played-list',songs:luckyPlayed}));
         }
-        setLocalTrack(s).then(()=>{
+        const incomingLrc=s.lrcText||'';const incomingLines=parseLRC(incomingLrc);
+        if(incomingLines.length)saveOnlineLrcCache(s,incomingLrc);
+        setLocalTrack(s,{...(incomingLines.length?{lyrics:incomingLines}:{}),controllerId:data.controllerId}).then(ok=>{
+          if(ok===false)return;
           // 渐隐关闭抽奖
           luckyOverlay.style.transition='opacity 0.8s';
           luckyOverlay.style.opacity='0';
@@ -2529,6 +2990,7 @@ function handleRemoteCmd(data){
       if(sbtn)sbtn.click();
       break;
     case 'remote-connected':
+      publishPlayerState(true);
       remotePairPanel.classList.add('hidden');
       // 主动把当前播放状态推给新连上的遥控器
       if(mqttClient&&mqttClient.connected){
@@ -2542,7 +3004,7 @@ function handleRemoteCmd(data){
         if(currentPlaylist&&currentPlaylist.songs.length>0){
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
             type:'playlistData',
-            songs:currentPlaylist.songs.map(s=>({title:s.title,artist:s.artist})),
+            songs:currentPlaylist.songs.map(s=>({title:s.title,artist:s.artist,lrc:s.lrc,lrcText:s.lrcText})),
             current:currentPlaylist.songs.findIndex(s=>s.file===current.file)
           }));
         }
@@ -2557,21 +3019,10 @@ function handleRemoteCmd(data){
         }));
       }
       break;
-    case 'countdown-0':
-    case 'countdown-3':
-    case 'countdown-5':
-    case 'countdown-10':
-      const sel=document.querySelector('#countdownSel');
-      if(sel){
-        const sec=data.type.split('-')[1];
-        sel.value=sec;
-        countdownSec=parseInt(sec);
-      }
-      break;
     case 'search-songs':
       const q=(data.payload.query||'').toLowerCase();
       const results=localSongs.filter(s=>
-        s.title.toLowerCase().includes(q)||s.artist.toLowerCase().includes(q)
+        [s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(q)
       ).slice(0,10);
       console.log('遥控器搜索:',q,'结果数:',results.length);
       if(mqttClient&&mqttClient.connected){
@@ -2584,6 +3035,8 @@ function handleRemoteCmd(data){
     case 'play-song':
       // 优先按lrc路径匹配，找不到再按标题歌手匹配
       let song=null;
+      const incomingLrc=data.payload.lrcText||'';
+      const incomingLines=parseLRC(incomingLrc);
       if(data.payload.lrc){
         song=localSongs.find(s=>s.lrc===data.payload.lrc);
       }
@@ -2592,6 +3045,10 @@ function handleRemoteCmd(data){
           s.title===data.payload.title&&s.artist===data.payload.artist
         );
       }
+      if(incomingLines.length){
+        song=song||{title:data.payload.title||'',artist:data.payload.artist||''};
+        saveOnlineLrcCache(song,incomingLrc);
+      }
       console.log('遥控器点歌:',data.payload.title,'找到:',!!song);
       if(song){
         if(playlistPlaying){
@@ -2599,19 +3056,15 @@ function handleRemoteCmd(data){
           if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}
           playingListBtn.style.display='none';
         }
-        setLocalTrack(song).then(()=>{
+        setLocalTrack(song,{...(incomingLines.length?{lyrics:incomingLines}:{}),controllerId:data.controllerId}).then(ok=>{
+          if(ok===false)return;
           // 切歌立刻显示全屏歌名
           if(current.title&&current.title!==lastSplashTitle){
             showTitleSplash(current.title,current.artist);
           }
           // 加载完歌词后直接播放
-          if(countdownSec>0&&!countdownShownOnce){
-            countdownShownOnce=true;
-            startCountdownThenPlay();
-          }else{
-            doPlay();
-            resetHideTimer();
-          }
+          doPlay();
+          resetHideTimer();
         });
       }
       break;
@@ -2620,7 +3073,7 @@ function handleRemoteCmd(data){
         if(mqttClient&&mqttClient.connected){
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
             type:'playlistData',
-            songs:currentPlaylist.songs.map(s=>({title:s.title,artist:s.artist})),
+            songs:currentPlaylist.songs.map(s=>({title:s.title,artist:s.artist,lrc:s.lrc,lrcText:s.lrcText})),
             current:currentPlaylist.songs.findIndex(s=>s.file===current.file)
           }));
         }
@@ -2631,17 +3084,27 @@ function handleRemoteCmd(data){
         playlistIndex=data.payload.index;
         playlistPlaying=true;
         const s=currentPlaylist.songs[playlistIndex];
-        setLocalTrack(s).then(()=>{
-          if(countdownSec>0){
-            countdownShownOnce=true;
-            startCountdownThenPlay();
-          }else{
-            doPlay();
-            resetHideTimer();
-          }
+        setLocalTrack(s,{controllerId:data.controllerId}).then(ok=>{
+          if(ok===false)return;
+          doPlay();
+          resetHideTimer();
         });
       }
       break;
+    case 'set-logo': {
+      const control=document.querySelector('#logoToggle');
+      if(control && typeof data.payload?.enabled==='boolean' && control.checked!==data.payload.enabled){
+        control.checked=data.payload.enabled;control.dispatchEvent(new Event('change'));
+      }
+      publishPlayerState(true);break;
+    }
+    case 'set-title-splash': {
+      const control=document.querySelector('#titleSplashToggle');
+      if(control && typeof data.payload?.enabled==='boolean' && control.checked!==data.payload.enabled){
+        control.checked=data.payload.enabled;control.dispatchEvent(new Event('change'));
+      }
+      publishPlayerState(true);break;
+    }
     case 'toggle-logo':
       const lt=document.querySelector('#logoToggle');
       if(lt){lt.checked=!lt.checked;lt.dispatchEvent(new Event('change'));}
@@ -2654,30 +3117,106 @@ function handleRemoteCmd(data){
       const ts=document.querySelector('#titleSplashToggle');
       if(ts){ts.checked=!ts.checked;ts.dispatchEvent(new Event('change'));}
       break;
-    case 'toggle-interactive':
-      const it=document.querySelector('#interactiveToggle');
-      if(it){it.checked=!it.checked;it.dispatchEvent(new Event('change'));}
-      break;
   }
 }
 
-// 定时同步状态到遥控器
-setInterval(()=>{
-  if(mqttClient&&mqttClient.connected&&isRemoteMode===false){
-    const dur=getDuration();
-    const progress=dur>0?(virtTime/dur)*100:0;
-    function fmt(t){
-      const m=Math.floor(t/60),s=Math.floor(t%60);
-      return m+':'+(s<10?'0':'')+s;
-    }
-    mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
-      type:'timeUpdate',
-      cur:fmt(virtTime),
-      total:fmt(dur),
-      progress:progress
-    }));
+
+// A remembered peer mesh keeps selected lyric screens synchronized without an open remote.
+let syncInRemoteCall=false,syncRemoteUntil=0,lastRemoteCommandId='',syncPrevious=null,syncApplySerial=0;
+const syncPeerClients=new Map();
+let syncSequence=0;const syncSession='s'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);const syncReceived=new Map();
+function peerPlaybackPacket(){return {type:'sync-playback',payload:{title:current.title,artist:current.artist,lyrics:current.lyrics,duration:getDuration(),position:getCurTime(),playing:isPlaying(),origin:getFixedRoomId(),session:syncSession,sequence:++syncSequence,contentOnly:window.JuziScreenLinks?.mode()==='lyrics'}};}
+function broadcastPeerPlaybackNow(){
+  if(isRemoteMode)return;
+  const packet=JSON.stringify(peerPlaybackPacket());
+  for(const c of syncPeerClients.values())if(c.connected)c.publish('',packet);
+}
+function requestPeerSnapshot(force=false){
+  if(isRemoteMode||(!force&&current.lyrics.length)||!mqttClient?.connected)return;
+  for(const c of syncPeerClients.values())if(c.connected)c.publish('',JSON.stringify({type:'sync-state-request',payload:{replyTo:getFixedRoomId()}}));
+}
+function configureSyncPeers(ids){
+  if(isRemoteMode)return;
+  const own=getFixedRoomId();
+  const peers=[...new Set((Array.isArray(ids)?ids:[]).filter(id=>typeof id==='string'&&/^[A-Z0-9_-]{4,32}$/.test(id)&&id!==own))].slice(0,11);
+  localStorage.setItem('juzi_syncPeers_v1',JSON.stringify(peers));
+  window.JuziScreenLinks?.peersChanged(peers);
+  for(const [id,c] of syncPeerClients)if(!peers.includes(id)){c.end();syncPeerClients.delete(id);}
+  for(const id of peers)if(!syncPeerClients.has(id)){
+    const c=createMqttShim(id);syncPeerClients.set(id,c);
+    c.on('connect',()=>{requestPeerSnapshot();c.pairAnnounce?.();});
+    c.on('message',(_topic,raw)=>{try{const d=JSON.parse(String(raw));if(d.type==='timeUpdate'){const first=!c.lastHostSeen;c.lastHostSeen=Date.now();c.lastHostState=d;window.JuziScreenLinks?.peerState(id,d);if(first)c.pairAnnounce?.();}}catch{}});
   }
-},1000);
+}
+async function applySyncedPlayback(state){
+  if(isRemoteMode||!state||!Number.isFinite(state.position)||!Array.isArray(state.lyrics))return;
+  if(state.origin){
+   if(state.origin===getFixedRoomId()||!syncPeerClients.has(state.origin))return;
+   const old=syncReceived.get(state.origin);if(old?.session===state.session&&Number(state.sequence)<=old.sequence)return;
+   syncReceived.set(state.origin,{session:state.session,sequence:Number(state.sequence)||0});
+  }
+  const serial=++syncApplySerial;syncRemoteUntil=Date.now()+2000;
+  if(!state.title){clearCurrentLyrics(true);return;}
+  if(current.title!==state.title||current.artist!==state.artist||(!window.JuziMusicOutput?.ownsAudio()&&JSON.stringify(current.lyrics)!==JSON.stringify(state.lyrics))){
+    await setLocalTrack({title:state.title,artist:state.artist},{lyrics:state.lyrics,duration:state.duration,syncApply:true});
+    if(serial!==syncApplySerial)return;
+  }
+  if(state.contentOnly||window.JuziScreenLinks?.mode()==='lyrics'){updateUI();publishPlayerState(true);return;}
+  if(Number.isFinite(state.duration)&&state.duration>0)current.duration=state.duration;
+  const pos=Math.max(0,Math.min(getDuration(),state.position));
+  if(hasAudio())audio.currentTime=pos;else virtTime=pos;
+  if(state.playing&&!isPlaying()){syncInRemoteCall=true;try{doPlay();}finally{syncInRemoteCall=false;}}
+  else if(!state.playing&&isPlaying()){if(hasAudio())audio.pause();else stopVirt();}
+  updateUI();publishPlayerState(true);
+  window.JuziAudioSync?.calibratePeer();
+}
+if(!isRemoteMode){
+  try{configureSyncPeers(JSON.parse(localStorage.getItem('juzi_syncPeers_v1')||'[]'));}catch(e){}
+  // Trusted local input takes precedence over the short remote echo-suppression window.
+  for(const kind of ['pointerdown','keydown','input'])document.addEventListener(kind,e=>{if(e.isTrusted)syncRemoteUntil=0;},true);
+  setInterval(()=>{
+    if(current.title&&!current.lyrics.length)return;
+    const now=performance.now(),position=getCurTime(),playing=isPlaying();
+    const next={position,playing,title:current.title,artist:current.artist,at:now};
+    const old=syncPrevious;syncPrevious=next;
+    if(!old||Date.now()<syncRemoteUntil)return;
+    const expected=old.position+(old.playing?(now-old.at)/1000:0);
+    if(old.title===next.title&&old.artist===next.artist&&old.playing===playing&&Math.abs(position-expected)<.18)return;
+    const packet=JSON.stringify(peerPlaybackPacket());
+    for(const [id,c] of syncPeerClients)if(c.connected)c.publish('juzi/'+id+'/cmd',packet);
+  },80);
+}
+
+// 只发送当前歌词及相邻两句，切歌、暂停与重连均以主播放器状态为准。
+let remoteStateSignature='', remoteStateSentAt=0;
+function publishPlayerState(force=false){
+  if(isRemoteMode || !mqttClient?.connected)return;
+  const duration=getDuration(), position=getCurTime();
+  const nextIndex=current.lyrics.findIndex(line=>line.t>position);
+  const index=Math.max(0,nextIndex<0?current.lyrics.length-1:nextIndex-1);
+  const state={
+    type:'timeUpdate',commandId:lastRemoteCommandId,locked:isLocked,playing:isPlaying(),
+    screenRole:window.JuziScreenStyle?.role()||'stage',
+    screenStyle:window.JuziScreenStyle?.state?.()||null,
+    musicOutput:window.JuziScreenLinks?.sharedMusicState()||window.JuziMusicOutput?.state?.()||null,
+    title:current.title||'',artist:current.artist||'',position:position,duration,
+    fontSize:Number(document.querySelector('#fontSize')?.value)||38,
+    showLogo:Boolean(document.querySelector('#logoToggle')?.checked),
+    showTitleSplash:Boolean(document.querySelector('#titleSplashToggle')?.checked),
+    cur:fmt(position),total:fmt(duration),
+    progress:duration?Math.min(100,Math.max(0,position/duration*100)):0,
+    lyrics:{
+      previous:current.lyrics[index-1]?.text||'',
+      current:current.lyrics[index]?.text||'',
+      next:current.lyrics[index+1]?.text||''
+    }
+  };
+  const signature=JSON.stringify({...state,progress:Math.floor(state.progress)});
+  if(!force && signature===remoteStateSignature && Date.now()-remoteStateSentAt<1000)return;
+  remoteStateSignature=signature;remoteStateSentAt=Date.now();
+  mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify(state));
+}
+setInterval(publishPlayerState,250);
 
 // 调字号函数
 function adjustFontSize(delta){
@@ -2702,12 +3241,8 @@ function adjustFontSize(delta){
   if(ls!==null){document.querySelector('#logoToggle').checked=ls==='true';logoBg.classList.toggle('hide',ls!=='true');}
   const lsc=localStorage.getItem('juzi_logoScale');
   if(lsc){document.querySelector('#logoScale').value=lsc;document.documentElement.style.setProperty('--logo-scale',lsc);document.querySelector('#logoScaleVal').textContent=Number(lsc).toFixed(1);}
-  const cd=localStorage.getItem('juzi_countdown');
-  if(cd){countdownSec=Number(cd);document.querySelector('#countdownSel').value=cd;}
   const ts=localStorage.getItem('juzi_titleSplash');
   if(ts!==null){titleSplashEnabled=ts==='true';document.querySelector('#titleSplashToggle').checked=titleSplashEnabled;}
-  const it=localStorage.getItem('juzi_interactive');
-  if(it!==null){interactiveMode=it==='true';document.querySelector('#interactiveToggle').checked=interactiveMode;const legend=document.querySelector('#interactiveLegend');if(interactiveMode)legend.classList.remove('hidden');else legend.classList.add('hidden');}
   // 图片背景恢复
   const bgEn=localStorage.getItem('juzi_bgEnabled');
   if(bgEn!==null&&document.querySelector('#bgImageToggle'))document.querySelector('#bgImageToggle').checked=bgEn==='true';
@@ -2775,14 +3310,51 @@ if(luckyBtn)luckyBtn.onclick=()=>{
     document.querySelector('#luckySong').outerHTML='<div id="luckySong">'+html+'</div>';
   }
 };
+function endEventSong(reason){
+  if(!eventSongEnd)return;
+  eventSongEnd=0;
+  document.querySelector('#eventLuckyHostFrame')?.contentWindow?.eventSongEnded?.(reason);
+}
+window.eventPlayer={
+  snapshot(){
+    const next=current.lyrics.findIndex(line=>line.t>getCurTime());
+    const index=next<0?current.lyrics.length-1:next-1;
+    return {title:current.title,artist:current.artist,available:current.lyrics.length>0,audio:hasAudio(),duration:getDuration(),
+      position:getCurTime(),playing:isPlaying(),prev:current.lyrics[index-1]?.text||'',
+      line:current.lyrics[index]?.text||'',next:current.lyrics[index+1]?.text||'',
+      lyrics:current.lyrics};
+  },
+  attach(tail){
+    const panel=document.querySelector('#eventLuckyHostPanel');
+    if(panel.classList.contains('hidden') || !isPlaying() || getCurTime()>=getDuration())return false;
+    if(!eventSongEnd)eventSongEnd=getDuration()+(hasAudio()?0:tail);
+    return true;
+  },
+  start(tail){
+    if(!current.lyrics.length||!getDuration()||eventSongEnd)return false;
+    playlistPlaying=false;clearTimeout(autoNextTimer);
+    eventSongEnd=getDuration()+(hasAudio()?0:tail);
+    if(hasAudio())audio.currentTime=0;else{stopVirt();virtTime=0;}
+    doPlay();return true;
+  },
+  pause(){togglePlay();},
+  cancel(){if(eventSongEnd){if(hasAudio())audio.pause();else stopVirt();endEventSong('cancel');}}
+};
+function publishEventState(state={}){
+  const visible=!document.querySelector('#eventLuckyHostPanel').classList.contains('hidden');
+  if(mqttClient?.connected)mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({...state,type:'event-state',visible}));
+}
 function setLiveLuckyHostVisible(show){
+  if(show)window.JuziExternalSync?.manual("观众互动");
   const panel=document.querySelector('#eventLuckyHostPanel');
   const frame=document.querySelector('#eventLuckyHostFrame');
   if(!panel||!frame)return;
   if(show&&frame.src==='about:blank')frame.src=frame.dataset.src;
+  if(!show)frame.contentWindow.cancelEventSong?.();
   panel.classList.toggle('hidden',!show);
   panel.setAttribute('aria-hidden',show?'false':'true');
-  if(show){document.querySelector('#controls')?.classList.remove('hiddenBar');}
+  if(show) frame.contentWindow.controlJuziEvent?.({type:'remote-connect'});
+  if(!show) publishEventState();
 }
 const eventLuckyBtn=document.querySelector('#eventLuckyBtn');
 const closeEventLuckyHost=document.querySelector('#closeEventLuckyHost');
@@ -2808,18 +3380,25 @@ function luckyStartRolling(songs){
 }
 function luckyStopRolling(){
   clearInterval(luckyRollTimer);
+  if(!luckyPool.length)return;
   const finalS=luckyPool[Math.floor(Math.random()*luckyPool.length)];
   document.querySelector('#luckySong').classList.remove('rolling');
   document.querySelector('#luckyResultSong').textContent=finalS.title;
   document.querySelector('#luckyResultArtist').textContent=finalS.artist;
   document.querySelector('#luckyResult').classList.add('show');
   window._luckyResult=finalS;
+  if(!isRemoteMode && mqttClient?.connected){
+    mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({type:'lucky-result',song:finalS}));
+  }
 }
 const luckyPlayBtn=document.querySelector('#luckyPlayBtn');
 if(luckyPlayBtn)luckyPlayBtn.onclick=()=>{
   const s=window._luckyResult;
   if(s){
-    setLocalTrack(s).then(()=>{
+    const lines=parseLRC(s.lrcText||'');
+    if(lines.length)saveOnlineLrcCache(s,s.lrcText);
+    setLocalTrack(s,lines.length?{lyrics:lines}:{}).then(ok=>{
+       if(ok===false)return;
       luckyOverlay.classList.add('hidden');
       doPlay();
     });
@@ -2829,4 +3408,103 @@ const luckyAgainBtn=document.querySelector('#luckyAgainBtn');
 if(luckyAgainBtn)luckyAgainBtn.onclick=()=>{
   document.querySelector('#luckyResult').classList.remove('show');
   luckyStartRolling(luckyPool);
+};
+
+
+// Optional external metadata adapter. All normal manual paths stay unchanged
+// until the settings switch is explicitly enabled.
+let juziExternalClockOwned=false;
+function prepareExternalLyrics(){
+  // Once enabled, the external driver owns song changes. A previous playlist
+  // timer must not compete with it or force a permanent manual takeover.
+  playlistPlaying=false;
+  if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}
+}
+window.JuziMediaHost={
+  remote:isRemoteMode,
+  pairingInfo:getRemotePairingInfo,
+  seekToLyric,
+  adoptAudio:adoptPreparedAudio,
+  room:()=>roomId||getFixedRoomId(),
+  transport:()=>createMqttShim(roomId||getFixedRoomId()),
+  songs:()=>localSongs,
+  syncPlayback:broadcastPeerPlaybackNow,
+  requestSnapshot:()=>requestPeerSnapshot(true),
+  peerSnapshot:()=>Array.from(syncPeerClients,([id,c])=>({id,channel:c.connected,online:!!c.lastHostSeen&&Date.now()-c.lastHostSeen<8000,musicOutput:c.lastHostState?.musicOutput||null})),
+  sendPeer:(id,data)=>{const c=syncPeerClients.get(id);if(c?.connected)c.publish('',JSON.stringify(data));},
+  unlinkScreen(id){const c=syncPeerClients.get(id);if(c?.connected)c.publish('',JSON.stringify({type:'sync-peers',payload:{members:[]}}));configureSyncPeers([...syncPeerClients.keys()].filter(x=>x!==id));},
+  linkScreens(ids){
+    ensureHostConnected();
+    const members=[...new Set([this.room(),...(Array.isArray(ids)?ids:[])])].filter(id=>/^[A-Z0-9_-]{4,32}$/.test(id));
+    configureSyncPeers(members);
+    const announce=()=>{
+      for(const [id,c] of syncPeerClients)if(c.connected)c.publish('',JSON.stringify({type:'sync-peers',payload:{members}}));
+      if(current.title)broadcastPeerPlaybackNow();else requestPeerSnapshot();
+    };
+    for(const c of syncPeerClients.values())c.pairAnnounce=announce;
+    announce();
+  },
+  searchLyrics:(query,signal)=>searchOnlineLrcCandidates(query,signal),
+  onlineLyrics:(item,signal)=>fetchOnlineLrcCandidate(item,signal),
+  parseLyrics:parseLRC,
+  async readLyrics(song){
+    if(song.lrcText)return song.lrcText;
+    const response=await fetch(song.lrc);
+    if(!response.ok)throw new Error('本地歌词读取失败');
+    return response.text();
+  },
+  async loadLyrics(song,text,allowed){
+    const lyrics=parseLRC(text);
+    if(!allowed()||!lyrics.length)return false;
+    prepareExternalLyrics();juziExternalClockOwned=false;
+    await setLocalTrack(song,{lyrics,externalSync:true,duration:Number(song.duration)||0});
+    return allowed();
+  },
+  snapshot:()=>({title:current.title,artist:current.artist,time:getCurTime(),playing:isPlaying(),available:current.lyrics.length>0,
+    busy:!!eventSongEnd||hasAudio()||!luckyOverlay.classList.contains('hidden')}),
+  async foliaTrack(track,duration){
+    prepareExternalLyrics();
+    await setLocalTrack({title:track.title,artist:track.artist},{lyrics:track.lyrics,externalSync:true,duration});
+  },
+  async load(song,allowed){
+    const lyrics=await loadLocalLRC(song);
+    if(!allowed()||!lyrics.length)return false;
+    prepareExternalLyrics();
+    juziExternalClockOwned=false;
+    await setLocalTrack(song,{lyrics,externalSync:true});
+    return true;
+  },
+  clock(position,playing,duration){
+    if(hasAudio())return;
+    if(Number.isFinite(duration)&&duration>0)current.duration=duration;
+    prepareExternalLyrics();
+    if(virtTimer){clearInterval(virtTimer);virtTimer=null;}
+    juziExternalClockOwned=true;
+    const wasPlaying=virtPlaying;
+    virtTime=Math.max(0,position);virtPlaying=playing;
+    playBtn.textContent=playing?'Ⅱ':'▶';
+    if(playing&&!wasPlaying)keepScreenOn();
+    if(!playing&&wasPlaying)releaseScreenOn();
+    const ended=!playing&&getDuration()>0&&virtTime>=getDuration()-.05;
+    if(!ended)revealLyrics();else if(!endScreenTimer&&!document.querySelector('#endScreen').classList.contains('show'))scheduleEndScreen();
+    updateUI();publishPlayerState(true);
+  },
+  playing(value){
+    prepareExternalLyrics();
+    this.release();
+    if(value)revealLyrics();
+    if(value&&!isPlaying()){startVirt();keepScreenOn();}
+    if(!value&&isPlaying())stopVirt();
+    updateUI();publishPlayerState(true);
+  },
+  align(position){
+    if(hasAudio())return;
+    revealLyrics();
+    virtTime=Math.max(0,Math.min(getDuration(),position));updateUI();publishPlayerState(true);
+  },
+  release(){
+    if(!juziExternalClockOwned)return;
+    juziExternalClockOwned=false;
+    if(virtPlaying)startVirt();
+  }
 };

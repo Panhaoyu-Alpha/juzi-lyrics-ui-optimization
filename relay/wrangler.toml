@@ -1,4 +1,4 @@
-name = "juzi-relay"
+name = "juzi-lyrics-studio-relay"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 

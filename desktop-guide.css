@@ -1,0 +1,79 @@
+.desktopGuide{--dg-accent:#ffb16c;position:fixed;inset:0;margin:auto;height:fit-content;box-sizing:border-box;width:min(960px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - 48px);padding:0;border:1px solid #ffffff20;border-radius:26px;background:#1c1d21;color:#f7f7f8;box-shadow:0 28px 100px #0009;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;overflow:auto;color-scheme:dark}
+.desktopGuide::backdrop{background:#0009;backdrop-filter:blur(8px)}
+.desktopGuide .dgHeader{position:sticky;top:0;z-index:2;background:#1c1d21;padding:30px 76px 23px 32px;border-bottom:1px solid #ffffff13}
+.desktopGuide .dgEyebrow{margin:0 0 8px;color:var(--dg-accent);font-size:12px;font-weight:600;letter-spacing:.06em}
+.desktopGuide h2{margin:0;font-size:clamp(22px,2.8vw,30px);font-weight:650;line-height:1.3;letter-spacing:-.02em}
+.desktopGuide #desktopGuideIntro{margin:10px 0 0;color:#b9bbc4;font-size:14px;line-height:1.6}
+.desktopGuide button{cursor:pointer;touch-action:manipulation;font:inherit;min-height:44px}
+.desktopGuide .dgClose{position:absolute;top:22px;right:22px;width:44px;height:44px;padding:0;border:1px solid #ffffff16;border-radius:50%;background:#ffffff0a;color:#ddd;font-size:26px;line-height:1}
+.desktopGuide button:active{filter:brightness(.85)}
+.desktopGuide :focus-visible{outline:2px solid var(--dg-accent);outline-offset:4px}
+.desktopGuide .dgColumns{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,1.1fr);gap:28px;padding:26px 32px}
+.desktopGuide .dgPhone{padding:20px;border:1px solid #ffb16c2b;border-radius:20px;background:#ffb16c05;text-align:center}
+.desktopGuide .dgSectionTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 18px}
+.desktopGuide h3{font-size:17px;font-weight:600;line-height:1.4;margin:0}
+.desktopGuide .dgSectionTitle>span{padding:4px 9px;border-radius:7px;background:#ffb16c19;color:var(--dg-accent);font-size:11px;font-weight:600;white-space:nowrap}
+.desktopGuide .dgSectionTitle>.dgSecondaryTag{color:#aeb1bc;background:#ffffff08}
+.desktopGuide .dgQRCode{width:min(100%,248px);aspect-ratio:1;margin:0 auto 15px;padding:12px;box-sizing:border-box;background:white;border-radius:17px}
+.desktopGuide .dgQRCode svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.desktopGuide .dgScan{font-size:14px;line-height:1.5;margin:0 0 10px;color:#eee}
+.desktopGuide .dgCode{margin:0;color:#a5a8b2;font-size:12px}
+.desktopGuide .dgCode strong{font-size:17px;color:#eee;font-variant-numeric:tabular-nums;letter-spacing:.08em;margin-left:8px;user-select:all}
+.desktopGuide .dgHint{color:#9b9ea9;font-size:12px;line-height:1.8;margin:12px 0 0}
+.desktopGuide .dgKeyboard{padding:8px 0}
+.desktopGuide .dgKeys{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.desktopGuide .dgKey{display:flex;align-items:center;gap:12px;min-height:63px;padding:10px 12px;background:#ffffff04;border:1px solid #ffffff0d;border-radius:12px;box-sizing:border-box}
+.desktopGuide kbd{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:36px;min-height:34px;padding:4px 8px;border:1px solid #ffffff24;border-bottom-width:3px;border-radius:8px;background:#303238;color:#fff;font:600 14px/1.2 ui-monospace,"SFMono-Regular",Consolas,monospace;white-space:nowrap}
+.desktopGuide .dgKey>span{font-size:13px;color:#c6c8d0;line-height:1.5}
+.desktopGuide .dgSpace{grid-column:1/-1;min-height:70px}
+.desktopGuide .dgSpace kbd{min-width:126px}
+.desktopGuide .dgArrows{grid-column:1/-1}
+.desktopGuide .dgMore{margin-top:16px;font-size:12px;line-height:1.8;color:#a9acb7}
+.desktopGuide .dgMore summary{cursor:pointer;min-height:32px;padding:4px 0;color:#b8bbc5}
+.desktopGuide .dgMore p{margin:9px 0}
+.desktopGuide .dgMore kbd{font-size:11px;min-height:22px;min-width:24px;padding:2px 5px;border-radius:5px}
+.desktopGuide .dgFooter{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 32px;border-top:1px solid #ffffff13}
+.desktopGuide .dgFooter>span{font-size:12px;line-height:1.6;color:#969aa7}
+.desktopGuide .dgContinue{flex:none;background:var(--dg-accent);border:0;border-radius:12px;color:#23170f;padding:11px 22px;font-size:14px;font-weight:650}
+@media(max-width:740px){.desktopGuide{width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:20px}.desktopGuide .dgColumns{grid-template-columns:1fr;padding:20px;gap:22px}.desktopGuide .dgHeader{padding:24px 68px 20px 22px}.desktopGuide .dgFooter{padding:16px 20px}.desktopGuide .dgClose{top:16px;right:16px}.desktopGuide .dgQRCode{max-width:224px}}
+@media(prefers-reduced-transparency:reduce){.desktopGuide::backdrop{backdrop-filter:none;background:#000c}}
+
+.desktopGuide .dgMusic{padding:20px;border:1px solid #ffffff13;border-radius:20px;text-align:center;background:#ffffff03}
+.desktopGuide .dgMusicQR{width:206px;height:206px;max-width:100%;margin:auto;display:grid;place-items:center;border-radius:16px;background:#25262c;overflow:hidden}
+.desktopGuide .dgMusicQR img{width:100%;height:100%;object-fit:contain;background:#fff;padding:9px;box-sizing:border-box}.desktopGuide .dgMusicQR img[hidden]{display:none}
+.desktopGuide .dgMusicPlaceholder{padding:16px;color:#d6d7dd;font-size:14px;line-height:1.6}.desktopGuide .dgMusicPlaceholder[hidden]{display:none}
+.desktopGuide .dgPlatformTabs{display:flex;gap:6px;margin:14px 0 10px}.desktopGuide .dgPlatformTabs button{flex:1;min-width:0;padding:7px 3px;border:1px solid #ffffff18;border-radius:10px;background:#ffffff05;color:#babdc8;font-size:12px;min-height:40px}.desktopGuide .dgPlatformTabs button[aria-pressed=true]{color:#ffcc9e;background:#ffb16c15;border-color:#ffb16c70}
+.desktopGuide .dgMusicStatus{min-height:36px;color:#b6b9c5;font-size:12px;line-height:1.6;margin:8px 0;overflow-wrap:anywhere}
+.desktopGuide .dgMusicButtons{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.desktopGuide .dgMusicButtons button{min-height:34px;background:#ffffff08;border:1px solid #ffffff13;border-radius:9px;color:#ccc;padding:6px 10px;font-size:12px}.desktopGuide .dgMusicButtons button[hidden]{display:none}
+.desktopGuide .dgKeyboardBottom{padding:0 32px 18px}.desktopGuide .dgKeyboardBottom .dgKeys{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.desktopGuide .dgKeyboardBottom .dgKey{min-height:48px;padding:7px 10px}.desktopGuide .dgKeyboardBottom .dgSpace,.desktopGuide .dgKeyboardBottom .dgArrows{grid-column:span 2;min-height:48px}.desktopGuide .dgKeyboardBottom .dgMore{margin-top:8px}
+.desktopGuide .dgColumns{padding-top:18px;padding-bottom:20px}.desktopGuide .dgPhone .dgQRCode{width:206px}.desktopGuide .dgHeader{padding-top:20px;padding-bottom:17px}.desktopGuide .dgFooter{padding-top:12px;padding-bottom:12px}
+.desktopGuide .dgFooter{position:sticky;bottom:0;z-index:2;background:#1c1d21}
+@media(max-width:740px){.desktopGuide .dgKeyboardBottom{padding:0 20px 18px}.desktopGuide .dgKeyboardBottom .dgKeys{grid-template-columns:1fr 1fr}.desktopGuide .dgKeyboardBottom .dgSpace,.desktopGuide .dgKeyboardBottom .dgArrows{grid-column:1/-1}}
+
+/* Prioritize learning the controls, keep both QR codes compact and scannable. */
+.desktopGuide{width:min(880px,calc(100vw - 40px))}
+.desktopGuide .dgHeader{padding:16px 72px 14px 24px}
+.desktopGuide h2{font-size:24px}.desktopGuide #desktopGuideIntro{margin-top:6px;font-size:13px}
+.desktopGuide .dgColumns{padding:14px 24px;gap:16px;grid-template-columns:1fr 1fr}
+.desktopGuide .dgPhone,.desktopGuide .dgMusic{padding:14px;border-radius:16px}
+.desktopGuide .dgPhone .dgQRCode,.desktopGuide .dgMusicQR{width:156px;height:156px;margin-bottom:10px;border-radius:12px}
+.desktopGuide .dgQRCode{padding:6px}.desktopGuide .dgSectionTitle{margin-bottom:10px}
+.desktopGuide .dgHint{margin-top:8px;font-size:11px;line-height:1.5}
+.desktopGuide .dgScan{font-size:12px;margin-bottom:7px}.desktopGuide .dgMusicStatus{min-height:20px;margin:6px 0}
+.desktopGuide .dgPlatformTabs{margin:9px 0 6px}.desktopGuide .dgPlatformTabs button{min-height:36px}
+.desktopGuide .dgKeyboardBottom{padding:14px 24px 0}
+.desktopGuide .dgKeyboardBottom .dgKeys{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.desktopGuide .dgKeyboardBottom .dgSpace,.desktopGuide .dgKeyboardBottom .dgArrows{grid-column:span 1}
+.desktopGuide .dgKeyboardBottom .dgKey{padding:7px;min-height:42px;background:#ffffff08;border-color:#ffffff19;gap:7px}
+.desktopGuide .dgKey kbd{min-width:26px;min-height:28px;font-size:13px;padding:3px 6px}.desktopGuide .dgSpace kbd{min-width:40px}
+.desktopGuide .dgKey>span{font-size:12px;color:#e7e8ec}.desktopGuide .dgMore{margin-top:4px}.desktopGuide .dgMore summary{min-height:24px}
+.desktopShortcutHint{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:1100;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 14px;border:1px solid #ffffff24;border-radius:14px;background:#191a1ed9;color:#d7d8de;font:12px/1.5 system-ui,sans-serif;backdrop-filter:blur(12px)}
+.desktopShortcutHint[hidden]{display:none!important}.desktopShortcutHint span{white-space:nowrap}.desktopShortcutHint kbd{font:600 11px system-ui;border:1px solid #ffffff2b;border-radius:4px;padding:2px 4px;color:#fff;margin-right:4px}
+.desktopShortcutHint button{width:32px;height:32px;border:0;border-radius:50%;background:#ffffff0c;color:#ddd;font-size:20px;cursor:pointer}
+body:has(.liveShakeStage:not([hidden])) .desktopShortcutHint,body:has(#eventLuckyHostPanel:not(.hidden)) .desktopShortcutHint,body.screen-prompter .desktopShortcutHint{display:none}
+@media(max-width:740px){.desktopGuide .dgKeys{grid-template-columns:1fr 1fr!important}.desktopGuide .dgColumns{padding:12px 18px;gap:12px}.desktopGuide .dgPhone .dgQRCode,.desktopGuide .dgMusicQR{width:136px;height:136px}.desktopGuide .dgKeyboardBottom{padding:12px 18px 0}.desktopShortcutHint{gap:8px;font-size:11px}}
+
+body:has(#settings:not(.hidden)) .desktopShortcutHint,body:has(#remotePairPanel:not(.hidden)) .desktopShortcutHint,body:has(dialog[open]) .desktopShortcutHint{display:none}
+
+/* Keyboard hints belong to a desktop-sized screen with a precise pointer. */
+@media(max-width:899px),(hover:none),(pointer:coarse){.desktopShortcutHint,.desktopShortcutSetting{display:none!important}}

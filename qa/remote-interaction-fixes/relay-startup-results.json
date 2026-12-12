@@ -1,0 +1,10 @@
+{
+  "realRoomCore": true,
+  "simulatedFetch": true,
+  "historicalReplayReproduced": true,
+  "startupSkipsHistoricalJoin": true,
+  "connectedAudienceRegistrationReset": true,
+  "newJoinDelivered": true,
+  "retryKeepsCursor": true,
+  "noDuplicateEvents": true
+}

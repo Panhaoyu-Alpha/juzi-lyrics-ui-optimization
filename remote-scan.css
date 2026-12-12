@@ -1,0 +1,16 @@
+.deviceScanner{box-sizing:border-box;width:min(94vw,430px);max-height:calc(100dvh - 24px);margin:auto;padding:16px;border:1px solid #58402c;border-radius:18px;background:#171411;color:#f0dfcc;overflow:auto;box-shadow:0 20px 90px #000a;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;text-align:left}
+.deviceScanner::backdrop{background:#000c;backdrop-filter:blur(5px)}
+.deviceScanHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.deviceScanner .deviceScanHead h2{font-size:18px;line-height:1.4;margin:0;color:#f0dfcc;font-weight:650}
+.deviceScanner button{box-sizing:border-box;width:auto;min-height:44px;padding:9px 14px;border:1px solid #63472f;border-radius:10px;background:#3b2a1d;color:#f4d9bc;font:inherit;font-size:14px;cursor:pointer;touch-action:manipulation}
+.deviceScanner .deviceScanClose{width:44px;padding:6px;background:transparent;border-color:transparent;font-size:18px;color:#beaa96;flex:none}
+.deviceScanHint{margin:8px 0 12px;color:#b1a08e;font-size:13px;line-height:1.6}
+.deviceScanViewport{position:relative;display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;max-height:43dvh;min-height:130px;overflow:hidden;border-radius:12px;background:#080807;border:1px solid #33271d}
+.deviceScanViewport video{display:block;width:100%;height:100%;object-fit:cover}
+.deviceScanFrame{position:absolute;inset:15%;border:2px solid #e8a25c;border-radius:14px;box-shadow:0 0 0 150px #0003;pointer-events:none}
+.deviceScanStatus{min-height:44px;padding:12px 0 0;margin:0;color:#c7b299;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.deviceScanStatus.is-error{color:#efb09b}
+.deviceScanActions{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.deviceScanner [hidden]{display:none!important}
+.deviceScanner button:focus-visible{outline:2px solid #efac6a;outline-offset:2px}
+@media(orientation:landscape) and (max-height:500px){.deviceScanner{width:min(94vw,600px);padding:12px}.deviceScanViewport{max-height:34dvh;min-height:90px;aspect-ratio:3/1}.deviceScanFrame{inset:8% 34%}.deviceScanStatus{min-height:30px;padding-top:6px}.deviceScanActions{margin-top:6px}}

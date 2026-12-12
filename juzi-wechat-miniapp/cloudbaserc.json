@@ -1,0 +1,13 @@
+{
+  "envId": "cloud1-d4gt0qa17abc07826",
+  "functionRoot": "cloudfunctions",
+  "functions": [
+    {
+      "name": "juzi-interactive",
+      "handler": "index.main",
+      "memorySize": 128,
+      "timeout": 20,
+      "installDependency": true
+    }
+  ]
+}
