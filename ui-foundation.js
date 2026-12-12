@@ -2,7 +2,7 @@
  'use strict';
  function groups(panel){
   if(!panel||panel.dataset.jGrouped)return;panel.dataset.jGrouped='true';
-  const defs=[['显示与歌词',n=>n.matches('label,.fontStatus,.screenDisplaySettings')],['音乐与伴奏',n=>n.matches('.musicOutputPanel')],['背景与画面',n=>n.matches('.stageStudioSettings')||/stageStudio|舞台背景|背景与画面/.test(n.className+' '+n.textContent?.slice(0,30))],['识曲与同步',n=>/acoustid|kugou|taskbar|audioInput|audioPower/i.test(n.className+' '+n.id)],['高级选项',()=>true]];
+  const defs=[['显示与歌词',n=>n.matches('label,.fontStatus,.screenDisplaySettings,.ledFixedSettings')],['音乐与伴奏',n=>n.matches('.musicOutputPanel')],['背景与画面',n=>n.matches('.stageStudioSettings')||/stageStudio|舞台背景|背景与画面/.test(n.className+' '+n.textContent?.slice(0,30))],['识曲与同步',n=>/acoustid|kugou|taskbar|audioInput|audioPower/i.test(n.className+' '+n.id)],['高级选项',()=>true]];
   const buckets=defs.map(()=>[]);for(const n of [...panel.children]){if(n.matches('.appleSettingsHeader,h2,input[type=file],.jSettingsGroup'))continue;let index=defs.findIndex(([,test])=>test(n));if(n.matches('label')&&/同步|识曲/.test(n.textContent))index=3;buckets[index].push(n);}
   panel.addEventListener('toggle',event=>{
    const opened=event.target;if(!opened.matches('details')||!opened.open)return;

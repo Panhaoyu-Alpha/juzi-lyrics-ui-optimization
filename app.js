@@ -2809,6 +2809,7 @@ function handleRemoteCmd(data){
 }
 function handleRemoteCmdInner(data){
   if(!data||!data.type)return;
+  if(window.JuziLEDCompensation?.handleRemote(data))return;
   if(window.JuziScreenStyle?.handleRemote(data))return;
   if(window.JuziMusicOutput?.remote(data))return;
   if(window.JuziFolia?.remote(data))return;
@@ -3198,6 +3199,7 @@ function publishPlayerState(force=false){
     type:'timeUpdate',commandId:lastRemoteCommandId,locked:isLocked,playing:isPlaying(),
     screenRole:window.JuziScreenStyle?.role()||'stage',
     screenStyle:window.JuziScreenStyle?.state?.()||null,
+    ledCompensation:window.JuziLEDCompensation?.state?.()||null,
     musicOutput:window.JuziScreenLinks?.sharedMusicState()||window.JuziMusicOutput?.state?.()||null,
     title:current.title||'',artist:current.artist||'',position:position,duration,
     fontSize:Number(document.querySelector('#fontSize')?.value)||38,

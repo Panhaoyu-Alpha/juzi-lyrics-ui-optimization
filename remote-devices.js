@@ -51,7 +51,7 @@
     }
     function snapshot(){
       return Array.from(entries.values(),entry=>({id:entry.id,name:entry.name,selected:entry.selected,
-        primary:entry.id===primary,channel:entry.client.connected,online:ready(entry),title:entry.state.title||'',screenRole:entry.state.screenRole||'stage',screenStyle:entry.state.screenStyle||null,musicOutput:entry.state.musicOutput||null}));
+        primary:entry.id===primary,channel:entry.client.connected,online:ready(entry),title:entry.state.title||'',screenRole:entry.state.screenRole||'stage',screenStyle:entry.state.screenStyle||null,ledCompensation:entry.state.ledCompensation||null,musicOutput:entry.state.musicOutput||null}));
     }
     function change(){
       const rows=snapshot(),signature=JSON.stringify(rows);

@@ -1,0 +1,20 @@
+.ledFixedSettings{border-top:1px solid var(--ui-border,#ffffff20);margin-top:18px;padding-top:18px;font:14px/1.6 system-ui}
+.ledFixedSettings h3{font-size:16px;font-weight:600;margin:0 0 8px}.ledFixedSettings p{font-size:12px;line-height:1.7;color:#a9a6a3;margin:8px 0;overflow-wrap:anywhere}
+.ledFixedSettings .ledFixedToggle{display:flex!important;align-items:center;justify-content:space-between;gap:14px;margin:14px 0!important;font-size:14px!important}.ledFixedToggle span{min-width:0}.ledFixedToggle small{display:block;color:#a8a39c;font-size:11px;font-weight:400;margin-top:2px}.ledFixedToggle input{flex:none}
+.ledFixedSettings .ledFixedActions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.ledFixedSettings button{min-height:44px;padding:10px 13px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff08;color:#eddbbf;font:13px/1.4 system-ui;cursor:pointer;flex:1;touch-action:manipulation}
+.ledFixedSettings button:focus-visible{outline:2px solid #e6c08d;outline-offset:3px}.ledFixedSettings button[aria-pressed=true]{background:#e6bf88;color:#191510;border-color:#e6bf88}.ledFixedSettings button:disabled{opacity:.4;cursor:default}.ledFixedSettings .ledFixedStatus{color:#d5bd9d;font-variant-numeric:tabular-nums}
+/* The output is authored in the physical LED's pixel coordinates. Only this
+   visual canvas is pre-distorted; menus and remote controls stay outside it. */
+#ledFixedCanvas{position:fixed;left:0;top:0;width:1144px;height:1612px;transform-origin:0 0;z-index:1;overflow:hidden;background:radial-gradient(ellipse at 2% 12%,#ae4c2247,transparent 49%),radial-gradient(ellipse at 100% 90%,#483d9252,transparent 53%),linear-gradient(135deg,#131017,#0c0c13 48%,#11101c)}
+#ledFixedCanvas[hidden]{display:none!important}
+#ledFixedCanvas>#stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;display:flex!important}
+#ledFixedCanvas #lyricsTrack .lyricLine{padding-inline:3%!important}
+#ledFixedCanvas .rollingPrompterTrack{padding-block:612.56px 967.2px!important}
+#ledFixedCanvas>#titleSplash,#ledFixedCanvas>#endScreen,#ledFixedCanvas>#bgImageLayer{inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
+.screen-prompter #ledFixedCanvas{background:var(--prompter-bg,#000)!important}
+.ledFixedTest{position:absolute;inset:0;z-index:500;background:#08090d;pointer-events:none}
+.ledFixedTest[hidden]{display:none!important}.ledFixedTest svg{display:block;width:100%;height:100%}
+.ledFixedTestExit{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:22010;max-width:calc(100vw - 32px);min-height:48px;border:1px solid #ffffff55;border-radius:15px;padding:12px 18px;background:#252220f2;color:#ffe1b5;font:14px/1.4 system-ui;cursor:pointer;touch-action:manipulation}
+.ledFixedTestExit[hidden]{display:none!important}
+
+.led-fixed-mode #controls{position:fixed!important;top:auto!important}
