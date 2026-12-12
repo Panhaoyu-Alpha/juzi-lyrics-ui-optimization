@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "zOrder": {
+    "canvas": 200500,
+    "event": 100500,
+    "exit": 220510
+  },
+  "exitClickable": true,
+  "physicalLEDTest": false
+}

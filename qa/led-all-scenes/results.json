@@ -1,0 +1,14 @@
+{
+  "kind": "Three browser clients; isolated MQTT; synthetic participant and successful cloud confirmation fixture",
+  "checks": [
+    "歌单抽奖整页按1144×1612排版并补偿，关闭恢复歌词",
+    "摇一摇整个iframe含背景、二维码、房间信息统一补偿，LED上的二维码为正方形",
+    "准备倒计时、比赛倒计时和实时排名照常运行，手机观众计分同步",
+    "比赛中开关补偿不移动或重载iframe，不清空报名、成绩和比赛状态",
+    "暂停、恢复、结算和领奖台可操作，结果保留姓名与头像区域",
+    "返回歌词保留补偿；关闭后互动页恢复原比例"
+  ],
+  "passed": 6,
+  "issues": [],
+  "physicalLEDTest": false
+}

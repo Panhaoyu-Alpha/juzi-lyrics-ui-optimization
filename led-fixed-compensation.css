@@ -18,3 +18,23 @@
 .ledFixedTestExit[hidden]{display:none!important}
 
 .led-fixed-mode #controls{position:fixed!important;top:auto!important}
+
+/* Full-screen scenes stay in their original DOM locations. In particular,
+   resizing an existing event iframe must never reload or restart its round. */
+body.led-fixed-mode #eventLuckyHostPanel,
+body.led-fixed-mode #luckyOverlay,
+body.led-fixed-mode #foliaPanel,
+body.led-fixed-mode #splash{
+ position:fixed!important;inset:auto!important;left:0!important;top:0!important;
+ width:1144px!important;height:1612px!important;max-width:none!important;max-height:none!important;
+ transform:scale(var(--led-output-scale-x,1),var(--led-output-scale-y,1))!important;
+ transform-origin:0 0!important;
+}
+body.led-fixed-mode #eventLuckyHostFrame{width:100%!important;height:calc(100% - 48px)!important;flex:1;min-height:0}
+body.led-fixed-mode #luckyOverlay{box-sizing:border-box}
+body.led-fixed-mode #luckyOverlay .raffleLayout{grid-template-columns:1fr}
+body.led-fixed-mode #luckyOverlay .raffleDraw{order:-1}
+
+/* The calibration card must also cover an open audience-interaction scene. */
+body.led-fixed-calibrating #ledFixedCanvas{z-index:200500}
+.ledFixedTestExit{z-index:220510}

@@ -5,7 +5,7 @@
  const host=window.JuziMediaHost;if(!host)return;
  const WIDTH=1144,HEIGHT=1612,parent=document.getElementById(host.remote?'rSettingsPanel':'settings');if(!parent)return;
  const panel=document.createElement('section');panel.className='ledFixedSettings';
- panel.innerHTML='<h3>临时 LED 比例补偿</h3><p>电脑输出 1920 × 1080 → 实际屏幕 1144 × 1612</p><label class="ledFixedToggle"><span>开启反向拉伸补偿<small>仅调整当前屏幕的显示画面</small></span><input type="checkbox" role="switch" aria-label="开启反向拉伸补偿"></label><p class="ledFixedStatus" role="status"></p><div class="ledFixedActions"><button type="button" data-led-test aria-pressed="false">显示校准图</button><button type="button" data-led-full>进入全屏</button></div><p>电脑上看起来扁宽是正常的。送到 LED 后，圆形应为正圆、文字应恢复正常比例；请在大屏全屏显示后检查。</p>';
+ panel.innerHTML='<h3>临时 LED 比例补偿</h3><p>电脑输出 1920 × 1080 → 实际屏幕 1144 × 1612</p><label class="ledFixedToggle"><span>开启反向拉伸补偿<small>歌词、抽奖、摇一摇等大屏画面统一补偿</small></span><input type="checkbox" role="switch" aria-label="开启反向拉伸补偿"></label><p class="ledFixedStatus" role="status"></p><div class="ledFixedActions"><button type="button" data-led-test aria-pressed="false">显示校准图</button><button type="button" data-led-full>进入全屏</button></div><p>电脑上看起来扁宽是正常的。送到 LED 后，圆形应为正圆、文字应恢复正常比例；请在大屏全屏显示后检查。</p>';
  parent.append(panel);
  const toggle=panel.querySelector('input'),testButton=panel.querySelector('[data-led-test]'),fullButton=panel.querySelector('[data-led-full]'),status=panel.querySelector('.ledFixedStatus');
  function paint(state,available=true){
@@ -33,10 +33,10 @@
  const exit=document.createElement('button');exit.type='button';exit.className='ledFixedTestExit';exit.textContent='退出 LED 校准';exit.hidden=true;document.body.append(exit);
  let enabled=false,calibrating=false,markers=[],resizeFrame=0,testTimer=0;
  try{enabled=localStorage.getItem(key)==='true';}catch{}
- function state(){return {enabled,calibrating,target:{width:WIDTH,height:HEIGHT},output:{width:document.documentElement.clientWidth||innerWidth,height:innerHeight}};}
+ function state(){return {enabled,calibrating,scope:'all-scenes',target:{width:WIDTH,height:HEIGHT},output:{width:document.documentElement.clientWidth||innerWidth,height:innerHeight}};}
  function announce(){paint(state());if(typeof publishPlayerState==='function')publishPlayerState(true);}
- function place(){resizeFrame=0;if(enabled){const out=state().output;canvas.style.transform='scale('+(out.width/WIDTH)+','+(out.height/HEIGHT)+')';}announce();}
- function calibration(value){calibrating=enabled&&value===true;pattern.hidden=!calibrating;exit.hidden=!calibrating;clearTimeout(testTimer);if(calibrating)testTimer=setTimeout(()=>calibration(false),60000);announce();}
+ function place(){resizeFrame=0;if(enabled){const out=state().output,sx=out.width/WIDTH,sy=out.height/HEIGHT;canvas.style.transform='scale('+sx+','+sy+')';document.documentElement.style.setProperty('--led-output-scale-x',sx);document.documentElement.style.setProperty('--led-output-scale-y',sy);}else{document.documentElement.style.removeProperty('--led-output-scale-x');document.documentElement.style.removeProperty('--led-output-scale-y');}announce();}
+ function calibration(value){calibrating=enabled&&value===true;pattern.hidden=!calibrating;exit.hidden=!calibrating;document.body.classList.toggle('led-fixed-calibrating',calibrating);clearTimeout(testTimer);if(calibrating)testTimer=setTimeout(()=>calibration(false),60000);announce();}
  function setEnabled(value){
   const next=value===true;if(next===enabled&&markers.length){announce();return;}
   if(next&&!markers.length){
