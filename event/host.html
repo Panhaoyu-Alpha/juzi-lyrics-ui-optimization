@@ -1133,7 +1133,7 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
   function isAdvancedBusy(){return ['countdown','playing','paused','settling'].includes(advanced?.phase);}
   var shakeRoundNumber=0;
   function roundRemaining(){return advanced.phase==='paused'?advanced.pauseRemaining||0:Math.max(0,(advanced.phase==='countdown'?advanced.startsAt:advanced.deadline)-Date.now());}
-  function roundPacket(){return {type:'round-state',mode:drawMode.value,phase:isAdvancedBusy()?advanced.phase:songPhase==='playing'?'playing':advanced.phase==='complete'?'complete':'idle',id:advanced.id,remaining:isAdvancedBusy()?roundRemaining():0,members:advanced.ids,scores:rankedShake().map(x=>({id:x.id,name:members.get(x.id)?.name||'',count:x.count})),winners:advanced.phase==='complete'?advanced.lastWinners:[],exclude:excludeWinners,round:shakeRoundNumber,confirmed:!!advanced.resultReady};}
+  function roundPacket(){return {type:'round-state',mode:drawMode.value,phase:isAdvancedBusy()?advanced.phase:songPhase==='playing'?'playing':advanced.phase==='complete'?'complete':'idle',id:advanced.id,remaining:isAdvancedBusy()?roundRemaining():0,members:advanced.ids,scores:rankedShake().map(x=>({id:x.id,name:members.get(x.id)?.name||'',count:x.count,sequence:advanced.scores.get(x.id)?.seq||0})),winners:advanced.phase==='complete'?advanced.lastWinners:[],exclude:excludeWinners,round:shakeRoundNumber,confirmed:!!advanced.resultReady};}
   function broadcastRound(){publish(roundPacket());}
   function rankedShake(){return advanced.ids.map(id=>({id,count:advanced.scores.get(id)?.count||0,at:advanced.scores.get(id)?.at||Infinity})).sort((a,b)=>b.count-a.count||a.at-b.at||advanced.ids.indexOf(a.id)-advanced.ids.indexOf(b.id));}
   function updateAdvancedUI(){
@@ -1196,6 +1196,7 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
   $('rankStageCancel').onclick=cancelAdvanced;
   var oldWinnerDisplay=showWinner;
   showWinner=function(ids){oldWinnerDisplay(ids);if(advanced.mode!=='shake'||advanced.phase!=='complete')return;var list=$('winnerList');list.classList.add('shakePodium');list.replaceChildren();ids.forEach((id,i)=>{var item=document.createElement('div');item.className='podiumPlace place'+(i+1);var rank=document.createElement('b'),name=document.createElement('strong'),score=document.createElement('span');rank.textContent='第 '+(i+1)+' 名';name.textContent=members.get(id)?.name||'观众';score.textContent=(advanced.scores.get(id)?.count||0)+'次';item.append(rank,name,score);list.append(item);});$('againBtn').textContent='新一轮报名';var next=$('againBtn').cloneNode(true);$('againBtn').replaceWith(next);next.onclick=e=>{e.stopImmediatePropagation();overlay.classList.remove('show');ready.clear();advanced.phase='idle';advanced.mode='';publish({type:'reset'});renderMembers();updateAdvancedUI();broadcastRound();};};
+  function validNickname(value){return typeof value==='string'&&!!value.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g,'');}
   function handleUpgradeMessage(d){
     if(!d||typeof d!=='object')return true;
     if(d.type==='shake-hit'){
@@ -1206,15 +1207,15 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
       if(typeof d.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$/.test(d.id))return true;
       if(d.type==='join'){
         var name=Array.from(String(d.name||'').trim()).slice(0,32).join(''),old=members.get(d.id);
-        if(!name){publish({type:'join-error',id:d.id,message:'先填个昵称，再来参加吧'});return true;}
+        if(!validNickname(name)){publish({type:'join-error',id:d.id,message:'先填个昵称，再来参加吧'});return true;}
         if(!miniReceiving&&[...members].some(([id,m])=>id!==d.id&&m.name===name)){publish({type:'join-error',id:d.id,message:'这个昵称有人用了，换一个吧'});return true;}
         if(isAdvancedBusy()&&advanced.mode==='shake'&&old&&old.name!==name){publish({type:'join-error',id:d.id,message:'比赛期间暂不能修改昵称'});return true;}
-        if(old)old.motionReady=Boolean(d.motionReady);
+        if(old){old.name=name;old.motionReady=Boolean(d.motionReady);}
         else members.set(d.id,{no:members.size+1,name,motionReady:Boolean(d.motionReady)});renderMembers();
         broadcastRound();
       }else{
         if(isAdvancedBusy()&&advanced.mode==='auto'&&Date.now()>=advanced.deadline){publish({type:'ready-error',id:d.id,message:'本轮报名已截止'});return true;}
-        if(!members.get(d.id)?.name){publish({type:'join-error',id:d.id,message:'请先填写昵称'});return true;}
+        if(!validNickname(members.get(d.id)?.name)){publish({type:'join-error',id:d.id,message:'请先填写昵称'});return true;}
         if(isAdvancedBusy()&&advanced.mode==='shake'&&!advanced.ids.includes(d.id)){publish({type:'ready-error',id:d.id,message:'本轮已开始，等下一轮再参加吧'});return true;}
         if(hasWon(d.id)){publish({type:'excluded',id:d.id});return true;}
         if(drawMode.value==='shake'&&!members.get(d.id).motionReady){publish({type:'ready-error',id:d.id,message:'请先允许摇动检测'});return true;}

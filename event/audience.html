@@ -183,7 +183,7 @@
 #audienceSongNext{font-size:15px;color:#968596;min-height:1.3em}
 </style>
 <link rel="stylesheet" href="../apple-skin.css?v=20261212.1"><script src="../apple-skin.js?v=20261212.1" defer></script>
-<link rel="stylesheet" href="../event-upgrade.css?v=20261212.1"><link rel="stylesheet" href="../shake-guide.css?v=20261212.1"><link rel="stylesheet" href="../event-visuals.css?v=20261212.1"><script src="../event-visuals.js?v=20261212.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261212.1"><script src="../ui-foundation.js?v=20261212.1" defer></script><script src="../shake-sound.js?v=20261212.1"></script><script src="../shake-sensor.js?v=20261212.1"></script><style>.motionCard .shakeSoundToggle{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 14px;margin-top:12px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff08;color:#b8c9df;font:13px system-ui;touch-action:manipulation}.motionCard .shakeSoundToggle[aria-pressed=true]{color:#bdeaff;border-color:#84ceeb55;background:#67c8e710}</style></head>
+<link rel="stylesheet" href="../event-upgrade.css?v=20261212.1"><link rel="stylesheet" href="../shake-guide.css?v=20261212.4"><link rel="stylesheet" href="../event-visuals.css?v=20261212.1"><script src="../event-visuals.js?v=20261212.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261212.1"><script src="../ui-foundation.js?v=20261212.1" defer></script><script src="../shake-sound.js?v=20261212.1"></script><script src="../shake-sensor.js?v=20261212.4"></script><style>.motionCard .shakeSoundToggle{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 14px;margin-top:12px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff08;color:#b8c9df;font:13px system-ui;touch-action:manipulation}.motionCard .shakeSoundToggle[aria-pressed=true]{color:#bdeaff;border-color:#84ceeb55;background:#67c8e710}</style></head>
 <body class="apple-ui apple-event" data-brand="juzi"><section id="audienceLyrics" hidden><div><strong id="audienceSong"></strong><time id="audienceSongTime"></time></div><p id="audienceSongLine"></p><p id="audienceSongNext"></p></section>
 
 <div class="topbar">
@@ -202,7 +202,7 @@
 <div class="statusLine" id="statusLine"></div>
 
 <div class="nickRow" id="nickRow">
-  <div class="nickPrompt"><span class="nickEmoji">👋</span><div><strong>给自己取个昵称吧！</strong><span>主持人叫到你时，大家就知道是你啦</span></div></div>
+  <div class="nickPrompt"><span class="nickEmoji">👋</span><div><strong>先填昵称，再来参与！</strong><span>主持人叫到你时，大家就知道是你啦</span></div></div>
   <div class="nickAction"><span class="nickVal" id="nickVal">还没填昵称</span><button class="nickBtn" id="nickBtn">✏️ 填个昵称</button></div>
 </div>
 
@@ -225,8 +225,8 @@
 <div id="nickModal">
   <div class="nickCard">
     <h3>设置昵称</h3>
-    <p>选填哈，填一个大家一听就知道是你的名字，主持人叫你也方便～</p>
-    <input id="nickInput" maxlength="12" placeholder="比如：小明、唱K王者" autocomplete="off">
+    <p>昵称必填，取个主持人一叫、大家就知道是你的名字。</p>
+    <input id="nickInput" maxlength="24" required placeholder="比如：小明、唱K王者" autocomplete="off">
     <div class="nickBtns">
       <button class="cancelBtn" id="nickCancel">取消</button>
       <button class="saveBtn" id="nickSave">保存</button>
@@ -290,6 +290,8 @@
   var myNo = 0;
   var isDrawParticipant = false;
 
+  function validNickname(value){return typeof value==='string'&&!!value.replace(/[\s\u200B-\u200D\u2060\uFEFF]/g,'');}
+  if(!validNickname(nick))nick='';
   function refreshNickCard(){
     nickVal.textContent = nick ? '当前昵称：' + nick : '还没填昵称';
     nickBtn.textContent = nick ? '✏️ 改一下' : '✏️ 填个昵称';
@@ -375,11 +377,56 @@
   function saveRegistration(value){registrationIntent=value;sessionStorage.setItem('luckyReady:'+room,value?'true':'false');}
   var motionBox=document.createElement('section');motionBox.className='motionCard';motionBox.hidden=true;motionBox.innerHTML='<h2>摇一摇比赛</h2><div class="shake-guide"><div class="shake-illustration" role="img" aria-label="左右摇动手机"><div class="shake-wave wave-left"></div><div class="guide-phone"><div class="guide-camera"></div><div class="guide-screen"><div></div><div></div><div></div></div><div class="guide-home"></div></div><div class="shake-wave wave-right"></div></div><div class="guide-copy"><div class="guide-title">左右摇一摇</div><div class="guide-note">开始后摇动手机，摇得越多排名越高。</div></div></div><p id="motionRule">轻轻摇动即可，不比力度；请握稳手机，留意周围。</p><strong id="motionClock">等待主持人开始</strong><p id="motionScore">0次</p><p id="motionRank"></p><button id="tapShake" hidden>轻点一下</button><button id="motionMethod" type="button">改用轻点参与</button>';
   readyRow.after(motionBox);window.JuziShakeSound?.mount(motionBox);
-  function updateMotion(){if(roundState.phase!=='playing')window.JuziShakeSound?.stop();motionBox.hidden=roundState.mode!=='shake';motionBox.dataset.phase=roundState.phase;document.getElementById('tapShake').hidden=inputMethod!=='tap'||roundState.phase!=='playing'||!roundState.members.includes(deviceId);document.getElementById('motionMethod').hidden=['countdown','playing','paused','settling'].includes(roundState.phase);nickBtn.disabled=roundState.mode==='shake'&&roundState.phase==='playing'&&roundState.members.includes(deviceId);}
-  async function prepareWebMotion(){void window.JuziShakeSound?.arm();if(inputMethod==='tap'){motionReady=true;join();return true;}try{if(!window.DeviceMotionEvent)throw new Error('这台设备暂不支持摇动检测，请换手机浏览器');if(typeof DeviceMotionEvent.requestPermission==='function'&&await DeviceMotionEvent.requestPermission()!=='granted')throw new Error('需要允许动作访问才能参加摇一摇');motionReady=true;join();document.getElementById('motionScore').textContent='准备好了';updateMotion();return true;}catch(e){statusLine.textContent=e.message;return false;}}
-  window.addEventListener('devicemotion',e=>{if(inputMethod!=='motion'||!motionReady||roundState.mode!=='shake'||roundState.phase!=='playing'||!roundState.members.includes(deviceId)||performance.now()>=roundState.localEnd)return;const now=performance.now();if(client?.connected&&gentleDetector.push(e.accelerationIncludingGravity,now)){window.JuziShakeSound?.hit();lastShakeAt=now;client?.publish('juzi-stage-lucky/'+room+'/join',JSON.stringify({type:'shake-hit',id:deviceId,round:roundState.id,seq:++motionSeq}),{qos:1});}},{passive:true});
-  document.getElementById('motionMethod').onclick=()=>{inputMethod=inputMethod==='tap'?'motion':'tap';motionReady=inputMethod==='tap';document.getElementById('motionMethod').textContent=inputMethod==='tap'?'改用摇动参与':'改用轻点参与';document.getElementById('motionRule').textContent=inputMethod==='tap'?'轻点与摇动采用相同计分间隔。':'轻轻摇动即可，不比动作力度。';join();updateMotion();};
-  document.getElementById('tapShake').onclick=()=>{if(!client?.connected||inputMethod!=='tap'||roundState.phase!=='playing'||!roundState.members.includes(deviceId)||performance.now()>=roundState.localEnd||performance.now()-lastShakeAt<220)return;lastShakeAt=performance.now();window.JuziShakeSound?.hit();client.publish('juzi-stage-lucky/'+room+'/join',JSON.stringify({type:'shake-hit',id:deviceId,round:roundState.id,seq:++motionSeq}),{qos:1});};
+  var motionSamples=0,lastMotionAt=-Infinity,motionProbe=null,preparingMotion=null,lastSentAt=0,lastAckAt=0;
+  var motionStatus=document.createElement('p');motionStatus.id='motionStatus';motionStatus.setAttribute('role','status');motionStatus.className='webMotionStatus';document.getElementById('motionRule').after(motionStatus);
+  function activeParticipant(){return roundState.mode==='shake'&&roundState.phase==='playing'&&roundState.members.includes(deviceId)&&performance.now()<roundState.localEnd;}
+  function motionMessage(){
+    if(!client?.connected)return '正在连接现场…';
+    if(inputMethod==='tap')return '轻点下方按钮，与摇动按相同间隔计分。';
+    if(preparingMotion)return '正在接收手机摇动信号…';
+    if(!motionReady)return '点击“参与”开启摇动；也可以改用轻点。';
+    if(activeParticipant()&&performance.now()-lastMotionAt>1800)return '微信暂时没传来摇动信号，可以改用轻点参与。';
+    if(lastSentAt>lastAckAt)return '已检测到动作，正在同步次数…';
+    return '摇动信号已就绪';
+  }
+  function updateMotion(){
+    if(roundState.phase!=='playing')window.JuziShakeSound?.stop();motionBox.hidden=roundState.mode!=='shake';motionBox.dataset.phase=roundState.phase;
+    const member=roundState.members.includes(deviceId),live=['countdown','playing','paused'].includes(roundState.phase);
+    document.getElementById('tapShake').hidden=inputMethod!=='tap'||!activeParticipant();
+    document.getElementById('motionMethod').hidden=roundState.phase==='settling'||roundState.phase==='complete'||(live&&!member);
+    document.getElementById('motionMethod').textContent=inputMethod==='tap'?'改用摇动参与':'改用轻点参与';
+    motionStatus.textContent=motionMessage();nickBtn.disabled=roundState.mode==='shake'&&live&&member;
+  }
+  function prepareWebMotion(){
+    void window.JuziShakeSound?.arm();if(inputMethod==='tap'){motionReady=true;join();updateMotion();return Promise.resolve(true);}if(preparingMotion)return preparingMotion;
+    preparingMotion=(async()=>{try{
+      if(typeof window.DeviceMotionEvent?.requestPermission==='function'&&await window.DeviceMotionEvent.requestPermission()!=='granted')throw Error('没有获得摇动权限，可以改用轻点参与。');
+      if(inputMethod==='tap'){motionReady=true;return true;}
+      await new Promise((resolve,reject)=>{
+        if(motionSamples>=2&&performance.now()-lastMotionAt<800)return resolve();
+        const expected=motionSamples+2;let timer;const finish=error=>{clearTimeout(timer);motionProbe=null;error?reject(error):resolve();};
+        motionProbe={expected,finish};timer=setTimeout(()=>finish(Error('微信没有传来摇动信号，点“改用轻点参与”也能参加。')),2500);
+      });
+      motionReady=true;join();return true;
+    }catch(error){if(inputMethod==='tap'){motionReady=true;join();return true;}motionReady=false;statusLine.textContent=error.message;motionStatus.textContent=error.message;return false;
+    }finally{preparingMotion=null;updateMotion();}})();updateMotion();return preparingMotion;
+  }
+  window.addEventListener('devicemotion',event=>{
+    const valid=a=>a&&[a.x,a.y,a.z].every(Number.isFinite),a=valid(event.accelerationIncludingGravity)?event.accelerationIncludingGravity:valid(event.acceleration)?event.acceleration:null;if(!a)return;
+    const now=performance.now();lastMotionAt=now;motionSamples++;if(motionProbe&&motionSamples>=motionProbe.expected)motionProbe.finish();
+    if(inputMethod!=='motion'||!motionReady||!activeParticipant())return;
+    if(client?.connected&&gentleDetector.push(a,now)&&now-lastShakeAt>=220){window.JuziShakeSound?.hit();lastShakeAt=now;lastSentAt=now;client.publish('juzi-stage-lucky/'+room+'/join',JSON.stringify({type:'shake-hit',id:deviceId,round:roundState.id,seq:++motionSeq}),{qos:1});updateMotion();}
+  },{passive:true});
+  document.getElementById('motionMethod').onclick=async()=>{
+    if(['settling','complete'].includes(roundState.phase))return;
+    inputMethod=inputMethod==='tap'?'motion':'tap';motionReady=inputMethod==='tap';gentleDetector.reset();
+    if(motionProbe)motionProbe.finish(Error('参与方式已切换'));
+    document.getElementById('motionRule').textContent=inputMethod==='tap'?'轻点与摇动采用相同计分间隔。':'轻轻摇动即可，不比动作力度。';
+    updateMotion();if(inputMethod==='motion')await prepareWebMotion();else join();updateMotion();
+  };
+  document.getElementById('tapShake').onclick=()=>{const now=performance.now();if(!client?.connected||inputMethod!=='tap'||!activeParticipant()||now-lastShakeAt<220)return;lastShakeAt=now;lastSentAt=now;window.JuziShakeSound?.hit();client.publish('juzi-stage-lucky/'+room+'/join',JSON.stringify({type:'shake-hit',id:deviceId,round:roundState.id,seq:++motionSeq}),{qos:1});updateMotion();};
+  setInterval(()=>{if(!motionBox.hidden)motionStatus.textContent=motionMessage();},1000);
+  window.JuziAudienceMotion={state:()=>({method:inputMethod,ready:motionReady,samples:motionSamples,lastSample:motionSamples?performance.now()-lastMotionAt:null,sequence:motionSeq,awaitingSignal:!!preparingMotion})};
   var audienceWinnerProfiles=document.createElement('section');audienceWinnerProfiles.className='audienceWinners';audienceWinnerProfiles.hidden=true;audienceWinnerProfiles.innerHTML='<h2>本轮揭晓</h2><div id="audienceWinnerCards"></div>';motionBox.after(audienceWinnerProfiles);
   function audienceResult(d){if(Array.isArray(d.winnerDetails)&&d.winnerDetails.length){audienceWinnerProfiles.hidden=false;window.JuziEventVisuals.renderWinners(document.getElementById('audienceWinnerCards'),d.winnerDetails,d.mode||roundState.mode);}}
   function handleAudienceUpgrade(d){
@@ -395,10 +442,11 @@
     if(['reset','start','round-cancelled','history-cleared'].includes(d.type)||(d.type==='round-state'&&d.phase==='playing'&&d.id!==roundState.id)){audienceWinnerProfiles.hidden=true;document.getElementById('audienceWinnerCards').replaceChildren();}
     if(d.type==='excluded'&&d.id===deviceId&&roundState.phase==='complete'&&roundState.winners?.includes(deviceId)){saveRegistration(false);isDrawParticipant=false;readyBtn.disabled=true;readyBtn.textContent='已中过奖';statusLine.textContent='本轮已获奖，后续轮次暂不参与';return true;}
     if(d.type==='round-state'){
-      if(d.id!==roundState.id){gentleDetector.reset();motionSeq=0;lastAcceleration=null;lastShakeAt=0;}
+      if(d.id!==roundState.id){gentleDetector.reset();motionSeq=0;lastAcceleration=null;lastShakeAt=0;lastSentAt=0;lastAckAt=0;}
       roundState={...d,localEnd:performance.now()+Math.max(0,Number(d.remaining)||0),members:Array.isArray(d.members)?d.members:[]};updateMotion();
       if(d.mode==='shake'){
         var rank=(d.scores||[]).findIndex(x=>x.id===deviceId),my=rank>=0?d.scores[rank]:null;
+        if(my){motionSeq=Math.max(motionSeq,Number.isSafeInteger(my.sequence)?my.sequence:Number(my.count)||0);if((my.sequence??my.count)>=motionSeq)lastAckAt=performance.now();}
         document.getElementById('motionScore').textContent=(my?.count||0)+'次';document.getElementById('motionRank').textContent=rank>=0?'当前第 '+(rank+1)+' 名':d.phase==='playing'?'本轮已开始，等待下一轮报名':'完成授权后，点击参与报名';
         document.getElementById('motionClock').textContent=d.phase==='playing'||d.phase==='countdown'?Math.ceil(d.remaining/1000)+(d.phase==='countdown'?' · 准备开始':' 秒'):d.phase==='paused'?'比赛已暂停':d.phase==='settling'?'成绩确认中':d.phase==='complete'?'比赛结束':'等待主持人开始';
         if(['countdown','playing','paused','settling'].includes(d.phase)){isDrawParticipant=d.members.includes(deviceId);readyBtn.disabled=true;readyBtn.textContent=isDrawParticipant?'比赛中':'等待下一轮';}
@@ -416,7 +464,7 @@
   setInterval(()=>{if(roundState.mode==='shake'&&['countdown','playing'].includes(roundState.phase))document.getElementById('motionClock').textContent=Math.ceil(Math.max(0,roundState.localEnd-performance.now())/1000)+(roundState.phase==='countdown'?' · 准备开始':' 秒');},100);
 
   function join(){
-    if(!nick.trim())return;
+    if(!validNickname(nick))return;
     if (!client || !client.connected) return;
     client.publish('juzi-stage-lucky/' + room + '/join', JSON.stringify({ type: 'join', id: deviceId, name: nick, motionReady:motionReady }), { qos: 1 });
     if(registrationIntent && !(roundState.mode==='shake' && !motionReady))client.publish('juzi-stage-lucky/'+room+'/join',JSON.stringify({type:'ready',id:deviceId}),{qos:1});
@@ -625,8 +673,8 @@
   });
   nickCancel.addEventListener('click', function(){ nickModal.classList.remove('show'); });
   nickSave.addEventListener('click', function(){
-    var v = nickInput.value.trim().slice(0,12);
-    if(!v){statusLine.textContent='昵称不能留空哦';nickInput.focus();return;}
+    var v = Array.from(nickInput.value.trim()).slice(0,12).join('');
+    if(!validNickname(v)){statusLine.textContent='昵称必填哦';nickInput.focus();return;}
     if(roundState.mode==='shake'&&roundState.phase==='playing'&&roundState.members.includes(deviceId)){statusLine.textContent='比赛中不能修改昵称';return;}
     nick = v;
     if (v) localStorage.setItem('luckyNick', v);
@@ -641,7 +689,7 @@
 
   // ---- 参与抽奖 ----
   readyBtn.addEventListener('click', async function(){
-    if(!nick.trim()){nickInput.value='';nickModal.classList.add('show');statusLine.textContent='先填个昵称，再参加吧';return;}
+    if(!validNickname(nick)){nickInput.value='';nickModal.classList.add('show');statusLine.textContent='先填个昵称，再参加吧';return;}
     if(roundState.mode==='shake'&&!motionReady){readyBtn.disabled=true;readyBtn.textContent='准备中…';if(!await prepareWebMotion()){readyBtn.disabled=false;readyBtn.textContent='参与';return;}}
     if (!client || !client.connected) { statusLine.textContent = '连接中，稍等再点'; return; }
     client.publish('juzi-stage-lucky/' + room + '/join', JSON.stringify({ type: 'ready', id: deviceId }), { qos: 1 });

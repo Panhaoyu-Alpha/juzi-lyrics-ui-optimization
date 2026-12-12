@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "空白和不可见昵称不能报名，真实昵称保存后才可参与",
+    "仅授权但没有传感器数据时不再虚报准备成功",
+    "200ms低频传感器样本能产生真实计数，手机与大屏同步",
+    "比赛中可切换轻点兜底，计分继续且不重置",
+    "观众页面重进后按已确认序号续传，避免计数从0开始被丢弃"
+  ],
+  "passed": 5,
+  "transport": "Isolated MQTT",
+  "sensorSamples": "Synthetic browser devicemotion; not a physical WeChat test",
+  "issues": []
+}
