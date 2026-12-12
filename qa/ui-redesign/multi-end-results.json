@@ -1,0 +1,16 @@
+{
+  "kind": "Three real browser clients, isolated MQTT transport; cloud ACK failure/success explicitly simulated",
+  "checks": [
+    "主机的玩法与主持台状态同步到Remote",
+    "网页观众通过真实界面填写昵称并使用轻点方式报名",
+    "3秒准备与比赛状态三端同步，轻点计分经过原有协议到达大屏",
+    "Remote暂停和恢复同步给主持大屏与参与设备",
+    "云端确认失败时不揭晓、不编造结果，Remote显示重试",
+    "Remote重试、揭晓和下一轮均同步，大屏与观众显示真实昵称",
+    "Remote清空中奖记录恢复历史参与资格，无主机端二次弹窗",
+    "Remote确认后可重置本房间数据",
+    "Remote更换房间后主机更新二维码，并回显新房间"
+  ],
+  "passed": 9,
+  "issues": []
+}

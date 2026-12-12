@@ -1,0 +1,62 @@
+{
+  "version": "2026.12.12.5",
+  "checks": [
+    {
+      "site": "juzi-lyrics",
+      "path": "event/host.html",
+      "status": 200,
+      "sha256": "5d8735fbfffb28401036d2fe189f55fc208674070d8f3062d6cc57844543867b",
+      "matches": true
+    },
+    {
+      "site": "juzi-lyrics",
+      "path": "event/audience.html",
+      "status": 200,
+      "sha256": "4819ed9879f6361943007c8f5d8b2f45f27cd3900287860f38bfee304d8777bf",
+      "matches": true
+    },
+    {
+      "site": "juzi-lyrics",
+      "path": "mini-host-bridge.js",
+      "status": 200,
+      "sha256": "a3f77565817d83c2b74a3e81e3f14fe186c90cc6219d48454cffe37ac793867d",
+      "matches": true
+    },
+    {
+      "site": "juzi-lyrics",
+      "path": "release.json",
+      "status": 200,
+      "sha256": "3882dd1e56078e71116ab96c8cf132af36fb2cec652ce7fc46686f55bd96ec14",
+      "matches": true
+    },
+    {
+      "site": "juzi-lyrics-studio",
+      "path": "event/host.html",
+      "status": 200,
+      "sha256": "5d8735fbfffb28401036d2fe189f55fc208674070d8f3062d6cc57844543867b",
+      "matches": true
+    },
+    {
+      "site": "juzi-lyrics-studio",
+      "path": "event/audience.html",
+      "status": 200,
+      "sha256": "4819ed9879f6361943007c8f5d8b2f45f27cd3900287860f38bfee304d8777bf",
+      "matches": true
+    },
+    {
+      "site": "juzi-lyrics-studio",
+      "path": "mini-host-bridge.js",
+      "status": 200,
+      "sha256": "a3f77565817d83c2b74a3e81e3f14fe186c90cc6219d48454cffe37ac793867d",
+      "matches": true
+    },
+    {
+      "site": "juzi-lyrics-studio",
+      "path": "release.json",
+      "status": 200,
+      "sha256": "3882dd1e56078e71116ab96c8cf132af36fb2cec652ce7fc46686f55bd96ec14",
+      "matches": true
+    }
+  ],
+  "verificationFilesIntact": true
+}

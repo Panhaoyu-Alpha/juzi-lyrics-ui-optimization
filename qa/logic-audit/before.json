@@ -1,0 +1,32 @@
+{
+  "source": "Recorded from first baseline browser run before modifications",
+  "findings": [
+    {
+      "check": "保存中奖人数不清除观众报名",
+      "ok": false,
+      "actual": "false"
+    },
+    {
+      "check": "取消比赛清理本轮报名并等待重新参与",
+      "ok": false,
+      "actual": "1"
+    },
+    {
+      "check": "旧传感器准备不会自动报名新轮次",
+      "ok": false,
+      "actual": "1"
+    },
+    {
+      "check": "无效设置被整体拒绝",
+      "ok": false,
+      "before": {
+        "seconds": "10",
+        "exclude": true
+      },
+      "after": {
+        "seconds": "77",
+        "exclude": false
+      }
+    }
+  ]
+}

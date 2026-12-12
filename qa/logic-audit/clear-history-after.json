@@ -1,0 +1,9 @@
+{
+  "hostReady": "0",
+  "phoneRegistered": "false",
+  "matched": true,
+  "historyBefore": "1",
+  "historyAfter": "0",
+  "clearDisabled": true,
+  "phase": "idle"
+}

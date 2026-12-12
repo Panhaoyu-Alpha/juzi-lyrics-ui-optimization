@@ -5,6 +5,5 @@
     "event": 100500,
     "exit": 220510
   },
-  "exitClickable": true,
-  "physicalLEDTest": false
+  "exitClickable": true
 }

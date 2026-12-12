@@ -1,0 +1,29 @@
+[
+  {
+    "check": "保存中奖人数不清除观众报名",
+    "ok": true,
+    "actual": "true"
+  },
+  {
+    "check": "取消比赛清理本轮报名并等待重新参与",
+    "ok": true,
+    "actual": "0"
+  },
+  {
+    "check": "旧传感器准备不会自动报名新轮次",
+    "ok": true,
+    "actual": "0"
+  },
+  {
+    "check": "无效设置被整体拒绝",
+    "ok": true,
+    "before": {
+      "seconds": "10",
+      "exclude": true
+    },
+    "after": {
+      "seconds": "10",
+      "exclude": true
+    }
+  }
+]

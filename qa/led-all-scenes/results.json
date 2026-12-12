@@ -9,6 +9,5 @@
     "返回歌词保留补偿；关闭后互动页恢复原比例"
   ],
   "passed": 6,
-  "issues": [],
-  "physicalLEDTest": false
+  "issues": []
 }
