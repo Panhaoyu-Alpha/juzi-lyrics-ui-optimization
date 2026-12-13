@@ -73,8 +73,28 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
     await p.click('#settingsBtn');
     if (!await option.isVisible()) await p.locator('#settings summary').filter({hasText:'显示与歌词'}).first().click();
   };
+  const checkLandscape=async()=>{
+    for(const width of [411,568]){
+      await p.setViewportSize({width,height:320});
+      await p.waitForSelector('#controls #myPlaylistBtn');
+      await p.waitForFunction(()=>!document.body.classList.contains('mdTabbed'));
+      const next=await p.locator('#nextBtn').boundingBox();
+      const tools=await p.locator('.stageTools').boundingBox();
+      assert.ok(next.x+next.width<=tools.x || next.y>=tools.y+tools.height,'Next overlaps song tools at '+width);
+    }
+    await p.setViewportSize({width:390,height:844});
+    await cover.waitFor({state:'visible'});
+  };
+  await checkLandscape();
   await showGlassSetting();
-  await option.check();
+  await p.evaluate(()=>{
+    JuziMaterial.setArtwork({cover:'/assets/test-slow'});
+    document.getElementById('mdLiquidGlass').click();
+  });
+  await p.waitForSelector('.mdAlbum img');
+  assert.equal(await p.locator('.glassSampleImage img').getAttribute('src'),base+'/assets/test-slow');
+  await p.evaluate(()=>JuziMaterial.setArtwork({}));
+  assert.equal(await p.locator('.glassSampleImage img').count(),0);
   await p.click('#closeSettings');
   await p.reload();
   await p.waitForFunction(()=>current.lyrics.length && document.querySelector('filter[id^="juziLens"]'));
@@ -111,6 +131,8 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   assert.equal(await nav.getAttribute('data-selected'),'0');
   console.log('PASS 封面与歌词切换、按住放大、拖动吸附、歌单与设置互斥、透明按键');
 
+  await checkLandscape();
+  console.log('PASS 窄横屏下一首和歌单分离、延迟载入的封面同步到玻璃预览');
   await p.setViewportSize({width:844,height:390});
   await p.waitForTimeout(300);
   await p.click('#forwardBtn');
@@ -171,6 +193,18 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   await p.waitForSelector('.glassTuning',{state:'detached'});
   assert.equal(await option.isChecked(),false);
   await touch.detach();
+  await option.tap();
+  await p.waitForSelector('.glassTuning',{state:'attached'});
+  await option.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+  const box=await option.boundingBox();
+  await p.mouse.move(box.x+44,box.y+14);
+  await p.mouse.down();
+  await p.mouse.move(box.x+14,box.y+14);
+  await p.mouse.up();
+  assert.equal(await option.isChecked(),false);
+  await option.click();
+  assert.equal(await option.isChecked(),true,'a new click after a drag must be accepted');
+  await option.uncheck();
   await p.click('#closeSettings');
   assert.equal(await lens(),'none');
   assert.equal(await p.locator('.glassPlate,.glassThumb,[style*="--glass-lens"]').count(),0);
@@ -215,7 +249,13 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   await p.waitForFunction(()=>getComputedStyle(document.getElementById('logoBg')).opacity==='0');
   await p.evaluate(()=>document.getElementById('logoToggle').click());
   await p.waitForFunction(()=>getComputedStyle(document.getElementById('logoBg')).opacity==='1');
-  await p.click('#chooseTrack');await p.waitForSelector('#filterInput:focus');
+  const choose=await p.locator('#chooseTrack').boundingBox();
+  await p.mouse.move(choose.x+choose.width/2,choose.y+choose.height/2);
+  await p.mouse.down();
+  await p.setViewportSize({width:390,height:840});
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  await p.mouse.up();
+  await p.waitForSelector('#filterInput:focus');
   await p.fill('#filterInput','海阔天空');
   await p.locator('#localList button').first().click();
   await p.waitForFunction(()=>current.lyrics.length>0);

@@ -35,8 +35,8 @@
   async function setArtwork(song) {
     updatePlayer();
     const request = ++version;
-    const covers = document.querySelectorAll('.nowPlaying .coverArt,.mdTrack .coverArt,.mdAlbum .coverArt,.mdBackdrop,.glassSampleImage');
-    for (const cover of covers) cover.replaceChildren();
+    const covers = () => document.querySelectorAll('.nowPlaying .coverArt,.mdTrack .coverArt,.mdAlbum .coverArt,.mdBackdrop,.glassSampleImage');
+    for (const cover of covers()) cover.replaceChildren();
     applyPalette({});
     const url = coverURL(song);
     if (!url) return;
@@ -52,7 +52,8 @@
       palettes.delete(url);
       palettes.set(url,colors);
       if (palettes.size>20) palettes.delete(palettes.keys().next().value);
-      for (const cover of covers) cover.append(image.cloneNode());
+      // The optional glass preview may have mounted during image.decode().
+      for (const cover of covers()) cover.replaceChildren(image.cloneNode());
       applyPalette(colors);
     } catch {
       // An unavailable or unreadable image keeps the brand palette set above.
@@ -96,7 +97,7 @@
     const input = row.querySelector('input');
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/liquid-glass.css?v=20261213.9';
+    css.href = '/liquid-glass.css?v=20261213.11';
     let stop, change = 0;
     const apply = async enabled => {
       const token = ++change;
@@ -107,7 +108,7 @@
       if (!enabled) return;
       if (!css.isConnected) document.head.append(css);
       try {
-        const glass = await import('./liquid-glass.js?v=20261213.9');
+        const glass = await import('./liquid-glass.js?v=20261213.11');
         if (token===change) stop = glass.mountGlass();
       } catch { /* The translucent CSS layer also works without SVG filters. */ }
     };

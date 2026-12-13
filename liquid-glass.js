@@ -234,13 +234,21 @@ function mountToggles() {
     if (!moved || event?.type!=='pointerup') return;
     // Suppress only the compatibility click for this drag, including when
     // dragging the glass preference itself off unmounts this module.
+    // Mouse and pen IDs can be reused immediately for the next gesture.
+    const clear=()=>{
+      input.removeEventListener('click',ignore,true);
+      input.removeEventListener('pointerdown',clear,true);
+      clearTimeout(timeout);
+    };
     const ignore=click=>{
-      if (!click.detail || click.pointerId!==event.pointerId) return;
+      if (!click.detail || (click.pointerId!=null && click.pointerId!==event.pointerId)) return;
+      clear();
       click.preventDefault();
       click.stopImmediatePropagation();
     };
+    const timeout=setTimeout(clear,350);
+    input.addEventListener('pointerdown',clear,true);
     input.addEventListener('click',ignore,true);
-    setTimeout(()=>input.removeEventListener('click',ignore,true),350);
     if (input.checked!==(position>=10)) input.click();
   }
   const listeners={pointerdown:start,pointermove:move,pointercancel:end,pointerup:end,lostpointercapture:end};

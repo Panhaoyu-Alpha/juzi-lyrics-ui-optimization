@@ -267,7 +267,11 @@ function getDuration(){
 function buildLyrics(){
   const viewH=lyricsViewport.clientHeight;
   if(!current.lyrics.length){
-    lyricsTrack.innerHTML='<div class="emptyStage"><img class="welcomeLogo" src="assets/logo.png" width="1076" height="414" alt="桔子好声音"><button type="button" id="chooseTrack">'+juziIcon('search')+(current.title?'暂无歌词，重新选歌':'选择歌曲')+'</button></div>';
+    // Resizing during a press must not detach the button before click.
+    const label=current.title?'暂无歌词，重新选歌':'选择歌曲';
+    const existing=lyricsTrack.querySelector('#chooseTrack');
+    if(existing && existing.textContent===label)return;
+    lyricsTrack.innerHTML='<div class="emptyStage"><img class="welcomeLogo" src="assets/logo.png" width="1076" height="414" alt="桔子好声音"><button type="button" id="chooseTrack">'+juziIcon('search')+label+'</button></div>';
     lyricsTrack.querySelector('button').onclick=()=>{if(searchPanel.classList.contains('hiddenBar'))toggleSearch();};
     lyricsTrack.style.transform='none';
     return;
