@@ -1,48 +1,91 @@
-<img src="assets/logo.png" alt="桔子好声音" width="260">
+<img src="assets/logo.png" alt="桔子好声音" width="220">
 
 # 桔子好声音歌词播放器
 
-本次交付为 **2026.12.13.11-preview**，基于 `2343701`。本地部署、播放器源码和构建方法在本仓库中。原站、小程序和发布签名独立管理。
+用手机遥控切歌，让观众看舞台歌词，让歌手看滚动提词。个人排练时，双击歌词就能从指定的那句开始练，还可以开启间奏倒计时，提前 5 秒准备开唱。
 
-## 开始使用
+**内置 1,933 首同步歌词，涵盖 161 位歌手。** 歌词可离线滚动，曲库不含歌曲录音，练唱时请另备伴奏。
 
-- **Windows x64** 解压 Juzi 文件夹，双击 `Start.cmd` 打开本机 H5。按空格播放或暂停，S 搜索，P 按歌手点歌，M 打开我的歌单，F 切换全屏。更多说明见 [Windows 使用说明](deploy/Windows.md)。
-- **Android 2.0** 安装测试 APK 后选择「本机显示歌词」或「扫码连接主机」。沿用 Java WebView，播放器与遥控器使用 Material 3 风格的控件、配色和 Material Symbols Rounded 图标。H5 桌面遵循 WinUI 3 设计语言，使用微软 Fluent System Icons 图标，两套资源与许可随包提供。
-- **电脑与 APK 配对** 请先关掉普通启动窗口，运行 `Start-With-Android.cmd`。打开右上角「手机遥控」，在客户端扫码或手动输入设备码。该模式会把同步消息发给原站 `juzi-lyrics.pages.dev` 的在线中继，依赖原站可用性。
-- **云环境预览** 主机与同站网页遥控器使用自带中继，打开「手机遥控」扫码即可。手机也必须能访问该预览。此房间与 Android 客户端默认连接的原站房间相互独立。独立服务只保留内存房间，重启会断开连接。多人跨设备活动需要各设备都能访问的 HTTPS 站点。
+[快速开始](#快速开始) · [Android 播放器](#android-播放器) · [Windows 舞台](#windows-舞台) · [排练助手](#排练助手) · [手机遥控与多屏同步](#手机遥控与多屏同步) · [从源码运行与构建](#从源码运行与构建)
 
-曲库含 1,933 条同步歌词，不含歌曲录音。首次打开会停在 Beyond 的《海阔天空》。在线音乐、听歌识曲与微信身份服务需另行配置。独立部署默认使用网页观众房间，关闭微信小程序桥接。
+Android 默认采用 **Material 3** 风格，可随时切换到液态玻璃。Windows 版采用 **WinUI 3** 风格，在浏览器中运行。
+
+| 默认封面 | 液态玻璃 | 同步歌词 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/material3.png" alt="Android 默认封面页，品牌橙色播放键和底部导航" width="250"> | <img src="docs/screenshots/liquid-glass.png" alt="开启液态玻璃后，背景纹理透过播放键与底栏" width="250"> | <img src="docs/screenshots/lyrics.png" alt="歌词随进度滚动，当前句放大高亮，底部可前后跳 5 秒" width="250"> |
+
+## 快速开始
+
+| 你想做什么 | 从这里开始 |
+| --- | --- |
+| 在电脑上排练 | 解压 Windows x64 发行包，双击 `Juzi/Start.cmd`。首次打开停在 Beyond 的《海阔天空》，按空格开始滚动。 |
+| 在手机上看歌词 | 安装 Android 预览 APK，选择「本机显示歌词」。点封面进入歌词页，点底栏的唱片图标返回。 |
+| 用手机控制电脑 | 电脑运行 `Start-With-Android.cmd`，打开「手机遥控」，用 Android 客户端扫码。[查看配对步骤](#手机遥控与多屏同步) |
+| 从 GitHub 下载了源码 | 安装 Node.js，在仓库根目录[启动本地服务](#从源码运行与构建)。启动脚本仅随打包后的 Windows 版提供。 |
+
+**试着点一首歌。** 搜索歌名、歌手或拼音首字母，例如输入 `zhdxps` 找到《最后的嬉皮士》。双击某句歌词就能跳到那一句，点爱心收进「我喜欢的歌」。
 
 ## Android 播放器
 
-手机竖屏默认显示 Material 3 风格的封面页。点击封面或底栏的歌词图标查看同步歌词，点唱片图标返回封面。歌词页保留前后跳 5 秒按钮，封面页可从「更多」使用这两个操作。播放中只有歌词页会自动收起控制栏，点舞台可恢复。短横屏直接显示歌词和工具栏。
+### 跟随封面换色的 Material 3
 
-- 遇到可读取的歌曲封面，应用会用 Material Color Utilities 计算背景、播放键和切歌键的色阶。曲库中的本地歌词没有专辑图时显示内置插画，沿用品牌橙。左上角始终使用独立的吉他图标，可在显示设置中隐藏。
-- 「设置 → 显示与歌词 → 液态玻璃」默认关闭。打开后，按钮、进度条、设置开关、面板和底栏都使用透光材质。底栏支持按住横拖，松开时切换到最近的一项。玻璃开关可点击或横拖。
-- 展开「玻璃效果」，在封面预览下方左右拖动各个参数条，调节透明度、模糊半径、折射强度、折射高度、对比度和饱和度。点「恢复默认」重置。开关和参数保存在当前设备，遥控端单独设置。老版本 WebView 的滤镜支持有限，卡顿时可关闭此选项。
-- 竖屏布局与播放键的交互参照 [XiangsuPlayerHQ 的经典播放器](https://github.com/r3n011/XiangsuPlayerHQ/blob/7a16418147709b2f0f1cec42bbc692d691653ac0/app/src/main/java/com/theveloper/pixelplay/presentation/components/player/FullPlayerContent.kt#L2910) 和 [AnimatedPlaybackControls](https://github.com/r3n011/XiangsuPlayerHQ/blob/7a16418147709b2f0f1cec42bbc692d691653ac0/app/src/main/java/com/theveloper/pixelplay/presentation/components/player/AnimatedPlaybackControls.kt)。Juzi 保留原有的选歌、播放和同步逻辑。
-- 玻璃效果移植自 [AndroidLiquidGlass 的示例控件](https://github.com/Kyant0/AndroidLiquidGlass/tree/28df770f7a7b4e5aec58b3a27e4e242c72739625/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components)。现有 Java WebView 使用 CSS 背景滤镜、SVG 位移图和弹簧动画实现，色散采用三通道采样。与原生 Compose 着色器的渲染存在差异。许可和改动说明见 [AndroidLiquidGlass.txt](licenses/AndroidLiquidGlass.txt)。
+默认使用 Material 3 风格和 Material Symbols Rounded 图标。读取到封面时，播放器会从中提取颜色，分别用于背景、播放键和切歌键。没有封面或图片加载失败时，自动回到品牌橙和内置插画。
 
-## WinUI 3 风格的 H5 界面
+竖屏可以在封面和歌词之间切换。歌词页提供前后跳 5 秒的按钮，封面页可从「更多」找到这两个操作。播放时歌词页会自动收起控制栏，轻点舞台即可恢复。短横屏直接显示歌词，空间不足时播放键和歌单工具分行排列。
 
-Windows 使用浏览器呈现深色页面。桌面宽窗口的左侧导航可切换正在播放、歌手点歌、我的歌单和设置。点击左上角菜单按钮可收起或展开导航，偏好保存在本机。缩小到不足 800 像素宽或不足 480 像素高时，常用命令回到顶部及底部工具栏。
+### 液态玻璃
 
-- 按 Ctrl+K 或 S 搜索，用方向键选择，按回车点歌。Esc 关闭当前面板。
-- 在底部点击字号按钮，用滑块或加减按钮调整字号。设置页和播放器共用同一字号。
-- 左侧导航支持方向键切换焦点。按空格播放后会自动收起播放工具，点击歌词区恢复。
-- 图标来自 Microsoft Fluent UI System Icons 1.1.348，许可见 `licenses/line-icons.txt`。网页以 CSS 实现 WinUI 3 风格的材质与控件。
+在 **设置 → 显示与歌词 → 液态玻璃** 开启，默认关闭。按钮、滑块、开关、面板和底栏都会透出背景。按住底栏左右拖动，松手即可切换到最近的页面。开关既可以轻点，也可以横向拖动。
 
-## 新功能和修复
+展开「玻璃效果」可以边调边看。透明度默认 **97%**，模糊半径默认 **2 px**。想让背景纹理更清楚，可以先降低模糊半径。想改变边缘的弯曲感，可以调节折射强度和折射高度。还可调整对比度、饱和度，或点「恢复默认」重置全部六项。
 
-「设置 → 排练助手」提供三个独立的本机开关，默认全部关闭。
+<details>
+<summary>查看玻璃效果设置与实时预览</summary>
 
-| 开关 | 开启后的效果 |
+<img src="docs/screenshots/glass-settings.png" alt="液态玻璃设置，显示实时折射预览与六个参数滑块" width="320">
+
+</details>
+
+玻璃偏好保存在本机，手机遥控器和电脑主机可以使用不同外观。部分旧版 WebView 对背景滤镜支持有限，遇到卡顿可关闭液态玻璃，回到 Material 3。
+
+## Windows 舞台
+
+![Windows H5 舞台，左侧是歌手点歌、歌单与现场工具，中间高亮当前歌词，底栏可调整字号](docs/screenshots/windows.png)
+
+浏览器里的 H5 界面采用 WinUI 3 设计语言和 Fluent System Icons。左侧导航可折叠，自动记住上次状态。窄窗口下，常用操作移回上下工具栏。演出中可从右下角直接调节字号，左侧「现场工具」可打开观众互动和歌单抽奖。
+
+| 操作 | 快捷键 |
 | --- | --- |
-| 记住播放进度 | 下次回到上次的本地歌曲与时间点，保持暂停。关闭时清除进度。 |
-| 只显示三行歌词 | 仅显示当前句、上一句和下一句。 |
-| 间奏倒计时 | 两句相隔至少 8 秒时，在下一句开始前显示 5 秒倒数。 |
+| 搜索并点歌 | `Ctrl+K` 或 `S` 打开搜索，`↑` `↓` 选择，`Enter` 确认 |
+| 按歌手点歌 / 我的歌单 | `P` / `M` |
+| 播放或暂停 / 切换全屏 | `空格` / `F` |
+| 关闭当前面板 | `Esc` |
 
-底栏爱心可收藏到「我喜欢的歌」。修正了内嵌歌词按地址请求、LRC 时间偏移、拼音首字母搜索、无头像歌手缺失、零秒间隔被覆盖、编辑歌单改变播放队列、切歌后的旧计时器、冷启动扫码导入和关闭扫码后相机延迟启动等问题。
+## 排练助手
+
+打开 **设置 → 排练助手**。三个开关可独立使用，默认全部关闭，选择只保存在当前设备。
+
+| 开关 | 适用场景 | 开启后 |
+| --- | --- | --- |
+| 记住播放进度 | 分几次练同一首歌 | 下次打开时回到上次的本地歌曲和时间点，保持暂停。关闭开关会清除记录。 |
+| 只显示三行歌词 | 想专注当前一句 | 舞台只保留上一句、当前句和下一句。 |
+| 间奏倒计时 | 长间奏后容易错过入唱 | 相邻两句相隔至少 8 秒时，在下一句开始前倒数 5 秒。 |
+
+## 手机遥控与多屏同步
+
+**电脑搭配 Android 客户端**
+
+1. 关闭普通启动窗口，运行 `Start-With-Android.cmd`。两个启动脚本使用同一端口。
+2. 在电脑右上角点「手机遥控」。手机选择「扫码连接主机」，也可以手动输入设备码。
+3. 连接后可在手机上切歌、播放、暂停或调整进度。连接多块屏幕时，在各自的「屏幕显示」中分别选「舞台展示」或「滚动提词」，各块屏幕可以使用不同字号。
+
+此配对方式通过原站 `juzi-lyrics.pages.dev` 的在线中继发送房间消息，需要联网。应用和本地曲库仍从电脑加载。详见 [Windows 使用说明](deploy/Windows.md)。
+
+**自建站点搭配网页遥控器**
+
+自建服务使用站内中继。用手机浏览器扫描该站点的配对码，确保手机能访问同一站点。这里的房间与 Android 客户端默认连接的原站房间相互独立。房间保存在内存中，重启服务会断开连接。多人活动请使用所有设备均可访问的 HTTPS 站点。
+
+独立部署默认使用网页观众房间，关闭微信小程序桥接。在线音乐、听歌识曲和微信身份服务需另行配置。
 
 ## 从源码运行与构建
 
@@ -74,9 +117,27 @@ done
 
 `stage-player` 与 `winui` 使用本机真实 WebSocket，其他浏览器测试隔离外部通信。仿真屏幕、模拟传感器与模拟账号结果无法验证实机安装、后台收音、微信授权、在线音乐播放和现场 LED 硬件。
 
----
+## 版本与设计参考
+
+当前分支 **2026.12.13.11-preview** 基于 [上游项目](https://github.com/lianjunying0758/juzi-lyrics) 的 `2343701`。界面截图来自浏览器预览。原站、小程序和正式签名独立管理。
+
+<details>
+<summary>查看本分支的修复记录</summary>
+
+- **播放与歌单** 修正内嵌歌词读取、LRC 时间偏移、拼音首字母搜索和歌手缺少头像时的显示问题。允许零秒间隔，编辑歌单时保留当前播放队列，切歌时清除旧计时器。
+- **导航与触控** 修复快速切换歌单与设置时的面板重叠、返回键被收起动画拦截、横屏控件遮挡和调整窗口时选歌点击丢失。
+- **外观与配对** 修复 Material 3 开关颜色、玻璃开关拖动后连点、预览封面延迟同步、冷启动扫码导入和关闭扫码后相机延迟启动。
+
+</details>
+
+- 竖屏布局与播放键的交互参照 [XiangsuPlayerHQ 的经典播放器](https://github.com/r3n011/XiangsuPlayerHQ/blob/7a16418147709b2f0f1cec42bbc692d691653ac0/app/src/main/java/com/theveloper/pixelplay/presentation/components/player/FullPlayerContent.kt#L2910) 和 [AnimatedPlaybackControls](https://github.com/r3n011/XiangsuPlayerHQ/blob/7a16418147709b2f0f1cec42bbc692d691653ac0/app/src/main/java/com/theveloper/pixelplay/presentation/components/player/AnimatedPlaybackControls.kt)。Juzi 保留原有的选歌、播放和同步逻辑。
+- 玻璃效果移植自 [AndroidLiquidGlass 的示例控件](https://github.com/Kyant0/AndroidLiquidGlass/tree/28df770f7a7b4e5aec58b3a27e4e242c72739625/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components)。现有 Java WebView 使用 CSS 背景滤镜、SVG 位移图和弹簧动画实现，色散采用三通道采样。与原生 Compose 着色器的渲染存在差异。许可和改动说明见 [AndroidLiquidGlass.txt](licenses/AndroidLiquidGlass.txt)。
+- 图标与取色组件的许可见 [Fluent System Icons](licenses/line-icons.txt)、[Material Symbols](licenses/material-icons.txt) 和 [Material Color Utilities](licenses/material-color-utilities.txt)。
 
 ## 原项目说明与历史发布记录
+
+<details>
+<summary>展开上游部署、现场校准、互动功能与历史修复说明</summary>
 
 以下记录对应上游版本 2026.12.12.5。原站为 https://juzi-lyrics.pages.dev/ ，兼容入口为 https://juzi-lyrics-studio.pages.dev/ 。本次预览未更改这两个站点。
 
@@ -140,3 +201,5 @@ Cloudflare Pages 可在部署历史中将之前的正式部署回滚到生产。
 修复 Remote 修改人数误清报名、错误设置部分生效、取消比赛和清空历史残留报名、授权等待时跨轮次报名，以及小程序结算遗漏已接收计分的问题。先冻结服务端再补齐最终成绩，确认失败可重试，确认后成绩保持不变。
 
 修复前后证据、测试边界与回退方式见 [检查报告](qa/logic-audit/检查报告.md)。新增可重复测试：node qa/logic-audit-regressions.cjs、node qa/logic-audit-guardrails.cjs、node qa/logic-audit-freeze.test.cjs。后端 26 项检查通过；本次使用隔离浏览器及合成输入，并非再次进行了实体手机或 220 人现场测试。
+
+</details>
