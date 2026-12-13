@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12101A">
 <title>现场抽奖</title>
-<link rel="icon" href="../assets/icons/icon-192.png">
-<script src="assets/mqtt.min.js?v=20261212.1"></script>
+<link rel="icon" href="../assets/icons/juzi.svg">
+<script src="assets/mqtt.min.js?v=20261213.1"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
   html,body { min-height:100%; }
@@ -182,8 +182,12 @@
 #audienceSongLine{font-size:clamp(24px,6vw,38px);line-height:1.3;font-weight:750;color:white;margin:16px 0 10px;text-shadow:0 0 22px #f36b0a35}
 #audienceSongNext{font-size:15px;color:#968596;min-height:1.3em}
 </style>
-<link rel="stylesheet" href="../apple-skin.css?v=20261212.1"><script src="../apple-skin.js?v=20261212.1" defer></script>
-<link rel="stylesheet" href="../event-upgrade.css?v=20261212.1"><link rel="stylesheet" href="../shake-guide.css?v=20261212.4"><link rel="stylesheet" href="../event-visuals.css?v=20261212.1"><script src="../event-visuals.js?v=20261212.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261212.1"><script src="../ui-foundation.js?v=20261212.1" defer></script><script src="../shake-sound.js?v=20261212.1"></script><script src="../shake-sensor.js?v=20261212.4"></script><style>.motionCard .shakeSoundToggle{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 14px;margin-top:12px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff08;color:#b8c9df;font:13px system-ui;touch-action:manipulation}.motionCard .shakeSoundToggle[aria-pressed=true]{color:#bdeaff;border-color:#84ceeb55;background:#67c8e710}</style></head>
+<link rel="stylesheet" href="../apple-skin.css?v=20261213.1"><script src="../apple-skin.js?v=20261213.1" defer></script>
+<link rel="stylesheet" href="../event-upgrade.css?v=20261213.1"><link rel="stylesheet" href="../shake-guide.css?v=20261213.1"><link rel="stylesheet" href="../event-visuals.css?v=20261213.1"><script src="../event-visuals.js?v=20261213.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261213.1"><script src="../ui-foundation.js?v=20261213.1" defer></script><script src="../shake-sound.js?v=20261213.1"></script><script src="../shake-sensor.js?v=20261213.1"></script><style>.motionCard .shakeSoundToggle{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 14px;margin-top:12px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff08;color:#b8c9df;font:13px system-ui;touch-action:manipulation}.motionCard .shakeSoundToggle[aria-pressed=true]{color:#bdeaff;border-color:#84ceeb55;background:#67c8e710}</style><link rel="icon" href="/assets/icons/juzi.svg">
+<script src="/platform.js?v=1213"></script>
+<link rel="stylesheet" href="/platform.css?v=1213">
+<link rel="stylesheet" href="/winui.css?v=1213.2">
+</head>
 <body class="apple-ui apple-event" data-brand="juzi"><section id="audienceLyrics" hidden><div><strong id="audienceSong"></strong><time id="audienceSongTime"></time></div><p id="audienceSongLine"></p><p id="audienceSongNext"></p></section>
 
 <div class="topbar">
@@ -202,8 +206,8 @@
 <div class="statusLine" id="statusLine"></div>
 
 <div class="nickRow" id="nickRow">
-  <div class="nickPrompt"><span class="nickEmoji">👋</span><div><strong>先填昵称，再来参与！</strong><span>主持人叫到你时，大家就知道是你啦</span></div></div>
-  <div class="nickAction"><span class="nickVal" id="nickVal">还没填昵称</span><button class="nickBtn" id="nickBtn">✏️ 填个昵称</button></div>
+  <div class="nickPrompt"><span class="nickEmoji"><span data-glyph="wave"></span></span><div><strong>先填昵称，再来参与！</strong><span>主持人叫到你时，大家就知道是你啦</span></div></div>
+  <div class="nickAction"><span class="nickVal" id="nickVal">还没填昵称</span><button class="nickBtn" id="nickBtn"><span data-glyph="edit"></span> 填个昵称</button></div>
 </div>
 
 <div class="readyRow" id="readyRow">
@@ -211,7 +215,7 @@
 </div>
 
 <section class="songVote" id="songVote" hidden>
-  <h2>🎶 你想听什么歌？</h2>
+  <h2><span data-glyph="list"></span> 你想听什么歌？</h2>
   <p>看看大家正在点什么，也可以点“跟投”；或者搜索一首歌自己投～</p>
   <div class="voteBoardHeading">大家想听的歌 · 实时排名</div>
   <div id="songVoteBoard" aria-live="polite"><div class="voteBoardEmpty">等大家来点歌～</div></div>
@@ -237,7 +241,7 @@
 <div class="bigText" id="bigText" style="display:none"></div>
 <div class="byline">特笑君出品</div>
 
-<script src="assets/song_catalog.js?v=20261212.1"></script>
+<script src="assets/song_catalog.js?v=20261213.1"></script>
 <script>
 (function(){
   'use strict';
@@ -294,7 +298,7 @@
   if(!validNickname(nick))nick='';
   function refreshNickCard(){
     nickVal.textContent = nick ? '当前昵称：' + nick : '还没填昵称';
-    nickBtn.textContent = nick ? '✏️ 改一下' : '✏️ 填个昵称';
+    nickBtn.innerHTML = juziIcon('edit')+(nick ? '改一下' : '填个昵称');
   }
   refreshNickCard();
 
@@ -538,7 +542,7 @@
   }
 
   function connect(){
-    client = mqtt.connect(MQTT_URL, {
+    client = mqtt.connect(MQTT_URL, { room: room,
       username: MQTT_USER, password: MQTT_PASS,
       clientId: 'juziStageAud_' + room + '_' + deviceId,
       clean: true, reconnectPeriod: 2000, connectTimeout: 8000
@@ -676,6 +680,7 @@
     nickModal.classList.add('show');
     setTimeout(function(){ nickInput.focus(); }, 60);
   });
+  var nickCancel = document.getElementById('nickCancel'), nickSave = document.getElementById('nickSave');
   nickCancel.addEventListener('click', function(){ nickModal.classList.remove('show'); });
   nickSave.addEventListener('click', function(){
     var v = Array.from(nickInput.value.trim()).slice(0,12).join('');

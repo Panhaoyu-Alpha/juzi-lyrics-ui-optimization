@@ -17,7 +17,7 @@
   function show(){
     if(home||dialog?.open)return;
     dialog=document.createElement('dialog');dialog.className='iphoneInstallGuide';dialog.setAttribute('aria-label','安装 iPhone 主屏幕版');
-    dialog.innerHTML=`<div class="iphoneGuideHeader"><h2>装到 iPhone 主屏幕</h2><button type="button" class="iphoneGuideClose" aria-label="关闭安装说明">✕</button></div>
+    dialog.innerHTML=`<div class="iphoneGuideHeader"><h2>装到 iPhone 主屏幕</h2><button type="button" class="iphoneGuideClose" aria-label="关闭安装说明">${juziIcon('close')}</button></div>
       <div class="iphoneAppPreview"><img src="assets/icons/juzi-20261121-180.png" alt="桔子遥控图标" width="64" height="64"><div><strong>桔子遥控</strong><span>从主屏幕独立打开 · 免费使用</span></div></div>
       <p class="iphoneBrowserTip"></p>
       <ol><li><b>用 Safari 打开本页</b><span>如果现在在微信里，请点右上角菜单，选择用浏览器打开。</span></li>

@@ -38,7 +38,7 @@
   const timing=window.JuziLyricTiming;
   const settings=document.querySelector('#settings');if(!settings)return;
   const panel=document.createElement('details');panel.className='taskbarSync';panel.id='audioSyncPanel';
-  panel.innerHTML=`<summary>🍊 声音识曲 · AcoustID 从头同步</summary>
+  panel.innerHTML=`<summary>${juziIcon('equalizer')} 声音识曲 · AcoustID 从头同步</summary>
     <label class="syncSwitch">启用声音识曲同步<input id="audioSyncEnabled" type="checkbox"></label>
     <p id="audioSyncStatus" role="status">已关闭，使用手动播放</p>
     <div id="audioSyncOptions" hidden>

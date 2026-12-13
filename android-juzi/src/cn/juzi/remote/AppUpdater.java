@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
 final class AppUpdater {
     static final int INSTALL_PERMISSION=73;
     private static final String MANIFEST="https://juzi-lyrics.pages.dev/downloads/android-update.json";
-    private static final long MAX_BYTES=30L*1024*1024;
+    private static final long MAX_BYTES=80L*1024*1024;
     private final Activity activity;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile boolean closed=false,cancelled=false;
@@ -52,6 +52,7 @@ final class AppUpdater {
         return connection;
     }
     void check(boolean manual) {
+        if (activity.getPackageName().endsWith(".preview")) return;
         if (closed || checking || downloading) return;
         if (!manual && System.currentTimeMillis()-lastCheck<5*60*1000L) return;
         checking=true;lastCheck=System.currentTimeMillis();

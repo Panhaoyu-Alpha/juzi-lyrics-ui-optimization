@@ -11,11 +11,11 @@
   for(const row of track.querySelectorAll('.lyricLine[data-idx]')){
    const style=getComputedStyle(row),available=row.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-2;
    const text=row.textContent||'',spacing=parseFloat(style.letterSpacing)||0;
-   for(const [name,factor]of [['active',1],['near',.7],['rest',.5]]){
+   for(const [name,factor]of [['active',1],['near',.71],['rest',.58]]){
     const size=base*factor;context.font=style.fontWeight+' '+size+'px '+style.fontFamily;
     // Keep explicit line breaks and existing minimum readable size.
     const measured=context.measureText(text).width+Math.max(0,Array.from(text).length-1)*spacing;
-    const chosen=/[\r\n\t]/.test(text)?size:window.JuziPrompterFit.chooseSize(size,available,measured,enabled);
+    const chosen=/[\r\n\t]/.test(text)?size:window.JuziPrompterFit.chooseSize(size,available,measured+size*.14,enabled);
     const value=String(Math.floor(chosen/size*1000000)/1000000),property='--stage-fit-'+name;
     if(row.style.getPropertyValue(property)!==value)row.style.setProperty(property,value);
    }

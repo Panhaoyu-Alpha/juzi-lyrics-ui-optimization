@@ -8,27 +8,27 @@
   if(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1)return false; // iPad desktop-site mode.
   return /Windows NT|Macintosh|X11|Linux/i.test(ua);
  }
- if(!api||api.remote||window.self!==window.top||!isDesktop())return;
+ if(!api||api.remote)return;
  const desktopScreen=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
- let shown=false,dialog=null;
+ let dialog=null;
  desktopScreen.addEventListener('change',()=>{if(!desktopScreen.matches&&dialog?.open)dialog.close();});
  function shortcutCorner(){
   const hint=document.createElement('aside');hint.className='desktopShortcutHint';hint.setAttribute('aria-label','电脑快捷键');
-  hint.innerHTML='<span><kbd>空格</kbd> 播放 / 暂停</span><span><kbd>← →</kbd> 进退 0.5 秒</span><span><kbd>S</kbd> 搜索 <kbd>F</kbd> 全屏</span><button type="button" aria-label="关闭角落快捷键提示" title="关闭提示">×</button>';
+  hint.innerHTML='<span><kbd>空格</kbd> 播放 / 暂停</span><span><kbd>← →</kbd> 进退 0.5 秒</span><span><kbd>S</kbd> 搜索 <kbd>F</kbd> 全屏</span><button type="button" aria-label="关闭角落快捷键提示" title="关闭提示">'+juziIcon('close')+'</button>';
   const label=document.createElement('label');label.className='desktopShortcutSetting';label.innerHTML='显示角落快捷键提示 <input id="desktopShortcutsToggle" type="checkbox">';
-  const checkbox=label.querySelector('input');let enabled=true;try{enabled=localStorage.getItem('juzi_desktopShortcuts')!=='false';}catch{}
+  const checkbox=label.querySelector('input');let enabled=false;try{enabled=localStorage.getItem('juzi_desktopShortcuts')==='true';}catch{}
   function paint(value){enabled=value;hint.hidden=!value;checkbox.checked=value;try{localStorage.setItem('juzi_desktopShortcuts',String(value));}catch{}}
   hint.querySelector('button').onclick=()=>paint(false);checkbox.onchange=()=>paint(checkbox.checked);paint(enabled);document.body.append(hint);
   const settings=document.getElementById('settings');(settings?.querySelector('.jSettingsContent')||settings)?.append(label);
  }
 
  function show(){
-  if(shown||!desktopScreen.matches)return;
+  if(dialog?.open)return;dialog?.remove();
   let pairing,qr;
   try{pairing=api.pairingInfo();qr=qrcode(0,'M');qr.addData(pairing.url);qr.make();}catch{return;}
-  shown=true;
+
   dialog=document.createElement('dialog');dialog.className='desktopGuide';dialog.setAttribute('aria-labelledby','desktopGuideTitle');dialog.setAttribute('aria-describedby','desktopGuideIntro');
-  dialog.innerHTML='<header class="dgHeader"><div><p class="dgEyebrow">开始使用</p><h2 id="desktopGuideTitle">大屏看歌词，手机来遥控</h2><p id="desktopGuideIntro">推荐先用手机扫码，选歌、调进度和现场操作更顺手。</p></div><button class="dgClose" type="button" aria-label="关闭操作引导" title="关闭">×</button></header><div class="dgColumns"><section class="dgPhone" aria-labelledby="dgPhoneTitle"><div class="dgSectionTitle"><h3 id="dgPhoneTitle">手机遥控</h3><span>推荐</span></div><div class="dgQRCode" aria-label="连接本机遥控器的二维码"></div><p class="dgScan">用手机扫一扫，即可连接这台播放器</p><p class="dgCode">设备码 <strong></strong></p><p class="dgHint">扫码不方便时，也可以在遥控入口输入设备码。<br>连接后，请保持这台电脑的网页打开。</p></section><section class="dgKeyboard" aria-labelledby="dgKeyboardTitle"><div class="dgSectionTitle"><h3 id="dgKeyboardTitle">也可以直接用键盘</h3><span class="dgSecondaryTag">电脑操作</span></div><div class="dgKeys" role="list" aria-label="电脑快捷键示意图"></div><details class="dgMore"><summary>其他快捷键与小提示</summary><p><kbd>C</kbd> 清空当前歌词；<kbd>Esc</kbd> 关闭当前面板或退出全屏。</p><p>输入框打字时不触发快捷键；<kbd>L</kbd> 只用于锁定，解锁请点屏幕上的锁图标。</p><p>歌词也能双击定位，锁定后仍可用。</p></details></section></div><footer class="dgFooter"><span>以后可点控制栏的“遥控”重新显示连接码</span><button type="button" class="dgContinue">进入播放器</button></footer>';
+  dialog.innerHTML='<header class="dgHeader"><div><p class="dgEyebrow">开始使用</p><h2 id="desktopGuideTitle">大屏看歌词，手机来遥控</h2><p id="desktopGuideIntro">推荐先用手机扫码，选歌、调进度和现场操作更顺手。</p></div><button class="dgClose" type="button" aria-label="关闭操作引导" title="关闭">'+juziIcon('close')+'</button></header><div class="dgColumns"><section class="dgPhone" aria-labelledby="dgPhoneTitle"><div class="dgSectionTitle"><h3 id="dgPhoneTitle">手机遥控</h3><span>推荐</span></div><div class="dgQRCode" aria-label="连接本机遥控器的二维码"></div><p class="dgScan">用手机扫一扫，即可连接这台播放器</p><p class="dgCode">设备码 <strong></strong></p><p class="dgHint">扫码不方便时，也可以在遥控入口输入设备码。<br>连接后，请保持这台电脑的网页打开。</p></section><section class="dgKeyboard" aria-labelledby="dgKeyboardTitle"><div class="dgSectionTitle"><h3 id="dgKeyboardTitle">也可以直接用键盘</h3><span class="dgSecondaryTag">电脑操作</span></div><div class="dgKeys" role="list" aria-label="电脑快捷键示意图"></div><details class="dgMore"><summary>其他快捷键与小提示</summary><p><kbd>C</kbd> 清空当前歌词；<kbd>Esc</kbd> 关闭当前面板或退出全屏。</p><p>输入框打字时不触发快捷键；<kbd>L</kbd> 只用于锁定，解锁请点屏幕上的锁图标。</p><p>歌词也能双击定位，锁定后仍可用。</p></details></section></div><footer class="dgFooter"><span>以后可点控制栏的“遥控”重新显示连接码</span><button type="button" class="dgContinue">进入播放器</button></footer>';
   const rows=[['空格','播放 / 暂停','dgSpace'],['←　→','后退 / 前进 0.5 秒','dgArrows'],['S','搜索歌曲'],['P','按歌手选歌'],['M','我的歌单'],['F','全屏显示'],['L','锁定控制栏']];
   const list=dialog.querySelector('.dgKeys');
   for(const [key,label,cls]of rows){const row=document.createElement('div');row.className='dgKey '+(cls||'');row.setAttribute('role','listitem');const cap=document.createElement('kbd'),text=document.createElement('span');cap.textContent=key;text.textContent=label;row.append(cap,text);list.append(row);}
@@ -71,12 +71,8 @@
   dialog.addEventListener('close',()=>{window.removeEventListener('juzi-music-account-change',render);if(ownedLogin)void music.accountAction('cancel-login');},{once:true});
  }
  function start(){
-  shortcutCorner();
-  const splash=document.getElementById('splash');
-  if(!splash||getComputedStyle(splash).display==='none'){show();return;}
-  const observer=new MutationObserver(()=>{if(getComputedStyle(splash).display==='none'){observer.disconnect();show();}});
-  observer.observe(splash,{attributes:true,attributeFilter:['style','class','hidden']});
-  window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+  if(isDesktop())shortcutCorner();else document.getElementById('helpBtn').hidden=true;
+  document.getElementById('helpBtn').onclick=show;
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();

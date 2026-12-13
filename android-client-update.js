@@ -2,6 +2,7 @@
 (function(){
   'use strict';
   const ua=navigator.userAgent;
+  if(ua.includes('JuziPreview'))return;
   if(!/Android/i.test(ua)||(!/\bwv\b|JuziRemote\//i.test(ua)))return;
   const version=Number(ua.match(/JuziRemote\/[^ ]+ Code\/(\d+)/)?.[1]||0);
   const host=document.querySelector('.remoteApp .rPanels')||document.querySelector('.box .foot');

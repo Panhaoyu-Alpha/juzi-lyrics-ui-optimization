@@ -9,7 +9,7 @@
   ['珊瑚','酒红','#F5A3AC','#963F4C'],['鸢尾','靛蓝','#B8B8F3','#514B92']
  ];
  const valid=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
- const defaultColor=(role,theme)=>role==='stage'?'#FFFFFF':theme==='day'?'#000000':theme==='white'?'#FFFFFF':'#FFE66A';
+ const defaultColor=(role,theme)=>role==='stage'?'#FF9856':theme==='day'?'#000000':theme==='white'?'#FFFFFF':'#FFE66A';
  function apply(target,style){
   if(valid(style.lyricColor)){target.dataset.lyricColor=style.lyricColor.toUpperCase();target.style.setProperty('--juzi-lyric-color',style.lyricColor.toUpperCase());}
   else{delete target.dataset.lyricColor;target.style.removeProperty('--juzi-lyric-color');}

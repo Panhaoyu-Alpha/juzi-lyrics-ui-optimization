@@ -27,7 +27,7 @@
   if(!settings)return;
   const START_LEAD=.5;
   const panel=document.createElement('details');panel.className='taskbarSync';
-  panel.innerHTML=`<summary>🍊 酷狗音乐同步 · TaskbarLyrics</summary>
+  panel.innerHTML=`<summary>${juziIcon('equalizer')} 酷狗音乐同步 · TaskbarLyrics</summary>
     <label class="syncSwitch">启用同步<input id="kgSyncEnabled" type="checkbox"></label>
     <p id="kgSyncStatus" role="status">已关闭，使用原有手动模式</p>
     <div id="kgSyncOptions" hidden>

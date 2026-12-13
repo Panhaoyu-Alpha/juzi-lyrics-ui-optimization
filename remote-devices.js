@@ -234,7 +234,7 @@
         info.append(name,status);
         const preview=document.createElement('button');preview.type='button';preview.className='rDevicePreview';preview.textContent=row.primary?'预览中':'预览';
         preview.setAttribute('aria-pressed',String(row.primary));preview.onclick=()=>group.setPrimary(row.id);
-        const remove=document.createElement('button');remove.type='button';remove.className='rDeviceRemove';remove.textContent='×';
+        const remove=document.createElement('button');remove.type='button';remove.className='rDeviceRemove';remove.innerHTML=juziIcon('close');
         remove.disabled=rows.length===1;remove.setAttribute('aria-label','移除设备 '+(row.name||row.id));remove.onclick=()=>group.remove(row.id);
         item.append(check,info,preview,remove);list.append(item);
       }

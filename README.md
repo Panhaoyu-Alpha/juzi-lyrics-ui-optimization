@@ -1,6 +1,72 @@
 # 桔子好声音歌词播放器
 
-当前网站版本：2026.12.12.5。主入口：https://juzi-lyrics.pages.dev/ 。旧客户端兼容入口：https://juzi-lyrics-studio.pages.dev/ 。两个入口均属于桔子好声音。
+本次交付为 **2026.12.13.2-preview**，基于 `2343701`。本地部署、播放器源码和构建方法在本仓库中。原站、小程序和发布签名独立管理。
+
+## 开始使用
+
+- **Windows x64** 解压 Juzi 文件夹，双击 `Start.cmd` 打开本机 H5。按空格播放或暂停，S 搜索，P 按歌手点歌，M 打开我的歌单，F 切换全屏。更多说明见 [Windows 使用说明](deploy/Windows.md)。
+- **Android 2.0** 安装测试 APK 后选择「本机显示歌词」或「扫码连接主机」。沿用 Java WebView，播放器与遥控器使用 Material 3 风格的控件、配色和 Material Symbols Rounded 图标。H5 桌面遵循 WinUI 3 设计语言，使用微软 Fluent System Icons 图标，两套资源与许可随包提供。
+- **电脑与 APK 配对** 请先关掉普通启动窗口，运行 `Start-With-Android.cmd`。打开右上角「手机遥控」，在客户端扫码或手动输入设备码。该模式会把同步消息发给原站 `juzi-lyrics.pages.dev` 的在线中继，依赖原站可用性。
+- **云环境预览** 主机与同站网页遥控器使用自带中继，打开「手机遥控」扫码即可。手机也必须能访问该预览。此房间与 Android 客户端默认连接的原站房间相互独立。独立服务只保留内存房间，重启会断开连接。多人跨设备活动需要各设备都能访问的 HTTPS 站点。
+
+曲库含 1,933 条同步歌词，不含歌曲录音。首次打开会停在 Beyond 的《海阔天空》。在线音乐、听歌识曲与微信身份服务需另行配置。独立部署默认使用网页观众房间，关闭微信小程序桥接。
+
+## WinUI 3 风格的 H5 界面
+
+Windows 使用浏览器呈现深色页面。桌面宽窗口的左侧导航可切换正在播放、歌手点歌、我的歌单和设置。点击左上角菜单按钮可收起或展开导航，偏好保存在本机。缩小到不足 800 像素宽或不足 480 像素高时，常用命令回到顶部及底部工具栏。
+
+- 按 Ctrl+K 或 S 搜索，用方向键选择，按回车点歌。Esc 关闭当前面板。
+- 在底部点击字号按钮，用滑块或加减按钮调整字号。设置页和播放器共用同一字号。
+- 左侧导航支持方向键切换焦点。按空格播放后会自动收起播放工具，点击歌词区恢复。
+- 图标来自 Microsoft Fluent UI System Icons 1.1.348，许可见 `licenses/line-icons.txt`。网页以 CSS 实现 WinUI 3 风格的材质与控件。
+
+## 新功能和修复
+
+「设置 → 排练助手」提供三个独立的本机开关，默认全部关闭。
+
+| 开关 | 开启后的效果 |
+| --- | --- |
+| 记住播放进度 | 下次回到上次的本地歌曲与时间点，保持暂停。关闭时清除进度。 |
+| 只显示三行歌词 | 仅显示当前句、上一句和下一句。 |
+| 间奏倒计时 | 两句相隔至少 8 秒时，在下一句开始前显示 5 秒倒数。 |
+
+底栏爱心可收藏到「我喜欢的歌」。修正了内嵌歌词按地址请求、LRC 时间偏移、拼音首字母搜索、无头像歌手缺失、零秒间隔被覆盖、编辑歌单改变播放队列、切歌后的旧计时器、冷启动扫码导入和关闭扫码后相机延迟启动等问题。
+
+## 从源码运行与构建
+
+建议安装 Node.js 24 和 npm，在仓库根目录执行以下命令。
+
+```sh
+npm ci --prefix deploy
+npm start --prefix deploy
+```
+
+默认地址为 `http://127.0.0.1:3000/`。可通过环境变量 `HOST` 和 `PORT` 指定监听地址。需要在下载页提供本机生成的独立测试包时，将 `JUZI_PREVIEW_APK` 设为 `1` 后再启动。
+
+- Windows 打包前解压官方 Node.js 24 Windows x64 版并核对 SHA-256，运行 `python3 deploy/package-windows.py /path/to/node-v24.14.0-win-x64 Juzi-Windows-x64.zip`。运行时及其许可证会随包复制。
+- Android 构建需要 Linux 或 WSL、JDK 17、Python 3、zip、Android SDK Platform 35 和 Build Tools 35.0.0。将 `ANDROID_HOME` 设为 SDK 目录后执行 `bash android-juzi/build.sh`。可通过 `BUILD_TOOLS`、`ANDROID_JAR` 和 `ECJ_JAR` 覆盖默认位置或选择 ECJ 编译器。
+- 默认产物 `android-juzi/build/juzi-preview.apk` 使用独立包名 `cn.juzi.remote.preview`、本地测试签名并停用自动更新，可与原版共存。请保留本地密钥以便更新同一测试安装。正式构建使用 `bash android-juzi/build.sh release`，产物 `juzi-unsigned.apk` 需要原发布者签名才能覆盖安装。源码包不含签名密钥。
+
+## 回归检查
+
+保持本机服务运行。在第二个终端从仓库根目录执行以下命令。Linux 默认使用 `/usr/bin/chromium`，Windows 默认使用 Edge。若路径不同，将 `JUZI_BROWSER` 设为浏览器可执行文件的绝对路径。
+
+```sh
+npm ci --prefix qa
+node --test qa/*.test.cjs juzi-mini-backend/test/*.test.mjs
+for suite in stage-player winui remote-interaction-fixes ui-live-sync logic-audit-regressions logic-audit-guardrails wechat-shake led-all-scenes-calibration led-all-scenes
+do
+    node "qa/$suite.cjs" || exit 1
+done
+```
+
+`stage-player` 与 `winui` 使用本机真实 WebSocket，其他浏览器测试隔离外部通信。仿真屏幕、模拟传感器与模拟账号结果无法验证实机安装、后台收音、微信授权、在线音乐播放和现场 LED 硬件。
+
+---
+
+## 原项目说明与历史发布记录
+
+以下记录对应上游版本 2026.12.12.5。原站为 https://juzi-lyrics.pages.dev/ ，兼容入口为 https://juzi-lyrics-studio.pages.dev/ 。本次预览未更改这两个站点。
 
 ## 功能
 

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12101A">
 <title>观众互动 · 主机控制台</title>
-<link rel="icon" href="../assets/icons/icon-192.png">
-<script src="assets/mqtt.min.js?v=20261212.1"></script>
-<script src="assets/qrcode.min.js?v=20261212.1"></script>
-<script src="assets/song_catalog.js?v=20261212.1"></script><script src="../font-manager.js?v=20261212.1"></script><script src="../special-effects.js?v=20261212.1"></script>
+<link rel="icon" href="../assets/icons/juzi.svg">
+<script src="assets/mqtt.min.js?v=20261213.1"></script>
+<script src="assets/qrcode.min.js?v=20261213.1"></script>
+<script src="assets/song_catalog.js?v=20261213.1"></script><script src="../font-manager.js?v=20261213.1"></script><script src="../special-effects.js?v=20261213.1"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-user-select:none; user-select:none; }
   html,body { height:100%; }
@@ -216,8 +216,12 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
 @media(max-width:650px){#songStage:not([hidden]){flex-basis:310px}}
 #songLine,#songPrev,#songNext{font-family:var(--lyric-font-family,system-ui,sans-serif)}#songStage>.songMeta,#songStage>#songPrev,#songStage>#songLine,#songStage>#songNext,#songStage>.songTools,#songStage>#songNote{position:relative;z-index:1}
 </style>
-<link rel="stylesheet" href="../special-effects.css?v=20261212.1"><link rel="stylesheet" href="../apple-skin.css?v=20261212.1"><script src="../apple-skin.js?v=20261212.1" defer></script>
-<link rel="stylesheet" href="../event-upgrade.css?v=20261212.1"><link rel="stylesheet" href="../mini-host-bridge.css?v=20261212.1"><script defer src="../mini-host-bridge.js?v=20261212.5"></script><link rel="stylesheet" href="../event-visuals.css?v=20261212.1"><script src="../event-visuals.js?v=20261212.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261212.1"><script src="../ui-foundation.js?v=20261212.1" defer></script><link rel="stylesheet" href="../live-shake-stage.css?v=20261212.1"><script src="../festival-background.js?v=20261212.1"></script><script src="../live-shake-stage.js?v=20261212.1"></script><link rel="stylesheet" href="../event-qr-layout.css?v=20261212.1"><script defer src="../event-qr-layout.js?v=20261212.1"></script><link rel="stylesheet" href="../festival-stage.css?v=20261212.1"></head>
+<link rel="stylesheet" href="../special-effects.css?v=20261213.1"><link rel="stylesheet" href="../apple-skin.css?v=20261213.1"><script src="../apple-skin.js?v=20261213.1" defer></script>
+<link rel="stylesheet" href="../event-upgrade.css?v=20261213.1"><link rel="stylesheet" href="../mini-host-bridge.css?v=20261213.1"><script defer src="../mini-host-bridge.js?v=20261213.1"></script><link rel="stylesheet" href="../event-visuals.css?v=20261213.1"><script src="../event-visuals.js?v=20261213.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261213.1"><script src="../ui-foundation.js?v=20261213.1" defer></script><link rel="stylesheet" href="../live-shake-stage.css?v=20261213.1"><script src="../festival-background.js?v=20261213.1"></script><script src="../live-shake-stage.js?v=20261213.1"></script><link rel="stylesheet" href="../event-qr-layout.css?v=20261213.1"><script defer src="../event-qr-layout.js?v=20261213.1"></script><link rel="stylesheet" href="../festival-stage.css?v=20261213.1"><link rel="icon" href="/assets/icons/juzi.svg">
+<script src="/platform.js?v=1213"></script>
+<link rel="stylesheet" href="/platform.css?v=1213">
+<link rel="stylesheet" href="/winui.css?v=1213.2">
+</head>
 <body class="apple-ui apple-event" data-brand="juzi">
 <header>
   <img class="logo" src="assets/logo.png" alt="桔子好声音">
@@ -266,7 +270,7 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
       <p class="historyNote">记录保存在主持端当前浏览器并按设备识别；换设备或清理浏览器数据会视为新观众。清空记录可恢复资格</p>
     </div>
     <section class="card songVoteCard" aria-labelledby="songVoteHeading">
-    <h2 id="songVoteHeading">🎶 观众点歌投票</h2>
+    <h2 id="songVoteHeading"><span data-glyph="list"></span> 观众点歌投票</h2>
     <p class="songVoteSummary">已收到 <b id="songVoteTotal">0</b> 票</p>
     <div class="songVoteToggleRow"><label><input id="songVoteEnabled" type="checkbox" checked> 开放观众点歌投票</label><span id="songVoteAvailability" class="songVoteAvailability">观众端显示投票区</span></div>
     <div class="songVoteToolbar"><span class="songVoteRoundStatus" id="songVoteRoundStatus">投票进行中</span><div class="songVoteActions"><button id="settleSongVotesBtn" type="button">结算投票</button><button id="clearSongVotesBtn" type="button">清空票数</button></div></div>
@@ -535,10 +539,10 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
       var t = document.createElement('span'); t.className = m.name ? 'id nick' : 'id'; t.textContent = m.name || id;
       li.appendChild(n); if(m.avatar){var avatar=document.createElement('img');avatar.className='miniParticipantAvatar';avatar.alt='';avatar.referrerPolicy='no-referrer';avatar.src=m.avatar;li.appendChild(avatar);} li.appendChild(t);
       if (inDraw) {
-        var b = document.createElement('span'); b.className = 'badge'; b.textContent = '已参与';
+        let b = document.createElement('span'); b.className = 'badge'; b.textContent = '已参与';
         li.appendChild(b);
       } else if (wonBefore) {
-        var b = document.createElement('span'); b.className = 'badge'; b.textContent = '中过奖';
+        let b = document.createElement('span'); b.className = 'badge'; b.textContent = '中过奖';
         li.appendChild(b);
       }
       memberList.appendChild(li);
@@ -567,7 +571,8 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
     ranked.forEach(function(entry, rank){
       var song = songById.get(Number(entry[0])); if (!song) return;
       var li = document.createElement('li'); li.style.setProperty('--rank', rank); if (entry[1] === highest) li.className = 'leader';
-      var badge = document.createElement('span'); badge.className = 'voteSongCount'; badge.textContent = (rank === 0 ? '👑 ' : '#' + (rank + 1) + ' ') + entry[1] + ' 票';
+      var badge = document.createElement('span'); badge.className = 'voteSongCount'; badge.textContent = (rank === 0 ? ' ' : '#' + (rank + 1) + ' ') + entry[1] + ' 票';
+      if(rank===0)badge.insertAdjacentHTML('afterbegin',juziIcon('crown'));
       var info = document.createElement('div'); info.className = 'voteSongInfo';
       var title = document.createElement('span'); title.className = 'voteSongTitle'; title.textContent = song.title;
       var artist = document.createElement('span'); artist.className = 'voteSongArtist'; artist.textContent = song.artist || '歌手未知';
@@ -635,7 +640,7 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
   }
 
   function connect(){
-    client = mqtt.connect(MQTT_URL, { username: MQTT_USER, password: MQTT_PASS, clientId: 'juziStageHost_' + room, clean: true, reconnectPeriod: 2000, connectTimeout: 8000 });
+    client = mqtt.connect(MQTT_URL, { room: room, username: MQTT_USER, password: MQTT_PASS, clientId: 'juziStageHost_' + room, clean: true, reconnectPeriod: 2000, connectTimeout: 8000 });
     client.on('connect', function(){
       setConn(true, '已连接 · 房间 ' + room);
       client.subscribe('juzi-stage-lucky/' + room + '/join', { qos: 1 });

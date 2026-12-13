@@ -18,7 +18,7 @@
   if(!selection||selection.owner!==clientId){if(choiceDialog?.open){choiceDialog.close();choiceReturnFocus?.focus?.();}choiceId='';return;}
   if(!choiceDialog){
    choiceDialog=document.createElement('dialog');choiceDialog.className='musicVersionPicker';choiceDialog.setAttribute('aria-label','选择音频版本');
-   choiceDialog.innerHTML='<header><div><small>音频版本</small><h2></h2></div><button type="button" data-choice-close aria-label="取消选择音频版本">×</button></header><p class="musicChoiceStatus" role="status" aria-live="polite"></p><div class="musicChoiceRows"></div><p class="musicChoiceHint">选好版本，音频与歌词加载完成后一起播放。</p>';
+   choiceDialog.innerHTML='<header><div><small>音频版本</small><h2></h2></div><button type="button" data-choice-close aria-label="取消选择音频版本">'+juziIcon('close')+'</button></header><p class="musicChoiceStatus" role="status" aria-live="polite"></p><div class="musicChoiceRows"></div><p class="musicChoiceHint">选好版本，音频与歌词加载完成后一起播放。</p>';
    document.body.append(choiceDialog);choiceDialog.querySelector('[data-choice-close]').onclick=()=>action('cancel-choice',{id:choiceId});
    choiceDialog.addEventListener('cancel',e=>{e.preventDefault();action('cancel-choice',{id:choiceId});});
   }

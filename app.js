@@ -1,24 +1,7 @@
-/* ===== 开屏动画 ===== */
-(function(){
-  const splash=document.querySelector('#splash');
-  const percentEl=document.querySelector('#splashPercent');
-  if(!splash)return;
-  // 百分比滚动
-  let p=0;
-  const timer=setInterval(()=>{
-    p+=Math.ceil((100-p)*0.15)+1;
-    if(p>=100){p=100;clearInterval(timer);}
-    if(percentEl)percentEl.textContent=p+'%';
-  },40);
-  // 4秒后淡出（动画3秒+署名展示1秒）
-  setTimeout(()=>{
-    splash.classList.add('hide');
-    setTimeout(()=>{splash.style.display='none';},700);
-  },4000);
-})();
-
 /* ===== 连接层：MQTT兼容shim（内部走Cloudflare Worker WebSocket，不依赖EMQX） ===== */
-const JUZI_RELAY_HOST=location.host || 'juzi-lyrics.pages.dev';
+// Only the opt-in Windows shortcut joins the same server as the packaged Android app.
+const pairedDesktop=location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).get('relay')==='juzi';
+const JUZI_RELAY_HOST=pairedDesktop?'juzi-lyrics.pages.dev':location.host;
 function createMqttShim(room){
   const obj={ connected:false };
   const listeners={};
@@ -39,7 +22,7 @@ function createMqttShim(room){
       }catch(e){}
     }
     const myGen=++gen;
-    const proto=location.protocol==='https:'?'wss:':'ws:';
+    const proto=pairedDesktop||location.protocol==='https:'?'wss:':'ws:';
     const wsurl=proto+'//'+JUZI_RELAY_HOST+'/ws?room='+encodeURIComponent(room);
     try{ ws=new WebSocket(wsurl); }catch(e){ if(myGen===gen)schedule(); return; }
     ws.onopen=()=>{ if(myGen!==gen)return; retry=0; obj.connected=true; emit('connect'); if(!isRemoteMode&&room===getFixedRoomId())requestPeerSnapshot(); };
@@ -55,18 +38,21 @@ function createMqttShim(room){
       if(!closed) schedule();
     };
   }
+  obj.connecting=()=>ws?.readyState===WebSocket.CONNECTING;
   obj.on=function(ev,cb){ (listeners[ev]||(listeners[ev]=[])).push(cb); };
   obj.subscribe=function(){};
   obj.publish=function(topic,msg){
     if(ws && ws.readyState===1){ try{ ws.send(msg); }catch(e){} }
   };
-  obj.end=function(){ closed=true; clearTimeout(reconnectTimer); if(ws){ try{ ws.onopen=null; ws.onmessage=null; ws.onerror=null; ws.onclose=null; ws.close(); }catch(e){} } };
+  obj.end=function(){ closed=true;obj.connected=false; clearTimeout(reconnectTimer); if(ws){ try{ ws.onopen=null; ws.onmessage=null; ws.onerror=null; ws.onclose=null; ws.close(); }catch(e){} } };
   obj.reconnect=function(){if(closed)return;clearTimeout(reconnectTimer);obj.connected=false;connectWs();};
   connectWs();
   return obj;
 }
 // 遥控器模式检测提前（主机端初始化要用它做守卫）
-let isRemoteMode=new URLSearchParams(location.search).has('remote');
+const requestedRoom=new URLSearchParams(location.search).get('remote');
+let isRemoteMode=requestedRoom!==null;
+if(isRemoteMode&&!/^[a-z0-9_-]{4,32}$/i.test(requestedRoom))location.replace('remote.html');
 
 let audio=document.querySelector('#audio');
 const playBtn=document.querySelector('#playBtn'), progress=document.querySelector('#progress');
@@ -99,18 +85,6 @@ setInterval(()=>{
   const now=new Date();
   const h=String(now.getHours()).padStart(2,'0');
   const m=String(now.getMinutes()).padStart(2,'0');
-  const el=document.querySelector('#endTime');
-  if(el)el.textContent=h+':'+m;
-  const days=['日','一','二','三','四','五','六'];
-  const dEl=document.querySelector('#endDate');
-  if(dEl)dEl.textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 星期'+days[now.getDay()];
-},1000);
-// 更新结束画面时间
-setInterval(()=>{
-  if(isRemoteMode)return;
-  const now=new Date();
-  const h=String(now.getHours()).padStart(2,'0');
-  const m=String(now.getMinutes()).padStart(2,'0');
   const endT=document.querySelector('#endTime');
   if(endT)endT.textContent=h+':'+m;
   const days=['日','一','二','三','四','五','六'];
@@ -118,7 +92,7 @@ setInterval(()=>{
   if(endD)endD.textContent=now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 星期'+days[now.getDay()];
 },1000);
 let hideTimer=null, seekFbTimer=null;
-let wakeLock=null;
+let wakeLock=null,wakeGeneration=0;
 
 /* ===== 全屏歌名渐隐 ===== */
 const titleSplash=document.querySelector('#titleSplash');
@@ -145,8 +119,8 @@ const mpPlayMode=document.querySelector('#mpPlayMode');
 const mpInterval=document.querySelector('#mpInterval');
 const mpAddFilter=document.querySelector('#mpAddFilter');
 
-let playlists=[];let isAutoPlaylistSwitch=false; // {id, name, songs:[{artist,title}], mode:'manual'|'auto', interval:3}
-let currentPlaylist=null;
+let playlists=[]; // {id, name, songs:[{artist,title}], mode:'manual'|'auto', interval:3}
+let currentPlaylist=null, editingPlaylist=null;
 let currentSongIndex=0;
 let playlistPlaying=false;
 let autoNextTimer=null;
@@ -168,11 +142,13 @@ const STORAGE_KEY='juzi_playlists';
 
 function fmt(t){if(!isFinite(t))return '00:00';let m=Math.floor(t/60),s=Math.floor(t%60);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
 function parseLRC(text){
-  const out=[]; const lines=text.split(/\r?\n/);
+  if(typeof text!=='string')return [];
+  const out=[],lines=text.split(/\r?\n/);
+  const offset=Number(text.match(/\[offset:([+-]?\d+)\]/i)?.[1]||0)/1000;
   for(const line of lines){
     const ms=[...line.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
     const lyric=line.replace(/\[[^\]]+\]/g,'').trim();
-    for(const m of ms){ if(lyric) out.push({t:Number(m[1])*60+Number(m[2]),text:lyric}); }
+    for(const m of ms){ if(lyric) out.push({t:Math.max(0,Math.round((Number(m[1])*60+Number(m[2])-offset)*1000)/1000),text:lyric}); }
   }
   return out.sort((a,b)=>a.t-b.t);
 }
@@ -238,7 +214,7 @@ function setupOnlineLrcSearch({input,toggle,list,renderLocal,onCandidate}){
           if(row.classList.contains('loading'))return;
           if(candidateController)candidateController.abort();
           const lyricController=new AbortController();candidateController=lyricController;
-          row.classList.add('loading');meta.textContent='正在获取歌词…';
+          const priorMeta=meta.textContent;row.classList.add('loading');meta.textContent='正在获取歌词…';
           try{
             const lyrics=await fetchOnlineLrcCandidate(item,lyricController.signal);
             if(lyricController.signal.aborted||token!==seq)return;
@@ -251,7 +227,11 @@ function setupOnlineLrcSearch({input,toggle,list,renderLocal,onCandidate}){
           }catch(error){
             if(error.name==='AbortError')return;
             meta.textContent=error.message||'获取歌词失败，请重试。';row.classList.remove('loading');
-          }finally{if(candidateController===lyricController)candidateController=null;}
+          }finally{
+            row.classList.remove('loading');
+            if(lyricController.signal.aborted)meta.textContent=priorMeta;
+            if(candidateController===lyricController)candidateController=null;
+          }
         });
         group.appendChild(row);
       });
@@ -287,7 +267,8 @@ function getDuration(){
 function buildLyrics(){
   const viewH=lyricsViewport.clientHeight;
   if(!current.lyrics.length){
-    lyricsTrack.innerHTML='<div class="lyricLine active"><img src="assets/logo.png" class="welcomeLogo" alt="桔子好声音"></div><div class="lyricSpacer" style="height:'+(viewH/2)+'px"></div>';
+    lyricsTrack.innerHTML='<div class="emptyStage"><button type="button" id="chooseTrack">'+juziIcon('search')+(current.title?'暂无歌词，重新选歌':'选择歌曲')+'</button></div>';
+    lyricsTrack.querySelector('button').onclick=()=>{if(searchPanel.classList.contains('hiddenBar'))toggleSearch();};
     lyricsTrack.style.transform='translateY('+(viewH/2-30)+'px)';
     return;
   }
@@ -300,22 +281,20 @@ function buildLyrics(){
 }
 function scrollLyrics(){
   window.JuziEffects?.render(lyricsViewport,current.title,current.artist,getCurTime(),isPlaying());
-  if(!current.lyrics.length)return;
+  if(!current.lyrics.length||dragState.dragging&&dragState.moved)return;
   const t=window.JuziScreenStyle?.displayTime(getCurTime())??getCurTime();
   let idx=0;
   for(let i=0;i<current.lyrics.length;i++){if(current.lyrics[i].t<=t)idx=i;else break;}
   const lines=lyricsTrack.children;
-  for(let i=0;i<lines.length;i++){
-    if(!lines[i].classList.contains('lyricLine'))continue;
-    lines[i].classList.remove('active','near');
-    const lineIdx=Number(lines[i].dataset.idx);
-    if(lineIdx===idx)lines[i].classList.add('active');
-    else if(Math.abs(lineIdx-idx)===1)lines[i].classList.add('near');
+  const active=lines[idx];
+  if(!active?.classList.contains('active')){
+    lyricsTrack.querySelectorAll('.active,.near').forEach(n=>n.classList.remove('active','near'));
+    active?.classList.add('active');
+    if(idx>0)lines[idx-1].classList.add('near');
+    if(idx+1<current.lyrics.length)lines[idx+1].classList.add('near');
   }
-  const active=lyricsTrack.querySelector('.lyricLine.active');
   if(active){
-    // 当前句上移，下方留出更多后续歌词预览空间。
-    const targetY=Math.max(lyricsViewport.clientHeight*.12,lyricsViewport.clientHeight*.34-active.offsetHeight/2);
+    const targetY=Math.max(lyricsViewport.clientHeight*.12,lyricsViewport.clientHeight*.5-active.offsetHeight/2);
     const ty=-(active.offsetTop)+targetY;
     lyricsTrack.style.transform=`translateY(${ty}px)`;
   }
@@ -323,7 +302,10 @@ function scrollLyrics(){
 function updateUI(){
   const dur=getDuration(), cur=getCurTime();
   progress.value=dur?(cur/dur*100):0;
-  timeEl.textContent=`${fmt(cur)} / ${fmt(dur)}`;
+  const label=fmt(cur)+' / '+fmt(dur);
+  if(timeEl.textContent!==label)timeEl.textContent=label;
+  progress.setAttribute('aria-valuetext',label);
+  window.JuziStage?.update(current,cur,dur);
   scrollLyrics();
 }
 
@@ -344,10 +326,17 @@ function scheduleEndScreen(){
     lyricsViewport.style.opacity='0';
   },10000);
 }
+function paintPlay(playing){
+  const label=playing?'暂停':'播放';
+  playBtn.innerHTML=juziIcon(playing?'pause':'play');
+  playBtn.setAttribute('aria-label',label);
+  playBtn.title=label+' (空格)';
+}
+paintPlay(false);
 function startVirt(){
   revealLyrics();
-  if(virtTimer)return;
-  virtPlaying=true; playBtn.textContent='Ⅱ';
+  if(virtTimer||!getDuration())return;
+  virtPlaying=true; paintPlay(true);
   let last=performance.now();
   virtTimer=setInterval(()=>{
     const now=performance.now();
@@ -358,26 +347,23 @@ function startVirt(){
       if(eventSongEnd){stopVirt();updateUI();endEventSong("ended");return;}
       // 10秒后显示结束画面
       scheduleEndScreen();
-      // 歌单自动播放模式：播完自动切下一首
-      if(playlistPlaying&&currentPlaylist&&currentPlaylist.mode==='auto'){
-        stopVirt();
-        const interval=(currentPlaylist.interval||3)*1000;
-        setTimeout(()=>nextSong(),interval);
-      }else{
-        stopVirt();
-      }
+      stopVirt();
+      showControls();
+      scheduleNextSong();
     }
     updateUI();
   },80);
 }
 function stopVirt(){
   if(virtTimer){clearInterval(virtTimer);virtTimer=null;}
-  virtPlaying=false; playBtn.textContent='▶';
+  virtPlaying=false; paintPlay(false);
   window.JuziEffects?.render(lyricsViewport,current.title,current.artist,getCurTime(),false);
+  document.getElementById('cueCount')?.setAttribute('hidden','');
   releaseScreenOn();
 }
 function isPlaying(){return hasAudio()?!audio.paused:virtPlaying;}
 function doPlay(){
+  cancelNextSong();
   if(!syncInRemoteCall)syncRemoteUntil=0;
   window.JuziExternalSync?.manual("播放歌词");
   const eventPanel=document.querySelector('#eventLuckyHostPanel');
@@ -388,7 +374,11 @@ function doPlay(){
 
   // 隐藏结束画面
   revealLyrics();
-  if(hasAudio()){audio.play().catch(()=>{});}
+  if(!hasAudio()&&!getDuration()){
+    if(!current.title&&searchPanel.classList.contains('hiddenBar'))toggleSearch();
+    return;
+  }
+  if(hasAudio()){audio.play().catch(()=>{if(!isPlaying())releaseScreenOn();});}
   else{
     if(!eventSongEnd && virtTime>=getDuration()-0.5)virtTime=0;
     startVirt();
@@ -407,6 +397,7 @@ function togglePlay(){
   doPlay();resetHideTimer();
 }
 function seekBy(sec){
+  cancelNextSong();
   if(window.JuziFolia?.active){window.JuziFolia.command('seek',getCurTime()+sec);return;}
   if(!syncInRemoteCall)syncRemoteUntil=0;
   window.JuziExternalSync?.manual("调整歌词进度");
@@ -432,12 +423,15 @@ function seekToLyric(position){
 /* ===== 屏幕常亮（防止手机息屏） ===== */
 async function keepScreenOn(){
   try{
-    if(navigator.wakeLock){
-      wakeLock=await navigator.wakeLock.request('screen');
+    if(navigator.wakeLock&&(!wakeLock||wakeLock.released)){
+      const generation=++wakeGeneration;
+      const lock=await navigator.wakeLock.request('screen');
+      if(generation===wakeGeneration)wakeLock=lock;else await lock.release();
     }
   }catch(e){}
 }
 function releaseScreenOn(){
+  wakeGeneration++;
   if(wakeLock){try{wakeLock.release();}catch(e){}wakeLock=null;}
 }
 // 页面从后台切回前台时重新请求常亮
@@ -472,14 +466,16 @@ function toggleSearch(){
   if(!searchPanel.classList.contains('hiddenBar')){
     // 确保搜索栏在视口顶部，聚焦输入框，歌单滚到顶部
     window.scrollTo(0,0);
+    if(!localListEl.childElementCount)renderLocalList(filterInput.value);
     localListEl.scrollTop=0;
     setTimeout(()=>{if(!searchPanel.classList.contains('hiddenBar'))filterInput.focus();},100);
   }else{
-    filterInput.blur();
+    filterInput.blur();resetHideTimer();
   }
 }
 function hideControls(){
-  if(isPlaying()){
+  if(document.body.classList.contains('win-page'))return;
+  if(isPlaying()&&searchPanel.classList.contains('hiddenBar')&&!controls.querySelector(':focus-visible')&&!document.querySelector('dialog[open]')){
     setControlsVisible(false);
   }
 }
@@ -516,7 +512,7 @@ function onDragStart(y){
   dragState.pendingY=y;
   dragState.moved=false;
   dragState.startTime=getCurTime();
-  lastDragIdx=-1;
+  lastDragIdx=Number(lyricsTrack.querySelector('.active')?.dataset.idx??-1);
   if(hideTimer)clearTimeout(hideTimer);
   if(rafId){cancelAnimationFrame(rafId);rafId=null;}
 }
@@ -556,7 +552,7 @@ function doDragUpdate(){
     // 滚动到当前行
     const active=lines[idx];
     if(active){
-      const targetY=Math.max(lyricsViewport.clientHeight*.12,lyricsViewport.clientHeight*.34-active.offsetHeight/2);
+      const targetY=Math.max(lyricsViewport.clientHeight*.12,lyricsViewport.clientHeight*.5-active.offsetHeight/2);
       const ty=-(active.offsetTop)+targetY;
       lyricsTrack.style.transform=`translateY(${ty}px)`;
     }
@@ -588,7 +584,8 @@ function onDragEnd(){
   if(rafId){cancelAnimationFrame(rafId);rafId=null;}
   seekFeedback.classList.add('hidden');
   if(wasMoved){
-  endEventSong('changed');
+    cancelNextSong();
+    endEventSong('changed');
 
     const delta=(dragState.startY-dragState.lastY)*DRAG_SENSITIVITY;
     let newTime=dragState.startTime+delta;
@@ -650,9 +647,14 @@ window.JuziLyricCueSeek?.bind(lyricsTrack,{
 async function loadLocalLRC(song){
   // 兜底：lrc为空或路径不存在时，自动按 歌手 - 歌名.lrc 找文件
   const matching=localSongs.find(track=>track.title===song.title && track.artist===song.artist);
-  const paths=[song.lrc,matching?.lrc, 'lrc/'+song.artist+' - '+song.title+'.lrc'];
+  const paths=new Set([song.lrcText,song.lrc,matching?.lrc,'lrc/'+song.artist+' - '+song.title+'.lrc']);
   for(const p of paths){
-    if(!p)continue;
+    if(!p||typeof p!=='string')continue;
+    if(p.includes('\n')||/^\[\d+:/.test(p)){
+      const lines=parseLRC(p);
+      if(lines.length)return lines;
+      continue;
+    }
     try{
       const resp=await fetch(p,{cache:'no-cache'});
       if(!resp.ok)throw new Error('HTTP '+resp.status);
@@ -663,25 +665,27 @@ async function loadLocalLRC(song){
   try{return parseLRC(localStorage.getItem(onlineLrcCacheKey(song))||'');}catch(e){return [];}
 }
 async function setLocalTrack(song,options={}){
-  if(!options.musicOutput&&!options.externalSync&&!options.syncApply){const forwarded=window.JuziScreenLinks?.routeTrack(song,options);if(forwarded)return forwarded;}
-  if(!options.musicOutput&&!options.externalSync&&!options.syncApply&&window.JuziMusicOutput?.enabled())return window.JuziMusicOutput.requestTrack(song,options);
+  if(!options.startup&&!options.musicOutput&&!options.externalSync&&!options.syncApply){const forwarded=window.JuziScreenLinks?.routeTrack(song,options);if(forwarded)return forwarded;}
+  if(!options.startup&&!options.musicOutput&&!options.externalSync&&!options.syncApply&&window.JuziMusicOutput?.enabled())return window.JuziMusicOutput.requestTrack(song,options);
   window.JuziMusicOutput?.beforeTrackChange(options);
   if(!options.externalSync)window.JuziFolia?.stop();
-  if(!options.externalSync)window.JuziExternalSync?.manual("手动选歌");
+  if(!options.externalSync&&!options.startup)window.JuziExternalSync?.manual("手动选歌");
   endEventSong('changed');
   revealLyrics();
 
+  cancelNextSong();
   stopVirt(); virtTime=0;
   current={title:song.title,artist:song.artist,lyrics:[],duration:options.duration||0};
   const pendingTrack=current;
   window.JuziEffects?.render(lyricsViewport,current.title,current.artist,0,false);
   titleEl.textContent=current.title;
-  if(hasAudio()){audio.pause();audio.src='';}
-  playBtn.textContent='▶';
+  detachAudio();
+  paintPlay(false);
   buildLyrics();
   const incomingLyrics=Array.isArray(options.lyrics)?options.lyrics:await loadLocalLRC(song);
   if(current!==pendingTrack)return false;
   current.lyrics=incomingLyrics;
+  if(options.startup)virtTime=Math.max(0,Math.min(Number(options.position)||0,getDuration()));
   buildLyrics(); updateUI();
   window.JuziMusicOutput?.trackChanged();
   document.querySelector('#eventLuckyHostFrame')?.contentWindow?.controlJuziEvent?.({type:'remote-connect'});
@@ -689,7 +693,7 @@ async function setLocalTrack(song,options={}){
   searchPanel.classList.add('hiddenBar');
   showControls();
   // 切歌立刻显示全屏歌名
-  if(current.title&&current.title!==lastSplashTitle){
+  if(!options.startup&&current.title&&current.title!==lastSplashTitle){
     showTitleSplash(current.title,current.artist);
   }
   return true;
@@ -698,32 +702,33 @@ async function setLocalTrack(song,options={}){
 /* ===== 本地歌单 ===== */
 function renderLocalList(filter=''){
   const f=filter.trim().toLowerCase();
-  const list=f?localSongs.filter(s=>[s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(f)):localSongs;
+  const list=f?localSongs.filter(s=>[s.title,s.artist,s._py,...(s.aliases||[])].join(' ').toLowerCase().includes(f)):localSongs;
   if(!list.length){localListEl.innerHTML='<div class="resultMeta" style="padding:10px 0;color:#888">没有匹配的歌曲。</div>';return;}
-  localListEl.innerHTML='';
+  const rows=document.createDocumentFragment();
   for(const s of list){
-    const row=document.createElement('div');row.className='result';
-    row.innerHTML=`<div><div class="resultTitle">${s.title}</div><div class="resultMeta">${s.artist} · 本地LRC</div></div>`;
+    const row=document.createElement('button');row.type='button';row.className='result';
+    row.innerHTML=juziIcon('music')+'<span class="resultTitle"></span><span class="resultMeta"></span>';
+    row.querySelector('.resultTitle').textContent=s.title;
+    row.querySelector('.resultMeta').textContent=s.artist;
     row.onclick=()=>{
-    // 搜索选歌时停止歌单播放
-    if(playlistPlaying){
-      playlistPlaying=false;
-      if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}
-      playingListBtn.style.display='none';
-    }
-    setLocalTrack(s);
-  };
-    localListEl.appendChild(row);
+      stopPlaylist();
+      setLocalTrack(s);
+    };
+    rows.appendChild(row);
   }
+  localListEl.replaceChildren(rows);
 }
 async function loadLocalSongs(){
   try{
     const resp=await fetch('data/songs.json');
     if(!resp.ok)throw new Error('HTTP '+resp.status);
     localSongs=await resp.json();
-    renderLocalList();
+    if(!isRemoteMode){
+      filterInput.placeholder='搜索 '+localSongs.length+' 首歌曲、歌手或拼音首字母';
+      if(!searchPanel.classList.contains('hiddenBar'))renderLocalList(filterInput.value);
+    }
   }catch(e){
-    localListEl.innerHTML='<div class="resultMeta" style="padding:10px 0;color:#f36b0a">歌单加载失败：请用「启动播放器.bat」打开，不要直接双击index.html</div>';
+    localListEl.innerHTML='<div class="resultMeta" style="padding:10px 0;color:#f36b0a">歌单加载失败，请检查网络并刷新页面</div>';
   }
 }
 
@@ -731,9 +736,9 @@ async function loadLocalSongs(){
 // 有头像的主要歌手白名单
 const SINGER_WITH_AVATAR = ["陈奕迅","容祖儿","杨千嬅","邓紫棋","周柏豪","侧田","梁静茹","张惠妹","林俊杰","王菲","蔡依林","孙燕姿","郑秀文","陈慧娴","吴雨霏","五月天","张敬轩","A-Lin","谢安琪","周杰伦"];
 function getSingerList(){
-  const map={};
+  const map=Object.create(null);
   for(const s of localSongs){
-    if(!SINGER_WITH_AVATAR.includes(s.artist))continue;
+    if(!s.artist)continue;
     if(!map[s.artist])map[s.artist]=0;
     map[s.artist]++;
   }
@@ -742,26 +747,44 @@ function getSingerList(){
 
 function renderSingers(){
   const singers=getSingerList();
+  if(!currentSinger && singers.length)currentSinger=singers[0].name;
   singerScroll.innerHTML='';
   for(const s of singers){
-    const item=document.createElement('div');
+    const item=document.createElement('button');
+    item.type='button';
+    item.setAttribute('aria-pressed',String(currentSinger===s.name));
     item.className='singerItem'+(currentSinger===s.name?' active':'');
-    item.innerHTML=`<img class="singerAvatar" src="assets/singers/${s.name}.jpg" alt="${s.name}" onerror="this.style.background='#333';this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%23333%22/><text x=%2250%22 y=%2260%22 text-anchor=%22middle%22 fill=%22%23888%22 font-size=%2230%22>${s.name[0]}</text></svg>'"><div class="singerName">${s.name}</div><div class="singerCount">${s.count}首</div>`;
+    item.innerHTML='<div class="singerName"></div><div class="singerCount"></div>';
+    item.firstChild.textContent=s.name;item.lastChild.textContent=s.count+'首';
+    const avatar=document.createElement(SINGER_WITH_AVATAR.includes(s.name)?'img':'span');
+    avatar.className='singerAvatar';
+    if(avatar.tagName==='IMG'){avatar.alt='';avatar.src='assets/singers/'+s.name+'.jpg';}
+    else avatar.textContent=s.name[0];
+    item.prepend(avatar);
     item.onclick=()=>selectSinger(s.name);
     singerScroll.appendChild(item);
   }
 }
+singerScroll?.addEventListener('wheel',event=>{
+  if(event.ctrlKey||event.shiftKey||event.deltaX||!event.deltaY)return;
+  const before=singerScroll.scrollLeft;
+  singerScroll.scrollLeft+=event.deltaY*(event.deltaMode===1?16:1);
+  if(singerScroll.scrollLeft!==before)event.preventDefault();
+},{passive:false});
 
 function selectSinger(name){
   currentSinger=name;
   // 更新歌手选中状态
   document.querySelectorAll('.singerItem').forEach(el=>{
-    el.classList.toggle('active',el.querySelector('.singerName').textContent===name);
+    const selected=el.querySelector('.singerName').textContent===name;
+    el.classList.toggle('active',selected);
+    el.setAttribute('aria-pressed',String(selected));
   });
   renderPlaylistSongs();
 }
 
 function renderPlaylistSongs(){
+  playlistSongs.scrollTop=0;
   if(!currentSinger){
     playlistSongs.innerHTML='<div class="playlistEmpty">请选择一位歌手</div>';
     return;
@@ -773,32 +796,39 @@ function renderPlaylistSongs(){
   }
   playlistSongs.innerHTML='';
   songs.forEach((s,i)=>{
-    const item=document.createElement('div');
+    const item=document.createElement('button');
     item.className='playlistSongItem';
-    item.innerHTML=`<div class="songIdx">${i+1}</div><div class="songInfo"><div class="songTitle">${s.title}</div><div class="songArtist">${s.artist}</div></div><div class="songPlay">▶</div>`;
+    item.innerHTML=`<div class="songIdx">${i+1}</div><div class="songInfo"><div class="songTitle">${s.title}</div><div class="songArtist">${s.artist}</div></div><div class="songPlay">${juziIcon('play')}</div>`;
     item.onclick=()=>{
-      setLocalTrack(s);
+      stopPlaylist();setLocalTrack(s);
       closePlaylist();
     };
     playlistSongs.appendChild(item);
   });
 }
 
-function openPlaylist(){
-  if(!localSongs.length){loadLocalSongs();}
-  renderSingers();
-  if(!currentSinger && getSingerList().length){currentSinger=getSingerList()[0].name;}
-  renderPlaylistSongs();
+async function openPlaylist(){
   playlistPanel.classList.add('show');
   playlistOverlay.classList.add('show');
   playlistPanel.classList.remove('hidden');
   playlistOverlay.classList.remove('hidden');
+  if(!localSongs.length){
+    playlistSongs.textContent='正在加载曲库…';
+    await catalogReady;
+    if(!localSongs.length)await loadLocalSongs();
+    if(!playlistPanel.classList.contains('show'))return;
+    if(!localSongs.length){playlistSongs.textContent='曲库加载失败，请重新打开重试';return;}
+  }
+  renderSingers();
+  renderPlaylistSongs();
+  singerScroll.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
 function closePlaylist(){
   playlistPanel.classList.remove('show');
   playlistOverlay.classList.remove('show');
   setTimeout(()=>{
+    if(playlistPanel.classList.contains('show'))return;
     playlistPanel.classList.add('hidden');
     playlistOverlay.classList.add('hidden');
   },350);
@@ -822,32 +852,41 @@ function showTitleSplash(title,artist){
 }
 
 /* ===== 我的歌单：存储 ===== */
-function loadPlaylists(){
+function storedArray(key){
   try{
-    const data=localStorage.getItem(STORAGE_KEY);
-    playlists=data?JSON.parse(data):[];
-  }catch(e){playlists=[];}
+    const data=JSON.parse(localStorage.getItem(key));
+    return Array.isArray(data)?data:[];
+  }catch{return [];}
+}
+function loadPlaylists(){
+  playlists=storedArray(STORAGE_KEY).filter(p=>p&&Array.isArray(p.songs));
 }
 function savePlaylists(){
   localStorage.setItem(STORAGE_KEY,JSON.stringify(playlists));
+  window.dispatchEvent(new Event('juzi-playlists'));
 }
 
 /* ===== 我的歌单：面板控制 ===== */
+let myPlaylistFrame, myPlaylistCloseTimer;
 function openMyPlaylist(){
+  clearTimeout(myPlaylistCloseTimer);
+  cancelAnimationFrame(myPlaylistFrame);
   loadPlaylists();
   renderPlaylistList();
   showMpView('list');
   myPlaylistPanel.classList.remove('hidden');
   myPlaylistOverlay.classList.remove('hidden');
-  requestAnimationFrame(()=>{
+  myPlaylistFrame=requestAnimationFrame(()=>{
     myPlaylistPanel.classList.add('show');
     myPlaylistOverlay.classList.add('show');
   });
 }
 function closeMyPlaylist(){
+  cancelAnimationFrame(myPlaylistFrame);
+  clearTimeout(myPlaylistCloseTimer);
   myPlaylistPanel.classList.remove('show');
   myPlaylistOverlay.classList.remove('show');
-  setTimeout(()=>{
+  myPlaylistCloseTimer=setTimeout(()=>{
     myPlaylistPanel.classList.add('hidden');
     myPlaylistOverlay.classList.add('hidden');
   },350);
@@ -870,14 +909,15 @@ function renderPlaylistList(){
     item.className='mpListItem';
     item.innerHTML=`
       <div class="mpListItemInfo">
-        <div class="mpListItemName">${pl.name}</div>
-        <div class="mpListItemMeta">${pl.songs.length}首 · ${pl.mode==='auto'?'自动':'手动'} · 间隔${pl.interval||3}秒</div>
+        <div class="mpListItemName"></div>
+        <div class="mpListItemMeta">${pl.songs.length}首 · ${pl.mode==='auto'?'自动':'手动'} · 间隔${pl.interval??3}秒</div>
       </div>
       <div class="mpListItemActions">
-        <button class="mpBtn small primary" data-act="play">▶</button>
-        <button class="mpBtn small" data-act="edit">✎</button>
-        <button class="mpBtn small danger" data-act="delete">🗑</button>
+        <button class="mpBtn small primary" data-act="play" aria-label="播放歌单">${juziIcon('play')}</button>
+        <button class="mpBtn small" data-act="edit" aria-label="编辑歌单">${juziIcon('edit')}</button>
+        <button class="mpBtn small danger" data-act="delete" aria-label="删除歌单">${juziIcon('trash')}</button>
       </div>`;
+    item.querySelector('.mpListItemName').textContent=pl.name;
     item.querySelector('[data-act="play"]').onclick=e=>{e.stopPropagation();playPlaylist(idx);};
     item.querySelector('[data-act="edit"]').onclick=e=>{e.stopPropagation();editPlaylist(idx);};
     item.querySelector('[data-act="delete"]').onclick=e=>{
@@ -902,20 +942,20 @@ function newPlaylist(){
   editPlaylist(playlists.length-1);
 }
 function editPlaylist(idx){
-  currentPlaylist=playlists[idx];
-  mpPlaylistName.value=currentPlaylist.name;
-  mpPlayMode.value=currentPlaylist.mode||'manual';
-  mpInterval.value=currentPlaylist.interval||3;
+  editingPlaylist=playlists[idx];
+  mpPlaylistName.value=editingPlaylist.name;
+  mpPlayMode.value=editingPlaylist.mode||'manual';
+  mpInterval.value=editingPlaylist.interval??3;
   renderEditSongs();
   showMpView('edit');
 }
 function renderEditSongs(){
   mpEditSongs.innerHTML='';
-  if(!currentPlaylist.songs.length){
+  if(!editingPlaylist.songs.length){
     mpEditSongs.innerHTML='<div style="text-align:center;color:#555;padding:30px;font-size:13px">歌单为空，点击"+ 添加歌曲"</div>';
     return;
   }
-  currentPlaylist.songs.forEach((s,i)=>{
+  editingPlaylist.songs.forEach((s,i)=>{
     const item=document.createElement('div');
     item.className='mpSongItem';
     item.innerHTML=`
@@ -924,23 +964,23 @@ function renderEditSongs(){
         <div class="mpSongTitle">${s.title}</div>
         <div class="mpSongArtist">${s.artist}</div>
       </div>
-      <button class="mpSongUp" title="上移">↑</button>
-      <button class="mpSongDown" title="下移">↓</button>
-      <button class="mpSongRemove" title="移除">✕</button>`;
+      <button class="mpSongUp" title="上移">${juziIcon('up')}</button>
+      <button class="mpSongDown" title="下移">${juziIcon('down')}</button>
+      <button class="mpSongRemove" title="移除">${juziIcon('close')}</button>`;
     item.querySelector('.mpSongUp').onclick=()=>{
       if(i>0){
-        [currentPlaylist.songs[i-1],currentPlaylist.songs[i]]=[currentPlaylist.songs[i],currentPlaylist.songs[i-1]];
+        [editingPlaylist.songs[i-1],editingPlaylist.songs[i]]=[editingPlaylist.songs[i],editingPlaylist.songs[i-1]];
         savePlaylists();renderEditSongs();
       }
     };
     item.querySelector('.mpSongDown').onclick=()=>{
-      if(i<currentPlaylist.songs.length-1){
-        [currentPlaylist.songs[i+1],currentPlaylist.songs[i]]=[currentPlaylist.songs[i],currentPlaylist.songs[i+1]];
+      if(i<editingPlaylist.songs.length-1){
+        [editingPlaylist.songs[i+1],editingPlaylist.songs[i]]=[editingPlaylist.songs[i],editingPlaylist.songs[i+1]];
         savePlaylists();renderEditSongs();
       }
     };
     item.querySelector('.mpSongRemove').onclick=()=>{
-      currentPlaylist.songs.splice(i,1);
+      editingPlaylist.songs.splice(i,1);
       savePlaylists();renderEditSongs();
     };
     mpEditSongs.appendChild(item);
@@ -956,8 +996,8 @@ function openAddSong(){
 function renderAddSongList(keyword){
   mpAddList.innerHTML='';
   const kw=keyword.trim().toLowerCase();
-  const addedKeys=new Set(currentPlaylist.songs.map(s=>s.artist+' - '+s.title));
-  const list=kw?localSongs.filter(s=>[s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(kw)):localSongs.slice(0,100);
+  const addedKeys=new Set(editingPlaylist.songs.map(s=>s.artist+' - '+s.title));
+  const list=kw?localSongs.filter(s=>[s.title,s.artist,s._py,...(s.aliases||[])].join(' ').toLowerCase().includes(kw)):localSongs.slice(0,100);
   list.forEach(s=>{
     const key=s.artist+' - '+s.title;
     const added=addedKeys.has(key);
@@ -968,10 +1008,10 @@ function renderAddSongList(keyword){
         <div class="mpSongTitle">${s.title}</div>
         <div class="mpSongArtist">${s.artist}</div>
       </div>
-      <span class="addBtn">${added?'✓':'+'}</span>`;
+      <span class="addBtn">${juziIcon(added?'check':'plus')}</span>`;
     if(!added){
       item.onclick=()=>{
-        currentPlaylist.songs.push({artist:s.artist,title:s.title});
+        editingPlaylist.songs.push({artist:s.artist,title:s.title});
         savePlaylists();
         renderAddSongList(mpAddFilter.value);
       };
@@ -983,68 +1023,59 @@ function renderAddSongList(keyword){
 /* ===== 我的歌单：播放 ===== */
 function playPlaylist(idx){
   const pl=playlists[idx];
-  if(!pl.songs.length){alert('歌单为空，请先添加歌曲');return;}
-  currentPlaylist=pl;
+  if(!pl?.songs.length){alert('歌单为空，请先添加歌曲');return;}
+  currentPlaylist={...pl,songs:pl.songs.slice()};
+  playingListBtn.style.display='';
   currentSongIndex=0;
   playlistPlaying=true;
   closeMyPlaylist();
   playSongInPlaylist();
 }
-function playSongInPlaylist(){
-  if(!currentPlaylist||!playlistPlaying)return;
-  const s=currentPlaylist.songs[currentSongIndex];
-  if(!s)return;
-  // 匹配歌曲
-  const match=localSongs.find(x=>x.artist===s.artist&&x.title===s.title);
-  if(match){
-    isAutoPlaylistSwitch=true;
-    setLocalTrack(match).then(ok=>{
-      if(ok!==false&&!isPlaying())doPlay();
-      isAutoPlaylistSwitch=false;
-    });
-  }else{
-    // 在线候选如果已有本机缓存歌词，也可加入自建歌单播放。
-    let cached=[];
-    try{cached=parseLRC(localStorage.getItem(onlineLrcCacheKey(s))||'');}catch(e){}
-    if(cached.length){
-      isAutoPlaylistSwitch=true;
-      setLocalTrack(s,{lyrics:cached}).then(ok=>{if(ok!==false&&!isPlaying())doPlay();isAutoPlaylistSwitch=false;});
-    }else nextSong();
-  }
+function cancelNextSong(){
+  clearTimeout(autoNextTimer);
+  autoNextTimer=null;
 }
-function nextSong(){
-  if(!currentPlaylist||!playlistPlaying)return;
-  if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}
-  currentSongIndex++;
-  if(currentSongIndex>=currentPlaylist.songs.length){
-    // 播完了
-    playlistPlaying=false;
+function stopPlaylist(){
+  cancelNextSong();
+  playlistPlaying=false;
+  playingListBtn.style.display='none';
+}
+function scheduleNextSong(){
+  cancelNextSong();
+  if(!playlistPlaying||currentPlaylist?.mode!=='auto')return;
+  autoNextTimer=setTimeout(nextSong,(currentPlaylist.interval??3)*1000);
+}
+async function playSongInPlaylist(){
+  cancelNextSong();
+  const list=currentPlaylist;
+  while(playlistPlaying&&list&&currentSongIndex<list.songs.length){
+    const index=currentSongIndex, entry=list.songs[index];
+    const match=localSongs.find(s=>s.artist===entry.artist&&s.title===entry.title);
+    let cached=[];
+    if(!match){
+      try{cached=parseLRC(entry.lrcText||localStorage.getItem(onlineLrcCacheKey(entry))||'');}catch{}
+      if(!cached.length){currentSongIndex++;continue;}
+    }
+    const ok=await setLocalTrack(match||entry,match?{}:{lyrics:cached});
+    if(ok===false||!playlistPlaying||currentPlaylist!==list||index!==currentSongIndex)return;
+    renderPlayingList();
+    if(!isPlaying()){doPlay();resetHideTimer();}
     return;
   }
-  playSongInPlaylist();
+  stopPlaylist();
+}
+function nextSong(){
+  if(!playlistPlaying)return;
+  currentSongIndex++;playSongInPlaylist();
 }
 function prevSong(){
-  if(!currentPlaylist||!playlistPlaying)return;
-  if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}
+  if(!playlistPlaying)return;
   currentSongIndex=Math.max(0,currentSongIndex-1);
   playSongInPlaylist();
 }
-// 歌词播完检测（虚拟时钟走到最后一行时间）
-function checkPlaylistEnd(){
-  if(!playlistPlaying||!currentPlaylist)return;
-  if(currentPlaylist.mode!=='auto')return;
-  if(!current.lyrics.length)return;
-  const lastTime=current.lyrics[current.lyrics.length-1].time;
-  if(virtTime>=lastTime+1){
-    const interval=(currentPlaylist.interval||3)*1000;
-    if(!autoNextTimer){
-      autoNextTimer=setTimeout(()=>nextSong(),interval);
-    }
-  }
-}
 
 /* ===== 我的歌单：扫码导入 ===== */
-let scanStream=null, scanRAF=null, scanRunning=false;
+let scanStream=null, scanRAF=null, scanRunning=false, scanGeneration=0;
 const scanModal=document.querySelector('#scanModal');
 const scanVideo=document.querySelector('#scanVideo');
 const scanCanvas=document.querySelector('#scanCanvas');
@@ -1056,22 +1087,31 @@ function openScan(){
   scanResult.textContent='';
   scanResult.className='scanResult';
   // 启动摄像头
+  const generation=++scanGeneration;
+  if(!navigator.mediaDevices?.getUserMedia){
+    scanResult.textContent='无法打开摄像头，请从相册选择二维码';
+    return;
+  }
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
-    .then(stream=>{
+    .then(async stream=>{
+      if(generation!==scanGeneration){stream.getTracks().forEach(track=>track.stop());return;}
       scanStream=stream;
       scanVideo.srcObject=stream;
       scanVideo.setAttribute('playsinline',true);
-      scanVideo.play();
+      await scanVideo.play();
+      if(generation!==scanGeneration)return;
       scanRunning=true;
       scanLoop();
     })
     .catch(err=>{
+      if(generation!==scanGeneration)return;
+      scanStream?.getTracks().forEach(track=>track.stop());
       scanResult.textContent='无法访问摄像头：'+err.message;
       scanResult.className='scanResult fail';
     });
 }
 function closeScan(){
-  scanRunning=false;
+  scanGeneration++;scanRunning=false;
   if(scanRAF)cancelAnimationFrame(scanRAF);
   if(scanStream){
     scanStream.getTracks().forEach(t=>t.stop());
@@ -1112,7 +1152,8 @@ function handleScanResult(data){
   if(!plData){
     scanResult.textContent='未识别到歌单二维码';
     scanResult.className='scanResult fail';
-    setTimeout(()=>{scanRunning=true;scanLoop();},1500);
+    const generation=scanGeneration;
+    setTimeout(()=>{if(generation===scanGeneration&&scanStream){scanRunning=true;scanLoop();}},1500);
     return;
   }
   // 解析歌单
@@ -1133,9 +1174,13 @@ function handleScanResult(data){
   if(!songs.length){
     scanResult.textContent='未匹配到任何歌曲';
     scanResult.className='scanResult fail';
-    setTimeout(()=>{scanRunning=true;scanLoop();},1500);
+    const generation=scanGeneration;
+    setTimeout(()=>{if(generation===scanGeneration&&scanStream){scanRunning=true;scanLoop();}},1500);
     return;
   }
+  scanRunning=false;
+  const generation=++scanGeneration;
+  scanStream?.getTracks().forEach(track=>track.stop());
   const pl={id:Date.now(),name,songs,mode:'auto',interval:3};
   playlists.push(pl);
   savePlaylists();
@@ -1144,6 +1189,7 @@ function handleScanResult(data){
   // 震动反馈（手机）
   if(navigator.vibrate)navigator.vibrate(200);
   setTimeout(()=>{
+    if(generation!==scanGeneration)return;
     closeScan();
     renderPlaylistList();
   },1500);
@@ -1155,12 +1201,15 @@ document.querySelector('#scanAlbumBtn').onclick=()=>scanAlbumInput.click();
 scanAlbumInput.onchange=e=>{
   const file=e.target.files[0];
   if(!file)return;
-  const img=new Image();
+  const img=new Image(),generation=scanGeneration;
   img.onload=()=>{
+    URL.revokeObjectURL(img.src);
+    if(scanGeneration!==generation)return;
     const c=document.createElement('canvas');
-    c.width=img.width;c.height=img.height;
+    const scale=Math.min(1,2048/Math.max(img.width,img.height));
+    c.width=img.width*scale;c.height=img.height*scale;
     const cx=c.getContext('2d');
-    cx.drawImage(img,0,0);
+    cx.drawImage(img,0,0,c.width,c.height);
     const imgData=cx.getImageData(0,0,c.width,c.height);
     const code=jsQR(imgData.data,imgData.width,imgData.height);
     if(code&&code.data){
@@ -1171,6 +1220,8 @@ scanAlbumInput.onchange=e=>{
     }
   };
   img.onerror=()=>{
+    URL.revokeObjectURL(img.src);
+    if(scanGeneration!==generation)return;
     scanResult.textContent='图片加载失败';
     scanResult.className='scanResult fail';
   };
@@ -1180,13 +1231,13 @@ scanAlbumInput.onchange=e=>{
 
 /* ===== 我的歌单：导出PNG（高分辨率 + 高度自适应 + 完整歌单） ===== */
 function exportPlaylistPNG(){
-  if(!currentPlaylist)return;
+  if(!editingPlaylist)return;
   // 高分辨率，宽度1440，高度根据歌曲数量自适应
   const W=1440;
   const topArea=620; // 顶部logo+标题区域
   const bottomArea=320; // 底部二维码+品牌区域
   const lineH=64; // 每行高度
-  const H=topArea + currentPlaylist.songs.length*lineH + bottomArea;
+  const H=topArea + editingPlaylist.songs.length*lineH + bottomArea;
 
   const canvas=document.createElement('canvas');
   canvas.width=W;canvas.height=H;
@@ -1204,9 +1255,9 @@ function exportPlaylistPNG(){
   ctx.fillRect(0,0,W,10);
 
   // 生成二维码数据
-  const plData=currentPlaylist.name+'||'+currentPlaylist.songs.map(s=>s.artist+' - '+s.title).join('||');
+  const plData=editingPlaylist.name+'||'+editingPlaylist.songs.map(s=>s.artist+' - '+s.title).join('||');
   const b64=btoa(unescape(encodeURIComponent(plData)));
-  const qrUrl='https://juzi-lyrics.pages.dev/#pl='+b64;
+  const qrUrl=new URL('/#pl='+b64,location.href).href;
 
   // 加载logo并绘制
   const logoImg=new Image();
@@ -1221,16 +1272,16 @@ function exportPlaylistPNG(){
     ctx.fillStyle='#fff';
     ctx.font='bold 72px sans-serif';
     ctx.textAlign='center';
-    ctx.fillText(currentPlaylist.name,W/2,100+logoH+100);
+    ctx.fillText(editingPlaylist.name,W/2,100+logoH+100);
 
     // 歌曲数量
     ctx.fillStyle='#888';
     ctx.font='40px sans-serif';
-    ctx.fillText(currentPlaylist.songs.length+' 首歌曲',W/2,100+logoH+170);
+    ctx.fillText(editingPlaylist.songs.length+' 首歌曲',W/2,100+logoH+170);
 
     // 歌曲列表（全部显示）
     ctx.textAlign='left';
-    currentPlaylist.songs.forEach((s,i)=>{
+    editingPlaylist.songs.forEach((s,i)=>{
       const y=topArea+i*lineH;
       // 序号
       ctx.fillStyle='#f36b0a';
@@ -1257,7 +1308,7 @@ function exportPlaylistPNG(){
 
     // 下载
     const link=document.createElement('a');
-    link.download=`${currentPlaylist.name}.png`;
+    link.download=`${editingPlaylist.name}.png`;
     link.href=canvas.toDataURL('image/png');
     link.click();
   };
@@ -1269,13 +1320,13 @@ function exportPlaylistPNG(){
     ctx.fillText('桔子好声音',W/2,200);
     ctx.fillStyle='#fff';
     ctx.font='bold 72px sans-serif';
-    ctx.fillText(currentPlaylist.name,W/2,320);
+    ctx.fillText(editingPlaylist.name,W/2,320);
     ctx.fillStyle='#888';
     ctx.font='40px sans-serif';
-    ctx.fillText(currentPlaylist.songs.length+' 首歌曲',W/2,400);
+    ctx.fillText(editingPlaylist.songs.length+' 首歌曲',W/2,400);
     // 直接下载
     const link=document.createElement('a');
-    link.download=`${currentPlaylist.name}.png`;
+    link.download=`${editingPlaylist.name}.png`;
     link.href=canvas.toDataURL('image/png');
     link.click();
   };
@@ -1284,11 +1335,11 @@ function exportPlaylistPNG(){
 
 /* ===== 我的歌单：单独导出二维码 ===== */
 function exportPlaylistQR(){
-  if(!currentPlaylist)return;
+  if(!editingPlaylist)return;
   // 生成二维码数据
-  const plData=currentPlaylist.name+'||'+currentPlaylist.songs.map(s=>s.artist+' - '+s.title).join('||');
+  const plData=editingPlaylist.name+'||'+editingPlaylist.songs.map(s=>s.artist+' - '+s.title).join('||');
   const b64=btoa(unescape(encodeURIComponent(plData)));
-  const qrUrl='https://juzi-lyrics.pages.dev/#pl='+b64;
+  const qrUrl=new URL('/#pl='+b64,location.href).href;
 
   // 正方形画布，二维码居中
   const S=1080;
@@ -1317,12 +1368,12 @@ function exportPlaylistQR(){
     ctx.fillStyle='#fff';
     ctx.font='bold 56px sans-serif';
     ctx.textAlign='center';
-    ctx.fillText(currentPlaylist.name,S/2,100+logoH+80);
+    ctx.fillText(editingPlaylist.name,S/2,100+logoH+80);
 
     // 提示文字
     ctx.fillStyle='#888';
     ctx.font='32px sans-serif';
-    ctx.fillText('扫码导入歌单 · '+currentPlaylist.songs.length+'首',S/2,100+logoH+140);
+    ctx.fillText('扫码导入歌单 · '+editingPlaylist.songs.length+'首',S/2,100+logoH+140);
 
     // 二维码（居中，大尺寸）
     const qrSize=500;
@@ -1356,7 +1407,7 @@ function exportPlaylistQR(){
 
     // 下载
     const link=document.createElement('a');
-    link.download=`${currentPlaylist.name}_二维码.png`;
+    link.download=`${editingPlaylist.name}_二维码.png`;
     link.href=canvas.toDataURL('image/png');
     link.click();
   };
@@ -1368,7 +1419,7 @@ function exportPlaylistQR(){
     ctx.fillText('桔子好声音',S/2,150);
     ctx.fillStyle='#fff';
     ctx.font='bold 56px sans-serif';
-    ctx.fillText(currentPlaylist.name,S/2,250);
+    ctx.fillText(editingPlaylist.name,S/2,250);
 
     const qrSize=500;
     const qrX=(S-qrSize)/2;
@@ -1392,7 +1443,7 @@ function exportPlaylistQR(){
     }catch(e){}
 
     const link=document.createElement('a');
-    link.download=`${currentPlaylist.name}_二维码.png`;
+    link.download=`${editingPlaylist.name}_二维码.png`;
     link.href=canvas.toDataURL('image/png');
     link.click();
   };
@@ -1400,11 +1451,18 @@ function exportPlaylistQR(){
 }
 
 /* ===== 事件绑定 ===== */
+function detachAudio(){
+  if(!hasAudio())return;
+  audio.pause();
+  const src=audio.getAttribute('src');
+  audio.removeAttribute('src');audio.load();
+  if(src.startsWith('blob:'))URL.revokeObjectURL(src);
+}
 function bindCoreAudio(element){
  element.addEventListener('timeupdate',()=>{if(audio===element&&hasAudio())updateUI();});
- element.addEventListener('play',()=>{if(audio===element){playBtn.textContent='Ⅱ';resetHideTimer();}});
- element.addEventListener('pause',()=>{if(audio===element&&hasAudio()){playBtn.textContent='▶';showControls();releaseScreenOn();}});
- element.addEventListener('ended',()=>{if(audio!==element)return;const eventSong=!!eventSongEnd;endEventSong('ended');playBtn.textContent='▶';showControls();releaseScreenOn();if(!eventSong)scheduleEndScreen();});
+ element.addEventListener('play',()=>{if(audio===element){paintPlay(true);resetHideTimer();}});
+ element.addEventListener('pause',()=>{if(audio===element&&hasAudio()){paintPlay(false);showControls();releaseScreenOn();updateUI();}});
+ element.addEventListener('ended',()=>{if(audio!==element)return;const eventSong=!!eventSongEnd;endEventSong('ended');paintPlay(false);showControls();releaseScreenOn();updateUI();if(!eventSong){scheduleEndScreen();scheduleNextSong();}});
 }
 bindCoreAudio(audio);
 function adoptPreparedAudio(element){
@@ -1416,6 +1474,7 @@ function adoptPreparedAudio(element){
 
 playBtn.onclick=togglePlay;
 progress.oninput=()=>{
+  cancelNextSong();
   window.JuziExternalSync?.manual("拖动进度条");
   endEventSong('changed');
   revealLyrics();
@@ -1423,7 +1482,7 @@ progress.oninput=()=>{
   const dur=getDuration();if(!dur)return;
   const t=Number(progress.value)/100*dur;
   if(hasAudio())audio.currentTime=t;else virtTime=t;
-  scrollLyrics();
+  updateUI();
 };
 progress.addEventListener('pointerdown',()=>{if(hideTimer)clearTimeout(hideTimer);});
 progress.addEventListener('pointerup',resetHideTimer);
@@ -1468,13 +1527,12 @@ closeMyPlaylistBtn.onclick=closeMyPlaylist;
 myPlaylistOverlay.onclick=closeMyPlaylist;
 myPlaylistPanel.addEventListener('click',e=>e.stopPropagation());
 function clearCurrentLyrics(skipConfirm=false){
-  window.JuziExternalSync?.manual("清空歌词");
-  endEventSong('changed');
-
-  if(!current.lyrics.length)return;
+  if(!current.title&&!current.lyrics.length&&!hasAudio()){stopPlaylist();return;}
   if(skipConfirm||confirm('确定清空当前歌词？')){
-    window.JuziMusicOutput?.stop();
-    if(isPlaying())togglePlay();
+    window.JuziExternalSync?.manual("清空歌词");
+    endEventSong('changed');
+    stopPlaylist();window.JuziMusicOutput?.stop();window.JuziFolia?.stop();
+    stopVirt();detachAudio();virtTime=0;
     current={title:'',artist:'',lyrics:[]};
     revealLyrics();
     clearTimeout(titleSplashTimer);clearTimeout(titleSplashHideTimer);
@@ -1483,6 +1541,7 @@ function clearCurrentLyrics(skipConfirm=false){
     titleEl.textContent='未选择歌曲';
     buildLyrics();
     updateUI();
+    showControls();
   }
 }
 document.querySelector('#clearBtn').onclick=e=>{e.stopPropagation();clearCurrentLyrics();};
@@ -1495,38 +1554,38 @@ document.querySelector('#closeScanBtn').onclick=closeScan;
 // 歌单编辑
 document.querySelector('#mpBackBtn').onclick=()=>{showMpView('list');renderPlaylistList();};
 document.querySelector('#mpSaveNameBtn').onclick=()=>{
-  if(currentPlaylist){
-    currentPlaylist.name=mpPlaylistName.value.trim()||'未命名';
+  if(editingPlaylist){
+    editingPlaylist.name=mpPlaylistName.value.trim()||'未命名';
     savePlaylists();
     alert('歌单名称已保存');
   }
 };
 document.querySelector('#mpAddSongBtn').onclick=openAddSong;
 document.querySelector('#mpPlayBtn').onclick=()=>{
-  const idx=playlists.findIndex(p=>p.id===currentPlaylist.id);
+  const idx=playlists.findIndex(p=>p.id===editingPlaylist.id);
   if(idx>=0){closeMyPlaylist();playPlaylist(idx);}
 };
 document.querySelector('#mpExportPngBtn').onclick=exportPlaylistPNG;
 document.querySelector('#mpExportQrBtn').onclick=exportPlaylistQR;
 document.querySelector('#mpDeleteBtn').onclick=()=>{
-  if(currentPlaylist&&confirm(`确定删除歌单"${currentPlaylist.name}"？`)){
-    const idx=playlists.findIndex(p=>p.id===currentPlaylist.id);
+  if(editingPlaylist&&confirm(`确定删除歌单"${editingPlaylist.name}"？`)){
+    const idx=playlists.findIndex(p=>p.id===editingPlaylist.id);
     if(idx>=0)playlists.splice(idx,1);
     savePlaylists();
     showMpView('list');
     renderPlaylistList();
   }
 };
-mpPlayMode.onchange=()=>{if(currentPlaylist){currentPlaylist.mode=mpPlayMode.value;savePlaylists();}};
-mpInterval.onchange=()=>{if(currentPlaylist){currentPlaylist.interval=Number(mpInterval.value)||3;savePlaylists();}};
+mpPlayMode.onchange=()=>{if(editingPlaylist){editingPlaylist.mode=mpPlayMode.value;savePlaylists();}};
+mpInterval.onchange=()=>{if(editingPlaylist){editingPlaylist.interval=mpInterval.value===''?3:Math.max(0,Math.min(30,Math.round(Number(mpInterval.value))));mpInterval.value=editingPlaylist.interval;savePlaylists();}};
 
 // 添加歌曲
 document.querySelector('#mpAddBackBtn').onclick=()=>{showMpView('edit');renderEditSongs();};
-  setupOnlineLrcSearch({input:filterInput,toggle:document.querySelector('#mainOnlineSearch'),list:localListEl,renderLocal:renderLocalList,onCandidate:({track,lines})=>setLocalTrack(track,{lyrics:lines})});
+  setupOnlineLrcSearch({input:filterInput,toggle:document.querySelector('#mainOnlineSearch'),list:localListEl,renderLocal:renderLocalList,onCandidate:({track,lines})=>{stopPlaylist();return setLocalTrack(track,{lyrics:lines});}});
   setupOnlineLrcSearch({input:mpAddFilter,toggle:document.querySelector('#playlistOnlineSearch'),list:mpAddList,renderLocal:renderAddSongList,onCandidate:({track})=>{
-    if(!currentPlaylist)return;
-    const exists=currentPlaylist.songs.some(song=>song.artist===track.artist&&song.title===track.title);
-    if(!exists){currentPlaylist.songs.push({artist:track.artist,title:track.title});savePlaylists();renderAddSongList(mpAddFilter.value);}
+    if(!editingPlaylist)return;
+    const exists=editingPlaylist.songs.some(song=>song.artist===track.artist&&song.title===track.title);
+    if(!exists){editingPlaylist.songs.push({artist:track.artist,title:track.title});savePlaylists();renderAddSongList(mpAddFilter.value);}
   }});
 filterInput.addEventListener('focus',()=>{if(hideTimer)clearTimeout(hideTimer);});
 filterInput.addEventListener('blur',()=>resetHideTimer());
@@ -1659,10 +1718,16 @@ unlockBtn.onclick=e=>{e.stopPropagation();setLocked(false);};
 
 /* ===== 电脑键盘快捷键 ===== *//* ===== 电脑键盘快捷键 ===== */
 document.addEventListener('keydown',e=>{
-  if(isRemoteMode)return;
+  if(isRemoteMode||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.isContentEditable||e.target.closest('dialog'))return;
+  if(e.key==='Escape'){
+    if(!scanModal.classList.contains('hidden')){closeScan();return;}
+    if(!remotePairPanel.classList.contains('hidden')){closeRemotePairBtn.click();return;}
+    if(!playingListPanel.classList.contains('hidden')){hidePlayingList();return;}
+    if(!searchPanel.classList.contains('hiddenBar')){toggleSearch();return;}
+  }
   // 输入框聚焦时不触发快捷键
   const tag=e.target.tagName;
-  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+  if(e.key!=='Escape'&&(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(e.key===' '&&tag==='BUTTON'&&e.target.matches(':focus-visible'))))return;
 
   switch(e.key){
     case ' ':
@@ -1718,15 +1783,16 @@ document.addEventListener('keydown',e=>{
 /* ===== 初始化 ===== */
 applyFontSize('38');
 loadPlaylists();
-loadLocalSongs();
+const catalogReady=loadLocalSongs();
 buildLyrics();
 updateUI();
 
 /* ===== 扫码导入歌单（URL hash #pl=base64） ===== */
-(function checkImportFromUrl(){
+(async function checkImportFromUrl(){
   const hash=location.hash;
   const m=hash.match(/#pl=(.+)/);
-  if(!m)return;
+  if(!m||isRemoteMode)return;
+  await catalogReady;
   try{
     const decoded=decodeURIComponent(escape(atob(m[1])));
     const parts=decoded.split('||');
@@ -1768,9 +1834,9 @@ const plTitle=document.querySelector('#plTitle');
 
 function showPlayingList(){
   if(!currentPlaylist||!playlistPlaying)return;
-  plTitle.textContent='📜 '+(currentPlaylist.name||'播放列表')+'（'+currentPlaylist.songs.length+'首）';
-  renderPlayingList();
+  plTitle.textContent=(currentPlaylist.name||'播放列表')+'（'+currentPlaylist.songs.length+'首）';
   playingListPanel.classList.add('show');playingListPanel.classList.remove('hidden');
+  renderPlayingList();
   playingListOverlay.classList.remove('hidden');
 }
 function hidePlayingList(){
@@ -1778,12 +1844,12 @@ function hidePlayingList(){
   playingListOverlay.classList.add('hidden');
 }
 function renderPlayingList(){
-  if(!currentPlaylist)return;
+  if(!currentPlaylist||playingListPanel.classList.contains('hidden'))return;
   playingListSongs.innerHTML='';
   currentPlaylist.songs.forEach((s,i)=>{
-    const item=document.createElement('div');
+    const item=document.createElement('button');
     item.className='plSongItem'+(i===currentSongIndex?' active':'');
-    item.innerHTML='<div><div class="plSongTitle">'+s.title+'</div><div class="plSongArtist">'+s.artist+'</div></div>'+(i===currentSongIndex?'<span style="color:#4fc3f7">▶</span>':'');
+    item.innerHTML='<div><div class="plSongTitle">'+s.title+'</div><div class="plSongArtist">'+s.artist+'</div></div>'+(i===currentSongIndex?'<span style="color:#4fc3f7">'+juziIcon('play')+'</span>':'');
     item.onclick=()=>{
       currentSongIndex=i;
       hidePlayingList();
@@ -1799,22 +1865,6 @@ playingListBtn.onclick=e=>{e.stopPropagation();showPlayingList();};
 closePlayingListBtn.onclick=e=>{e.stopPropagation();hidePlayingList();};
 playingListOverlay.onclick=hidePlayingList;
 
-// 播放歌单时显示播放列表按钮
-const origPlayPlaylist=playPlaylist;
-playPlaylist=function(idx){
-  origPlayPlaylist(idx);
-  playingListBtn.style.display='';
-};
-const origNextSong=nextSong;
-nextSong=function(){
-  origNextSong();
-  renderPlayingList();
-};
-const origPrevSong=prevSong;
-prevSong=function(){
-  origPrevSong();
-  renderPlayingList();
-};
 /* ===== 手机遥控器（MQTT中转） ===== */
 const remoteBtn=document.querySelector('#remoteBtn');
 const remotePairPanel=document.querySelector('#remotePairPanel');
@@ -1829,11 +1879,11 @@ let roomId='';
 
 function setupMoreMenu(container,buttonIds){
   const opener=document.createElement('button');
-  opener.type='button';opener.textContent='•••';opener.dataset.label='更多';
+  opener.type='button';opener.dataset.glyph='more';opener.title='更多功能';
   opener.setAttribute('aria-label','更多');opener.className='moreOpener';
   const dialog=document.createElement('dialog');dialog.className='moreMenu';
-  const close=document.createElement('button');close.type='button';close.textContent='关闭';
-  close.onclick=()=>dialog.close();dialog.append(close);
+  const close=document.createElement('button');close.type='button';close.setAttribute('aria-label','关闭更多功能');close.dataset.glyph='close';
+  close.onclick=()=>dialog.close();dialog.append(close);dialog.setAttribute('aria-label','更多功能');
   for(const id of buttonIds){
     const button=document.getElementById(id);
     if(!button)continue;
@@ -1843,12 +1893,12 @@ function setupMoreMenu(container,buttonIds){
   opener.onclick=()=>dialog.showModal();
   dialog.onclick=event=>{if(event.target===dialog)dialog.close();};
 }
-if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistBtn','luckyBtn','foliaBtn','clientDownloadLink']);
+if(!isRemoteMode)setupMoreMenu(document.querySelector('.stageTools'),['playlistBtn','luckyBtn','foliaBtn','clientDownloadLink','helpBtn','clearBtn']);
 
 // 检查是否是遥控器模式（只认URL带?remote=xxx，主页永远显示播放器）
 (function checkRemoteMode(){
   const params=new URLSearchParams(location.search);
-  let remoteId=params.get('remote');
+  let remoteId=params.get('remote')?.toUpperCase();
   if(!remoteId)return;
   isRemoteMode=true;
   roomId=remoteId;
@@ -1859,11 +1909,11 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
   app.style.cssText='display:flex;flex-direction:column;align-items:center;height:100vh;background:#0b0b0b;color:#fff;padding:16px;gap:16px;overflow-y:auto;';
   app.innerHTML=`
     <div class="rMain">
-    <h2 style="margin:0 0 8px 0">🎮 遥控器</h2>
+    <h2 style="margin:0 0 8px 0">遥控器</h2>
     <p id="rSong" style="color:#4fc3f7;margin:0;font-size:16px;">等待连接...</p>
     
     <section class="rLyrics" aria-label="实时歌词">
-      <div class="rLyricToolbar"><span id="rLyricTitle">实时歌词</span><button id="rLyricFull" type="button" aria-label="全屏看歌词" aria-pressed="false">⛶ 全屏</button></div>
+      <div class="rLyricToolbar"><span id="rLyricTitle">实时歌词</span><button id="rLyricFull" type="button" aria-label="全屏看歌词" aria-pressed="false">${juziIcon('full')} 全屏</button></div>
       <div class="rLyricViewport"><div class="rLyricTrack">
         <p id="rLyricPrev" class="rLyricNear"></p>
         <p id="rLyricCurrent" class="rLyricCurrent">等待播放器同步歌词</p>
@@ -1882,13 +1932,13 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     
     <!-- 播放控制 -->
     <div class="rPlayRow" style="display:flex;gap:20px;align-items:center;margin:10px 0;">
-      <button id="rPlay" style="width:80px;height:80px;border-radius:50%;border:none;background:#4fc3f7;color:#000;font-size:32px;cursor:pointer;">▶</button>
+      <button id="rPlay" style="width:80px;height:80px;border-radius:50%;border:none;background:#4fc3f7;color:#000;font-size:32px;cursor:pointer;"></button>
     </div>
     
     <!-- 快进快退 -->
     <div class="rSeekRow" style="display:flex;gap:10px;">
-      <button id="rSeekBack" data-cmd="seek-back" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">⏪ 后退 0.5 秒</button>
-      <button id="rSeekForward" data-cmd="seek-forward" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">前进 0.5 秒 ⏩</button>
+      <button id="rSeekBack" data-cmd="seek-back" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('back')} 0.5 秒</button>
+      <button id="rSeekForward" data-cmd="seek-forward" style="padding:10px 16px;border-radius:8px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('forward')} 0.5 秒</button>
     </div>
     
     <!-- 字号调整 -->
@@ -1901,14 +1951,14 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     
     <!-- 功能按钮 -->
     <div class="rFnGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:400px;margin-top:10px;">
-      <button data-cmd="fullscreen" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">⛶ 全屏</button>
-      <button data-cmd="lock" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">🔒 锁定</button>
-      <button data-cmd="clear" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">🗑 清空</button>
-      <button id="rShowPlaylist" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">📜 列表</button>
-      <button id="rShowSearch" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">🔍 搜索</button>
-      <button id="rShowSettings" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">⚙️ 设置</button>
-      <button id="rShowLucky" style="padding:12px;border-radius:10px;border:none;background:#f36b0a;color:#fff;font-size:14px;cursor:pointer;grid-column:span 2;">🎵 歌单抽奖</button>
-      <button id="rShowEventLucky" style="padding:12px;border-radius:10px;border:none;background:#a64dff;color:#fff;font-size:14px;cursor:pointer;grid-column:span 2;">🎟 观众互动</button>
+      <button data-cmd="fullscreen" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('full')} 全屏</button>
+      <button data-cmd="lock" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('lock')} 锁定</button>
+      <button data-cmd="clear" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('trash')} 清空</button>
+      <button id="rShowPlaylist" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('queue')} 播放列表</button>
+      <button id="rShowSearch" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('search')} 搜索</button>
+      <button id="rShowSettings" style="padding:12px;border-radius:10px;border:none;background:#333;color:#fff;font-size:14px;cursor:pointer;">${juziIcon('settings')} 设置</button>
+      <button id="rShowLucky" style="padding:12px;border-radius:10px;border:none;background:#f36b0a;color:#fff;font-size:14px;cursor:pointer;grid-column:span 2;">${juziIcon('dice')} 歌单抽奖</button>
+      <button id="rShowEventLucky" style="padding:12px;border-radius:10px;border:none;background:#a64dff;color:#fff;font-size:14px;cursor:pointer;grid-column:span 2;">${juziIcon('audience')} 观众互动</button>
     </div>
     
     </div>
@@ -1917,7 +1967,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     <div id="rSearchPanel" style="width:100%;max-width:400px;margin-top:10px;display:none;">
       <div class="remoteOnlineSearchRow"><input id="rSearch" placeholder="搜索歌曲..." style="flex:1;min-width:0;padding:10px;border-radius:8px;border:none;background:#222;color:#fff;font-size:14px;box-sizing:border-box;"><label class="onlineSearchToggle"><input id="rOnlineSearch" type="checkbox"><span>联网</span></label></div>
       <div id="rSearchResults" style="margin-top:8px;max-height:200px;overflow-y:auto;"></div>
-      <button id="rPlaySelected" style="width:100%;padding:12px;border-radius:8px;border:none;background:#4fc3f7;color:#000;font-size:15px;font-weight:bold;cursor:pointer;margin-top:8px;">▶ 播放选中歌曲</button>
+      <button id="rPlaySelected" style="width:100%;padding:12px;border-radius:8px;border:none;background:#4fc3f7;color:#000;font-size:15px;font-weight:bold;cursor:pointer;margin-top:8px;">${juziIcon('play')} 播放选中歌曲</button>
     </div>
     
     <!-- 播放列表面板（默认隐藏） -->
@@ -1946,10 +1996,10 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     <!-- 抽奖面板（完整移植） -->
     <div id="rLuckyPanel" style="width:100%;max-width:400px;margin-top:10px;display:none;">
       <div style="background:#1a1a1a;border-radius:12px;padding:16px;">
-        <button id="rLuckyStart" style="width:100%;padding:16px;border-radius:12px;border:none;background:#f36b0a;color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-bottom:10px;">🎲 开始抽奖</button>
-        <button id="rLuckyStop" style="width:100%;padding:16px;border-radius:12px;border:none;background:#333;color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-bottom:10px;display:none;">⏹ 停止！</button>
-        <button id="rLuckyPlay" style="width:100%;padding:16px;border-radius:12px;border:none;background:#4caf50;color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-bottom:10px;display:none;">▶ 播放抽中歌曲</button>
-        <button id="rLuckyAgain" style="width:100%;padding:14px;border-radius:12px;border:none;background:#f36b0a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px;display:none;">🎲 再抽一次</button>
+        <button id="rLuckyStart" style="width:100%;padding:16px;border-radius:12px;border:none;background:#f36b0a;color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-bottom:10px;">${juziIcon('dice')} 开始抽奖</button>
+        <button id="rLuckyStop" style="width:100%;padding:16px;border-radius:12px;border:none;background:#333;color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-bottom:10px;display:none;">${juziIcon('stop')} 停止！</button>
+        <button id="rLuckyPlay" style="width:100%;padding:16px;border-radius:12px;border:none;background:#4caf50;color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-bottom:10px;display:none;">${juziIcon('play')} 播放抽中歌曲</button>
+        <button id="rLuckyAgain" style="width:100%;padding:14px;border-radius:12px;border:none;background:#f36b0a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px;display:none;">${juziIcon('dice')} 再抽一次</button>
         <div style="display:flex;gap:4px;margin-bottom:12px;">
           <button class="luckyTabBtn active" data-tab="artist" style="flex:1;padding:8px;border-radius:8px;border:none;background:#f36b0a;color:#fff;font-size:12px;cursor:pointer;">按歌手选</button>
           <button class="luckyTabBtn" data-tab="search" style="flex:1;padding:8px;border-radius:8px;border:none;background:#333;color:#fff;font-size:12px;cursor:pointer;">搜索选</button>
@@ -1962,7 +2012,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
           <div id="luckySearchResults" style="max-height:300px;overflow-y:auto;"></div>
         </div>
         <div id="luckySelectedTab" style="display:none;">
-          <button onclick="luckyClearSelected()" style="width:100%;padding:10px;border-radius:8px;border:none;background:#ff4444;color:#fff;font-size:13px;cursor:pointer;margin-bottom:8px;">🗑 清空抽奖列表</button>
+          <button onclick="luckyClearSelected()" style="width:100%;padding:10px;border-radius:8px;border:none;background:#ff4444;color:#fff;font-size:13px;cursor:pointer;margin-bottom:8px;">${juziIcon('trash')} 清空抽奖列表</button>
           <div style="font-size:13px;color:#888;margin-bottom:8px;">点歌曲可删除，共<span id="selCount2">0</span>首</div>
           <div id="luckySelectedList" style="max-height:300px;overflow-y:auto;"></div>
         </div>
@@ -2038,7 +2088,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     if(full)remoteScrollY=window.scrollY;
     remoteLyrics.classList.toggle('is-fullscreen',full);
     document.body.classList.toggle('remoteLyricsFullscreen',full);
-    remoteFullButton.textContent=full?'⛶ 退出全屏':'⛶ 全屏';
+    remoteFullButton.innerHTML=full?juziIcon('shrink')+'退出全屏':juziIcon('full')+'全屏';
     remoteFullButton.setAttribute('aria-label',full?'退出歌词全屏':'全屏看歌词');
     remoteFullButton.setAttribute('aria-pressed',String(full));
     layoutRemoteLyrics();
@@ -2091,7 +2141,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
   try{localStorage.setItem('juzi_remoteRoom',roomId);}catch(error){}
   function renderRemotePlay(playing){
     const button=document.getElementById('rPlay');
-    if(!button.querySelector('svg'))button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path class="rPlayIcon" d="M8 4l13 8-13 8z"/><path class="rPauseIcon" d="M6 4h4v16H6z M14 4h4v16h-4z"/></svg>';
+    if(!button.querySelector('svg'))button.innerHTML=juziIcon('play','rPlayIcon')+juziIcon('pause','rPauseIcon');
     button.dataset.playing=String(Boolean(playing));
     button.setAttribute('aria-label',playing?'暂停歌词':'播放歌词');button.title=playing?'暂停歌词':'播放歌词';
   }
@@ -2126,7 +2176,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
       window.remoteAllSongs=songs;
       loadLegacyLyrics();
     }).catch(e=>{
-      document.querySelector('#rStatus').textContent='❌ 歌单加载失败';
+      document.querySelector('#rStatus').textContent='歌单加载失败';
     });
     mqttClient.publish('juzi/'+roomId+'/cmd',JSON.stringify({type:'remote-connected'}));
     // 主动请求已唱列表
@@ -2161,7 +2211,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     legacyLines=lines;renderLegacyLyrics();
     if(!lines.length)document.querySelector('#rLyricCurrent').textContent='歌词未取得，请刷新电脑上的播放器';
   }
-  let remotePlayed=JSON.parse(localStorage.getItem('luckyPlayed')||'[]');
+  let remotePlayed=storedArray('luckyPlayed');
   mqttClient.on('change',rows=>{
     const preview=rows.find(row=>row.primary);
     if(preview && !preview.online){
@@ -2193,7 +2243,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
         const button=document.querySelector('[data-cmd="lock"]');
         if(typeof data.locked==='boolean'){
           button.dataset.locked=String(data.locked);
-          button.textContent=data.locked?'🔓 解锁':'🔒 锁定';button.disabled=false;
+          button.innerHTML=data.locked?juziIcon('unlock')+'解锁':juziIcon('lock')+'锁定';button.disabled=false;
         }
       }
       if(data.type==='timeUpdate'){
@@ -2275,13 +2325,13 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     }
   });
   mqttClient.on('error',()=>{
-    document.querySelector('#rStatus').textContent='❌ 连接失败，3秒后重连...';
+    document.querySelector('#rStatus').textContent='连接失败，3秒后重连...';
     document.querySelector('#rStatus').style.color='#f44';
   });
   mqttClient.on('close',()=>{
     document.querySelector('.rLyrics').classList.add('disconnected');
     document.querySelector('#rLyricStatus').textContent='已断开，等待重新同步';
-    document.querySelector('#rStatus').textContent='⚠️ 连接断开，正在重连...';
+    document.querySelector('#rStatus').textContent='连接断开，正在重连...';
     document.querySelector('#rStatus').style.color='#f44';
   });
 
@@ -2314,7 +2364,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
   });
 
   // 抽奖模式（完整移植独立抽奖）
-  let luckySelected=new Map(JSON.parse(localStorage.getItem('luckyPool')||'[]'));
+  let luckySelected=new Map(storedArray('luckyPool').filter(entry=>Array.isArray(entry)&&entry.length===2));
   const LUCKY_ARTISTS=['陈奕迅','容祖儿','杨千嬅','邓紫棋','蔡依林','梁静茹','张惠妹','A-Lin','郭静','徐佳莹','刘若英','孙燕姿','田馥甄','杨丞琳','谢安琪','陈慧娴','郑秀文','吴雨霏','周杰伦','林俊杰'];
   const LUCKY_HOT={
     '陈奕迅':['十年','爱情转移','红玫瑰','富士山下','浮夸','K歌之王','最佳损友','陀飞轮','任我行','苦瓜','单车','你的背包','明年今日','葡萄成熟时','夕阳无限好','人来人往','十面埋伏','绵绵','岁月如歌','好久不见','淘汰'],
@@ -2345,7 +2395,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     LUCKY_ARTISTS.forEach(a=>{
       const card=document.createElement('div');
       card.style.cssText='text-align:center;cursor:pointer;padding:8px;border-radius:8px;background:#222;';
-      card.innerHTML=`<img src="https://juzi-lyrics.pages.dev/assets/${a}.jpg" onerror="this.style.display='none'" style="width:40px;height:40px;border-radius:50%;object-fit:cover;margin:0 auto 4px;"><div style="font-size:11px;color:#ccc;">${a}</div>`;
+      card.innerHTML=`<img src="assets/singers/${a}.jpg" onerror="this.style.display='none'" style="width:40px;height:40px;border-radius:50%;object-fit:cover;margin:0 auto 4px;"><div style="font-size:11px;color:#ccc;">${a}</div>`;
       card.onclick=()=>showLuckyArtist(a);
       grid.appendChild(card);
     });
@@ -2354,7 +2404,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     document.querySelector('#luckyArtistGrid').style.display='none';
     const box=document.querySelector('#luckyArtistSongs');
     box.style.display='block';
-    box.innerHTML=`<button onclick="backToLuckyArtists()" style="width:100%;padding:8px;border-radius:6px;border:none;background:#333;color:#fff;font-size:12px;cursor:pointer;margin-bottom:8px;">← 返回歌手列表</button><button onclick="luckyAddHot('${a}')" style="width:100%;padding:10px;border-radius:8px;border:none;background:#f36b0a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:8px;">🔥 一键加热门精选</button><button onclick="luckyAddAll('${a}')" style="width:100%;padding:8px;border-radius:6px;border:none;background:#333;color:#aaa;font-size:12px;cursor:pointer;margin-bottom:8px;">全选此歌手所有歌</button>`;
+    box.innerHTML=`<button onclick="backToLuckyArtists()" style="width:100%;padding:8px;border-radius:6px;border:none;background:#333;color:#fff;font-size:12px;cursor:pointer;margin-bottom:8px;">← 返回歌手列表</button><button onclick="luckyAddHot('${a}')" style="width:100%;padding:10px;border-radius:8px;border:none;background:#f36b0a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:8px;">${juziIcon('fire')} 一键加热门精选</button><button onclick="luckyAddAll('${a}')" style="width:100%;padding:8px;border-radius:6px;border:none;background:#333;color:#aaa;font-size:12px;cursor:pointer;margin-bottom:8px;">全选此歌手所有歌</button>`;
     const list=(window.remoteAllSongs||[]).filter(s=>s.artist===a);
     list.forEach(s=>{
       const k=luckyKey(s);
@@ -2405,7 +2455,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     const el=document.querySelector('#luckySearchResults');
     if(!f){el.innerHTML='<div style="text-align:center;color:#666;padding:30px;font-size:13px;">输入歌名/歌手/拼音搜索</div>';return;}
     const results=(window.remoteAllSongs||[]).filter(s=>{
-      if([s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(f))return true;
+      if([s.title,s.artist,s._py,...(s.aliases||[])].join(' ').toLowerCase().includes(f))return true;
       if(/^[a-z]+$/.test(f)&&s._py&&s._py.startsWith(f))return true;
       return false;
     }).slice(0,50);
@@ -2434,7 +2484,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
     luckySelected.forEach((s,k)=>{
       const div=document.createElement('div');
       div.style.cssText='padding:10px;border-bottom:1px solid #333;font-size:13px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;';
-      div.innerHTML=`<span>${s.title} - ${s.artist}</span><span style="color:#ff6b6b;font-size:12px;">✕ 删除</span>`;
+      div.innerHTML=`<span>${s.title} - ${s.artist}</span><span style="color:#ff6b6b;font-size:12px;">${juziIcon('close')} 删除</span>`;
       div.onclick=()=>{luckySelected.delete(k);renderLuckySelected();};
       el.appendChild(div);
     });
@@ -2523,7 +2573,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
       return;
     }
     const results=all.filter(s=>
-      [s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(q)
+      [s.title,s.artist,s._py,...(s.aliases||[])].join(' ').toLowerCase().includes(q)
     ).slice(0,20);
     searchResults.innerHTML='';
     if(results.length===0){
@@ -2725,10 +2775,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.controlRow'),['playlistB
   progressBar.onpointerdown=()=>{rDragging=true;};
   progressBar.onpointercancel=()=>{rDragging=false;};
   progressBar.onchange=()=>{sendCmd('seek',{value:parseFloat(progressBar.value)});};
-  progressBar.onpointerup=()=>{
-    rDragging=false;
-    sendCmd('seek',{value:parseFloat(progressBar.value)});
-  };
+  progressBar.onpointerup=()=>{rDragging=false;};
 })();
 // 固定设备码：生成一次存本地，之后永远不变
 function getFixedRoomId(){
@@ -2741,8 +2788,7 @@ function getFixedRoomId(){
 }
 // 确保主机已连接MQTT（页面加载时就自动连接，设备码固定，手机随时可连）
 function ensureHostConnected(){
-  if(mqttClient&&mqttClient.connected)return;
-  if(isRemoteMode)return;
+  if(isRemoteMode||mqttClient?.connected||mqttClient?.connecting?.())return;
   // 修复：旧 shim 还在重连中（connected=false）时，先彻底销毁再重建，杜绝僵尸连接
   if(mqttClient){
     try{ mqttClient.end(); }catch(e){}
@@ -2753,7 +2799,7 @@ function ensureHostConnected(){
   remoteStatusEl.textContent='正在连接服务器...';
   mqttClient=createMqttShim(roomId);
   mqttClient.on('connect',()=>{
-    remoteStatusEl.textContent='✅ 等待手机连接...';
+    remoteStatusEl.textContent='等待手机连接...';
     remoteStatusEl.style.color='#4fc3f7';
     mqttClient.subscribe('juzi/'+roomId+'/cmd');
   });
@@ -2762,7 +2808,7 @@ function ensureHostConnected(){
     handleRemoteCmd(data);
   });
   mqttClient.on('error',()=>{
-    remoteStatusEl.textContent='❌ 连接失败，请刷新重试';
+    remoteStatusEl.textContent='连接失败，请刷新重试';
     remoteStatusEl.style.color='#f44';
   });
 }
@@ -2770,7 +2816,7 @@ function ensureHostConnected(){
 function getRemotePairingInfo(){
   searchPanel.classList.add('hiddenBar');filterInput.blur();
   ensureHostConnected();roomId=getFixedRoomId();
-  return {code:roomId,url:location.origin+location.pathname+'?remote='+encodeURIComponent(roomId)};
+  return {code:roomId,url:(pairedDesktop?'https://juzi-lyrics.pages.dev':location.origin)+location.pathname+'?remote='+encodeURIComponent(roomId)};
 }
 if(remoteBtn){
   remoteBtn.onclick=()=>{
@@ -2845,6 +2891,7 @@ function handleRemoteCmdInner(data){
     case 'seek-position':
       if(typeof data.payload?.position==='number' && Number.isFinite(data.payload.position)){
         window.JuziExternalSync?.manual('遥控调整歌词进度');
+        cancelNextSong();
         endEventSong('changed');revealLyrics();
         const position=Math.max(0,Math.min(getDuration(),data.payload.position));
         if(hasAudio())audio.currentTime=position;else virtTime=position;
@@ -2852,7 +2899,7 @@ function handleRemoteCmdInner(data){
       }
       break;
     case 'prev':
-      prevSong();
+      document.getElementById('prevBtn').click();
       setTimeout(()=>{
         if(mqttClient&&mqttClient.connected){
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
@@ -2864,7 +2911,7 @@ function handleRemoteCmdInner(data){
       },500);
       break;
     case 'next':
-      nextSong();
+      document.getElementById('nextBtn').click();
       setTimeout(()=>{
         if(mqttClient&&mqttClient.connected){
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
@@ -2884,9 +2931,10 @@ function handleRemoteCmdInner(data){
     case 'seek':
   endEventSong('changed');
 
-      if(data.payload&&typeof data.payload.value==='number'){
-        const dur=getDuration();
-        if(hasAudio())audio.currentTime=dur*data.payload.value/100;else virtTime=dur*data.payload.value/100;
+      if(Number.isFinite(data.payload?.value)){
+        cancelNextSong();
+        const time=getDuration()*Math.max(0,Math.min(100,data.payload.value))/100;
+        if(hasAudio())audio.currentTime=time;else virtTime=time;
         revealLyrics();updateUI();
       }
       break;
@@ -2935,7 +2983,7 @@ function handleRemoteCmdInner(data){
       document.querySelector('#luckyArtist').textContent='等待手机操作...';
       break;
     case 'lucky-pool':
-      barragePool=data.songs||[];
+      luckyPool=data.songs||[];
       break;
     case 'lucky-start':
       luckyOverlay.classList.remove('hidden');
@@ -3006,7 +3054,7 @@ function handleRemoteCmdInner(data){
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
             type:'playlistData',
             songs:currentPlaylist.songs.map(s=>({title:s.title,artist:s.artist,lrc:s.lrc,lrcText:s.lrcText})),
-            current:currentPlaylist.songs.findIndex(s=>s.file===current.file)
+            current:playlistPlaying?currentSongIndex:currentPlaylist.songs.findIndex(s=>s.title===current.title&&s.artist===current.artist)
           }));
         }
       }
@@ -3016,14 +3064,14 @@ function handleRemoteCmdInner(data){
       if(mqttClient&&mqttClient.connected){
         mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
           type:'allSongs',
-          songs:localSongs.map(s=>({title:s.title,artist:s.artist,lrc:s.lrc}))
+          songs:localSongs.map(s=>({title:s.title,artist:s.artist,_py:s._py,aliases:s.aliases}))
         }));
       }
       break;
     case 'search-songs':
       const q=(data.payload.query||'').toLowerCase();
       const results=localSongs.filter(s=>
-        [s.title,s.artist,...(s.aliases||[])].join(' ').toLowerCase().includes(q)
+        [s.title,s.artist,s._py,...(s.aliases||[])].join(' ').toLowerCase().includes(q)
       ).slice(0,10);
       console.log('遥控器搜索:',q,'结果数:',results.length);
       if(mqttClient&&mqttClient.connected){
@@ -3052,11 +3100,7 @@ function handleRemoteCmdInner(data){
       }
       console.log('遥控器点歌:',data.payload.title,'找到:',!!song);
       if(song){
-        if(playlistPlaying){
-          playlistPlaying=false;
-          if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}
-          playingListBtn.style.display='none';
-        }
+        stopPlaylist();
         setLocalTrack(song,{...(incomingLines.length?{lyrics:incomingLines}:{}),controllerId:data.controllerId}).then(ok=>{
           if(ok===false)return;
           // 切歌立刻显示全屏歌名
@@ -3070,21 +3114,23 @@ function handleRemoteCmdInner(data){
       }
       break;
     case 'get-playlist':
+      if(!currentPlaylist?.songs.length)mqttClient?.publish('',JSON.stringify({type:'playlistData',songs:[],current:-1}));
       if(currentPlaylist&&currentPlaylist.songs.length>0){
         if(mqttClient&&mqttClient.connected){
           mqttClient.publish('juzi/'+roomId+'/state',JSON.stringify({
             type:'playlistData',
             songs:currentPlaylist.songs.map(s=>({title:s.title,artist:s.artist,lrc:s.lrc,lrcText:s.lrcText})),
-            current:currentPlaylist.songs.findIndex(s=>s.file===current.file)
+            current:playlistPlaying?currentSongIndex:currentPlaylist.songs.findIndex(s=>s.title===current.title&&s.artist===current.artist)
           }));
         }
       }
       break;
     case 'play-playlist-song':
       if(currentPlaylist&&currentPlaylist.songs[data.payload.index]){
-        playlistIndex=data.payload.index;
+        currentSongIndex=Number(data.payload.index);
+        playingListBtn.style.display='';
         playlistPlaying=true;
-        const s=currentPlaylist.songs[playlistIndex];
+        const s=currentPlaylist.songs[currentSongIndex];
         setLocalTrack(s,{controllerId:data.controllerId}).then(ok=>{
           if(ok===false)return;
           doPlay();
@@ -3254,7 +3300,7 @@ function adjustFontSize(delta){
 })();
 /* ===== 抽奖功能 ===== */
 let luckyPool=[],luckyRollTimer=null;
-let luckyPlayed=JSON.parse(localStorage.getItem('host_luckyPlayed')||'[]');
+let luckyPlayed=storedArray('host_luckyPlayed');
 function saveHostPlayed(){
   localStorage.setItem('host_luckyPlayed',JSON.stringify(luckyPlayed));
 }
@@ -3283,9 +3329,7 @@ const luckyBtn=document.querySelector('#luckyBtn');
 })();
 
 // 页面加载即自动用固定设备码在线，手机输码/扫码随时可连
-if(!isRemoteMode){
-  setTimeout(()=>{try{ensureHostConnected();}catch(e){console.log('auto host err',e);}},1500);
-}
+if(!isRemoteMode)ensureHostConnected();
 if(luckyBtn)luckyBtn.onclick=()=>{
   luckyOverlay.classList.remove('hidden');
   luckyPool=localSongs.slice();
@@ -3334,7 +3378,7 @@ window.eventPlayer={
   },
   start(tail){
     if(!current.lyrics.length||!getDuration()||eventSongEnd)return false;
-    playlistPlaying=false;clearTimeout(autoNextTimer);
+    stopPlaylist();
     eventSongEnd=getDuration()+(hasAudio()?0:tail);
     if(hasAudio())audio.currentTime=0;else{stopVirt();virtTime=0;}
     doPlay();return true;
@@ -3370,6 +3414,7 @@ if(luckyCloseBtn)luckyCloseBtn.onclick=()=>{
 
 // 遥控器消息处理抽奖
 function luckyStartRolling(songs){
+  if(!Array.isArray(songs)||!songs.length)return;
   luckyPool=songs;
   document.querySelector('#luckyResult').classList.remove('show');
   document.querySelector('#luckySong').classList.add('rolling');
@@ -3419,8 +3464,7 @@ let juziExternalClockOwned=false;
 function prepareExternalLyrics(){
   // Once enabled, the external driver owns song changes. A previous playlist
   // timer must not compete with it or force a permanent manual takeover.
-  playlistPlaying=false;
-  if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}
+  stopPlaylist();
 }
 window.JuziMediaHost={
   remote:isRemoteMode,
@@ -3451,7 +3495,8 @@ window.JuziMediaHost={
   parseLyrics:parseLRC,
   async readLyrics(song){
     if(song.lrcText)return song.lrcText;
-    const response=await fetch(song.lrc);
+    if(song.lrc?.includes('\n'))return song.lrc;
+    const response=await fetch(song.lrc||'lrc/'+song.artist+' - '+song.title+'.lrc');
     if(!response.ok)throw new Error('本地歌词读取失败');
     return response.text();
   },
@@ -3484,7 +3529,7 @@ window.JuziMediaHost={
     juziExternalClockOwned=true;
     const wasPlaying=virtPlaying;
     virtTime=Math.max(0,position);virtPlaying=playing;
-    playBtn.textContent=playing?'Ⅱ':'▶';
+    paintPlay(playing);
     if(playing&&!wasPlaying)keepScreenOn();
     if(!playing&&wasPlaying)releaseScreenOn();
     const ended=!playing&&getDuration()>0&&virtTime>=getDuration()-.05;

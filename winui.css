@@ -1,0 +1,370 @@
+/* Windows 11 / WinUI 3 dark tokens. The stage image remains independent of the
+   surrounding Mica-style title bar, navigation surface and transport bar. */
+html[data-platform=h5] body {
+  --ui-font:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  --ui-radius:4px;--j-radius:4px;--j-bg:#202126;--j-surface:#292a2f;--j-raised:#38393e;
+  --j-border:#ffffff14;--j-muted:#c8c8cd;--j-accent:#ffab70;--j-text:#f8f8fa;
+  --win-hover:#ffffff0f;--win-pressed:#ffffff0a;--win-selected:#ffffff14;
+  --win-stroke:1px solid #ffffff14;--win-shadow:0 8px 24px #0005,0 2px 4px #0003;
+  --win-acrylic:#292a2ff5;--win-mica:radial-gradient(ellipse at 0 80%,#44312f80,transparent 60%),
+    radial-gradient(ellipse at 70% 0%,#273447ad,transparent 65%),#202126;
+  --ui-accent:var(--j-accent);--ui-muted:var(--j-muted);--ui-on-accent:#20150f;
+  font-family:var(--ui-font);accent-color:var(--j-accent);scrollbar-width:thin;
+}
+[data-platform=h5] .apple-ui :is(button,a,select,input,summary):focus-visible {
+  outline:2px solid white;outline-offset:-3px
+}
+[data-platform=h5] .apple-ui :is(button,.controlLink):active {transform:none}
+[data-platform=h5] .apple-ui :is(button,input,select,summary) {font-family:var(--ui-font)}
+[data-platform=h5] .apple-ui :is(button,.controlLink) {transition:background-color .12s,color .12s}
+[data-platform=h5] body.win-player {--edge:24px;--topbar:54px;--win-dock:104px;--pane:clamp(188px,15.6vw,242px)}
+[data-platform=h5] body.win-mini {--pane:56px}
+body.win-player #app>main {margin:0}
+html[data-platform=h5] body.apple-ui.win-player:not(.controlsHidden,.led-fixed-mode,.screen-prompter,.bg-img) #app {
+  background:var(--win-mica)
+}
+body.win-player:not(.controlsHidden,.led-fixed-mode,.screen-prompter,.bg-img) #app>main>#stage {
+  background:linear-gradient(180deg,#040c1b26,transparent 40%,#0308143d),url("assets/backgrounds/horizon.png") center / cover #0b1629!important;
+}
+body.win-player:not(.controlsHidden,.led-fixed-mode,.screen-prompter) #app>main>#stage {
+  margin-inline:10px;border-radius:8px;border:1px solid #0004;box-shadow:0 1px 0 #ffffff09
+}
+body.win-wide:not(.controlsHidden,.led-fixed-mode,.screen-prompter) #app>main>#stage {margin-left:var(--pane)}
+body.win-wide:not(.controlsHidden) #lyricsTrack .lyricLine {padding-inline:4%}
+body.win-player.bg-img:not(.controlsHidden) :is(.stageBar,#winNav) {background:#22242af5;backdrop-filter:blur(24px)}
+body.win-player #stage {outline:none}
+body.win-player .stageBar {padding:env(safe-area-inset-top) 14px 0 8px;background:none;gap:10px}
+.win-player .winTitle,.win-player #app .stageBar nav {display:flex;align-items:center;gap:6px}
+.win-player .stageBar #logoBg {font:600 14px/20px var(--ui-font);letter-spacing:.01em;gap:9px}
+.win-player .stageBar #logoBg img {width:24px;height:24px}
+.win-player:not(.controlsHidden) .stageBar #logoBg {transform:none}
+body.win-player.controlsHidden #app .stageBar #logoBg {font-size:18px}
+body.win-player.controlsHidden .stageBar {background:none}
+.win-player #app .stageBar button,.win-player #app #controls .controlRow button,.win-player #closeSearch,
+.win-player #winNav button,.win-player #winSizeFlyout button {
+  background:transparent;border:0;border-radius:4px!important;min-height:34px!important;min-width:36px!important;
+  height:34px;width:auto;padding:0 10px;font:400 14px/20px var(--ui-font);color:var(--j-text);
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;cursor:pointer
+}
+.win-player #app .stageBar button:hover,.win-player #app #controls .controlRow button:hover,
+.win-player #winNav button:hover,.win-player #winSizeFlyout button:hover,.win-player #closeSearch:hover {background:var(--win-hover)}
+.win-player #app .stageBar button:active,.win-player #app #controls .controlRow button:active,
+.win-player #winNav button:active {background:var(--win-pressed);color:var(--j-muted)}
+.win-player #app .stageBar .glyph,.win-player #winNav .glyph,.win-player #winSizeFlyout .glyph {width:20px;height:20px;margin:0}
+.win-player #app .stageBar #searchToggleBtn {
+  width:clamp(275px,32vw,510px);justify-self:center;justify-content:start;gap:9px;min-height:32px!important;
+  height:32px;padding:0 10px;color:#dedfe4;background:#ffffff0f;border:var(--win-stroke);border-bottom-color:#ffffff75
+}
+.win-player #app .stageBar #searchToggleBtn:hover {background:#ffffff16}
+.win-player #app #searchToggleBtn .glyph {width:17px;height:17px}
+.win-player #app #searchToggleBtn kbd {background:none;border:0;font-size:12px;color:#c3c5cb;padding:0}
+.win-player #app .stageBar nav i {height:16px;background:#ffffff20;margin:0 3px}
+.win-player #app .stageBar nav #settingsBtn span,.win-player #winNavToggle span,
+.win-player #winFont span,.win-player #winSizeFlyout button span {display:none}
+.win-player #app .stageBar #winNavToggle {width:36px;padding:0;margin-right:3px}
+.win-player:not(.win-wide) #app .stageBar #winNavToggle,.win-player:not(.win-wide) #winNav,
+.win-player.controlsHidden #winNav,.win-player:not(.win-wide) #app #controls #winFont {display:none}
+.win-player #winNav {
+  position:absolute;inset:calc(var(--topbar) + env(safe-area-inset-top)) auto calc(var(--win-dock) + env(safe-area-inset-bottom)) 0;
+  width:var(--pane);padding:0 8px 2px;display:flex;flex-direction:column;gap:4px;overflow:auto;
+  z-index:178;scrollbar-width:thin
+}
+.win-player #winNav button {position:relative;justify-content:start;min-height:40px!important;
+  flex:none;gap:14px;width:100%;padding:0 12px;color:#f2f2f5}
+.win-player #winNav button[hidden] {display:none}
+.win-player #winNav button[aria-current=page] {background:var(--win-selected);color:white}
+.win-player #winNav button[aria-current=page]::before {
+  content:"";position:absolute;left:0;height:18px;width:3px;background:var(--j-accent);border-radius:3px
+}
+.win-player #winNav button[aria-current=page] .glyph {color:var(--j-accent)}
+.winSection {margin:10px 6px 1px;border-top:var(--win-stroke);padding:17px 6px 5px;
+  font:600 12px/16px var(--ui-font);color:#bbbdc4;white-space:nowrap}
+.winSpacer {flex:1 0 8px}
+.win-mini #winNav .winSection {font-size:0;line-height:0;margin:9px 0;padding:0}
+.win-mini #winNav button {padding:0;justify-content:center}
+.win-mini #winNav button span {display:none}
+.win-player #winNav .glyph {flex:none}
+.win-player #app #controls:not(.hiddenBar) {
+  padding:3px var(--edge) calc(14px + env(safe-area-inset-bottom))!important;
+  background:#252629e8!important;backdrop-filter:blur(28px);box-shadow:0 -1px #ffffff08!important
+}
+.win-wide #app #controls:not(.hiddenBar) {height:calc(var(--win-dock) + env(safe-area-inset-bottom));flex:none}
+.win-player #app #controls .timeline {margin:0 0 4px;gap:14px;color:#e2e2e6;font:400 12px/16px var(--ui-font);font-variant-numeric:tabular-nums}
+.win-player #app #controls #progress {height:28px;min-height:28px;cursor:pointer}
+.win-player #progress::-webkit-slider-thumb {
+  width:18px;height:18px;border-radius:50%;background:var(--j-accent);border:4px solid #49494d;
+  box-shadow:0 0 0 1px #ffffff15,0 1px 3px #0006;transition:border-width .1s
+}
+.win-player #progress:hover::-webkit-slider-thumb {border-width:2px}
+.win-player #progress:active::-webkit-slider-thumb {border-width:5px}
+.win-player #progress::-moz-range-thumb {height:11px;width:11px;border:4px solid #49494d;box-shadow:0 1px 3px #0006}
+.win-player .nowPlaying {gap:12px}
+.win-player .coverArt {width:54px;border-radius:4px;background-position:5% 63%}
+.win-player .credits {gap:2px}
+.win-player .credits strong {font:600 16px/22px var(--ui-font)}
+.win-player .credits span {font:400 13px/18px var(--ui-font);color:var(--j-muted)}
+.win-player #app #controls .controlRow button {height:40px;width:40px;min-width:36px!important;padding:0}
+.win-player #app #controls .controlRow button .glyph {height:21px;width:21px}
+.win-player .stageTools {gap:4px}
+.win-player #app #controls .controlRow :is(#prevBtn,#nextBtn) .glyph {width:22px;height:22px}
+.win-player #app #controls .controlRow :is(#backBtn,#forwardBtn) .glyph {width:25px;height:25px}
+.win-player #app #controls .controlRow :is(#backBtn,#forwardBtn)::before {font-size:10px;top:16px}
+.win-player #app #controls .controlRow #playBtn {
+  width:52px;height:52px;border-radius:50%!important;background:var(--j-accent);color:#28190f;
+  box-shadow:inset 0 1px #ffffff38,inset 0 -1px #0002!important
+}
+.win-player #app #controls .controlRow #playBtn:hover {filter:brightness(.95)}
+.win-player #app #controls .controlRow #playBtn:active {filter:brightness(.88)}
+.win-player #app #controls .controlRow #playBtn .glyph {width:26px;height:26px}
+.win-player .transport {gap:clamp(6px,1vw,18px)}
+.win-player #app #controls .controlRow #likeBtn {margin-left:4px}
+.win-player .stageTools::after {content:"";width:1px;height:20px;margin:0 4px;background:#ffffff21;order:1}
+.win-player #showControlsBtn,.win-player #unlockBtn {border-radius:6px;box-shadow:var(--win-shadow)}
+@media(min-width:800px) and (min-height:480px) {
+  .win-wide #app .stageBar {display:grid;grid-template-columns:1fr auto 1fr}
+  .win-wide #app .stageBar #searchToggleBtn {margin:0}
+  .win-wide #app .stageBar :is(#searchToggleBtn span,#searchToggleBtn kbd,nav i,#remoteBtn span) {display:block}
+  .win-wide #app #controls .controlRow {height:54px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .win-wide #controls .transport {grid-row:auto;grid-column:auto}
+}
+@media(max-width:950px) {
+  .win-wide #app #controls .controlRow .stageTools {gap:0}
+  .win-wide #app #controls .controlRow .stageTools button {width:34px;min-width:34px!important}
+}
+@media(max-width:880px),(max-height:479px) {
+  .win-player:not(.win-wide) #app .stageBar {display:flex;justify-content:space-between;padding-inline:10px;gap:2px}
+  .win-player:not(.win-wide) #app .stageBar #searchToggleBtn {width:36px;margin-left:auto;padding:0;border:none;justify-content:center;background:none}
+  .win-player:not(.win-wide) #app .stageBar #searchToggleBtn :is(span,kbd) {display:none}
+  .win-player:not(.win-wide) #app .stageBar nav {gap:2px}
+  .win-player:not(.win-wide) #app .stageBar nav button {padding:0}
+  .win-player:not(.win-wide) #app>main>#stage {margin-inline:8px}
+  .win-player:not(.win-wide) #app #controls .timeline {margin-bottom:0}
+  .win-player .stageTools::after {display:none}
+}
+@media(max-width:640px) {
+  [data-platform=h5] body.win-player {--edge:12px}
+  .win-player .coverArt {width:40px}
+  .win-player .credits strong {font-size:14px}
+  .win-player #app #controls .controlRow .stageTools {gap:0}
+  .win-player #app #controls .controlRow .stageTools button {width:34px;min-width:34px!important}
+  .win-player:not(.controlsHidden,.led-fixed-mode,.screen-prompter,.bg-img) #app>main>#stage {background-position:center,16% center}
+}
+@media(max-width:395px) {
+  .win-player #app .stageBar #logoBg {font-size:0;gap:0}
+  .win-player .nowPlaying {gap:4px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+  .win-player #app #controls:not(.hiddenBar) {padding-block:0 4px!important}
+  .win-player #app #controls .controlRow #playBtn {width:40px!important;height:40px!important}
+  .win-player #app #controls .controlRow .transport {gap:0}
+  .win-player #app #controls .controlRow .transport button {width:32px;min-width:32px!important}
+}
+
+/* NavigationView pages share the stage slot. Small windows keep modal sheets. */
+.win-wide #app :is(#playlistOverlay,#myPlaylistOverlay) {display:none}
+.win-wide #app :is(#playlistPanel,#myPlaylistPanel,#settings) {
+  inset:calc(var(--topbar) + env(safe-area-inset-top)) 10px calc(var(--win-dock) + env(safe-area-inset-bottom)) var(--pane);
+  width:auto;max-width:none;height:auto;max-height:none;transform:none;transition:none;
+  background:var(--j-surface)!important;border:1px solid #ffffff0c!important;border-radius:8px!important;
+  box-shadow:none;z-index:175;backdrop-filter:none;margin:0;
+}
+.win-wide #app :is(#playlistPanel,#myPlaylistPanel):not(.show) {visibility:hidden;pointer-events:none}
+.win-wide #app #settings {padding:0 clamp(20px,3vw,58px) 32px!important;scrollbar-width:thin}
+.win-player #app #settings .appleSettingsHeader {
+  min-height:64px;padding:14px 0!important;background:var(--j-surface)!important;margin:0 0 8px;top:0;border:none
+}
+.win-wide #app #settings .appleSettingsHeader {padding:24px 0 16px!important}
+.win-wide #app :is(.mpHeader,.playlistHeader) {padding:24px 28px 16px 32px;border-bottom:0}
+.win-wide #app :is(.mpTitle,.playlistTitle,.appleSettingsHeader h2) {
+  font:600 26px/34px var(--ui-font)!important;letter-spacing:0
+}
+.win-wide #app :is(.mpTitle,.playlistTitle) [data-glyph] {display:none}
+.win-player #app :is(#closePlaylist,#closePlayingList,#closeMyPlaylist,#closeSettings,#closeRemotePair) {
+  color:var(--j-text);border:0!important;background:transparent!important;padding:0;
+  height:34px!important;width:36px!important;min-height:34px!important;min-width:36px!important;border-radius:4px
+}
+.win-player #app :is(#closePlaylist,#closePlayingList,#closeMyPlaylist,#closeSettings,#closeRemotePair):hover {background:var(--win-hover)!important}
+.win-player #app #playlistPanel .singerScroll {padding:10px 20px 16px;gap:5px;border-bottom:var(--win-stroke)}
+.win-player #app #playlistPanel .singerItem {min-width:88px;padding:8px;border-radius:5px}
+.win-player #app #playlistPanel .singerItem:hover {background:var(--win-hover)}
+.win-player #app #playlistPanel .singerItem.active {background:var(--win-selected)}
+.win-player .singerItem .singerName {font-size:13px}
+.win-player #app #playlistPanel .playlistSongs {padding:8px 20px 16px;scrollbar-width:thin}
+.win-player #app #playlistPanel .playlistSongItem {border-radius:4px;margin-bottom:2px;padding-block:10px;background:transparent}
+.win-player #app .playlistSongItem:nth-child(odd) {background:#ffffff07!important}
+.win-player #app #playlistPanel .playlistSongItem:hover {background:var(--win-selected)!important}
+.win-player #app .playlistSongItem .songPlay {opacity:.8}
+.win-player #app .playlistSongItem .songTitle {font-size:14px}
+.win-wide #playlistPanel .songInfo {display:grid;grid-template-columns:2fr 1fr;gap:14px;text-align:left}
+.win-wide #playlistPanel .songArtist {font-size:14px;margin:0}
+.win-wide #app :is(.mpView,.playlistSongs) {padding:10px 32px 20px}
+.win-player #mpList>div:not(.mpListItem) {color:var(--j-muted)!important;margin-block:6vh}
+.win-player #app :is(.mpSongIdx,.mpSongArtist,.mpListItemMeta,.mpSubTitle,.rpCode,.plSongArtist,.mpPlaySettings) {color:var(--j-muted)}
+.win-player #app :is(.mpListItem,.mpSongItem,.mpPlaySettings,.mpAddItem,.plSongItem) {
+  border-radius:4px;background:#ffffff07;border:var(--win-stroke);font-size:14px
+}
+.win-player #app .mpListItemName {font:600 15px/20px var(--ui-font)}
+.win-player #app :is(.mpListItem,.mpSongItem,.mpAddItem,.plSongItem):hover {background:var(--win-hover)}
+.win-player #app :is(.mpBtn,.mpPlaySettings select,#settings select,.jSettingsContent button,.emptyStage button) {
+  border-radius:4px!important;border:1px solid #ffffff12;border-top-color:#ffffff20;
+  background:var(--j-raised);color:var(--j-text);padding:5px 12px;min-height:32px!important;font:400 14px/20px var(--ui-font)
+}
+.win-player #app :is(.mpBtn,.mpPlaySettings select,.jSettingsContent button,.emptyStage button):hover{background:#46474e}
+.win-player #app :is(.mpBtn.primary,.jSettingsContent button[aria-pressed=true]) {
+  color:var(--ui-on-accent)!important;background:var(--j-accent)!important;border:1px solid #0002
+}
+.win-player #app :is(.mpBtn.danger,.mpSongRemove:hover) {color:#ffadab}
+.win-player #app .mpBtn .glyph {width:17px;height:17px}
+.win-player #app .mpBtn .glyph:not(:only-child) {margin-right:6px}
+.win-player #app .mpBtn[data-act] {width:36px;padding:4px}
+.win-player #app :is(.mpNameInput,.mpPlaySettings input,#mpAddFilter) {
+  background:#ffffff0f;color:var(--j-text);border:var(--win-stroke);border-bottom-color:#ffffff78;border-radius:4px;min-height:32px
+}
+.win-player #app :is(.mpNameInput,.mpPlaySettings input,#mpAddFilter):focus {outline:none;border-bottom:2px solid var(--j-accent)}
+
+/* Settings | Expander and ToggleSwitch */
+[data-platform=h5] .apple-ui .jSettingsGroup {
+  padding:0;background:#ffffff09;border:var(--win-stroke);border-radius:5px;margin-bottom:6px
+}
+[data-platform=h5] .apple-ui .jSettingsGroup>summary {
+  display:flex;justify-content:flex-start;gap:14px;padding:12px 18px;
+  color:var(--j-text);font:400 15px/22px var(--ui-font);min-height:58px
+}
+[data-platform=h5] .apple-ui .jSettingsGroup>summary:hover {background:var(--win-hover)}
+[data-platform=h5] .apple-ui .jSettingsGroup>summary::after {content:none}
+[data-platform=h5] .apple-ui .jSettingsGroup>summary .winExpand {margin-left:auto;width:16px;height:16px;transition:transform .16s}
+[data-platform=h5] .apple-ui .jSettingsGroup[open]>summary .winExpand {transform:rotate(180deg)}
+[data-platform=h5] .apple-ui .jSettingsContent {padding:4px 18px 12px;background:#00000018;border-top:1px solid #0004}
+.win-player #app #settings .jSettingsContent>label {margin:0!important;padding:10px 0;min-height:52px;color:var(--j-text)}
+.win-player #app #settings .jSettingsContent>label:last-child {border:0}
+.win-player #app #settings input[type=checkbox] {
+  appearance:none;width:40px;height:20px;min-height:20px;flex:none;background:#ffffff05;border:1px solid #ffffff99;
+  position:relative;border-radius:20px;margin:0;padding:0;cursor:pointer
+}
+.win-player #app #settings input[type=checkbox]::before {
+  content:"";position:absolute;width:12px;height:12px;top:3px;left:3px;background:#ffffffca;
+  border-radius:50%;transform:none;transition:transform .16s cubic-bezier(.16,1,.3,1)
+}
+.win-player #app #settings input[type=checkbox]:checked {border-color:var(--j-accent);background:var(--j-accent)}
+.win-player #app #settings input[type=checkbox]:checked::before {transform:translateX(20px);background:#241a14}
+.win-player #app #settings input[type=checkbox]:focus-visible {outline-offset:2px}
+.win-player #app #settings input[type=range] {max-width:44%;width:min(26vw,280px);min-height:32px}
+.win-player #app #settings .practiceOptions label {flex-wrap:nowrap}
+.win-player #app #settings .practiceOptions small {font:400 12px/18px var(--ui-font);color:var(--j-muted)}
+.win-player #app #settings .jSettingsGroup>summary>.glyph:first-child {width:21px;height:21px}
+
+/* TextBox, suggestion list and acrylic flyouts */
+.win-player #app #searchPanel:not(.hiddenBar),.win-player #app :is(.remotePairPanel,.playingListPanel),
+.win-player:not(.win-wide) #app :is(.playlistPanel,.myPlaylistPanel,#settings),
+[data-platform=h5] .apple-ui :is(dialog.moreMenu,dialog.desktopGuide,dialog.clientDownloadDialog,#winSizeFlyout,.fontImportDialog) {
+  border-radius:8px!important;border:1px solid #ffffff15!important;background:var(--win-acrylic)!important;
+  backdrop-filter:blur(32px) saturate(140%);box-shadow:var(--win-shadow);color:var(--j-text)
+}
+.win-player #app #searchPanel:not(.hiddenBar) {top:max(6px,env(safe-area-inset-top));padding:6px;width:min(590px,96vw)}
+.win-player #app #searchPanel .searchRow {gap:5px}
+.win-player #app #searchPanel #filterInput {
+  min-height:34px;font-size:14px;border-radius:4px;box-shadow:none;background:#19191d;
+  padding:5px 12px;border:var(--win-stroke);border-bottom:2px solid var(--j-accent)
+}
+.win-player #app #searchPanel .searchIcon {display:none}
+.win-player #app #searchPanel .onlineSearchToggle {
+  min-height:32px;padding-inline:8px;gap:6px;background:none;border:0;font:400 14px var(--ui-font);color:var(--j-text)
+}
+.win-player #app #localList {margin-top:5px;border-top:var(--win-stroke);padding-top:4px}
+.win-player #app #localList button.result {border-radius:4px;min-height:40px;gap:12px;padding:7px 12px;margin:1px 0;border:0}
+.win-player #app #localList button.result .resultTitle {font:400 14px/20px var(--ui-font)}
+.win-player #app #localList button.result:hover,.win-player #app #localList button.result:focus-visible {background:var(--win-selected)}
+.win-player #app .remotePairPanel {width:min(420px,94vw);padding:20px}
+.win-player #app .rpHeader {padding:0 0 12px;border:0}
+.win-player #app .rpQRCode {border-radius:6px}
+.win-player #app .rpContent {padding:0}
+.win-player #app #remotePeerId {font:600 18px var(--ui-font);color:var(--j-text);letter-spacing:2px}
+.win-player #app #remoteStatus {color:var(--j-accent)!important}
+[data-platform=h5] .apple-ui dialog.moreMenu {
+  width:min(266px,94vw);padding:4px;inset:auto 16px 80px auto;max-height:calc(100dvh - 96px)
+}
+[data-platform=h5] .apple-ui :is(dialog.moreMenu,#winSizeFlyout)::backdrop {background:transparent!important;backdrop-filter:none}
+[data-platform=h5] .apple-ui dialog.moreMenu :is(button,.controlLink) {
+  border-radius:4px!important;font:400 14px/20px var(--ui-font);padding:8px 12px!important;margin:1px 0;min-height:36px!important;
+  height:auto!important;gap:12px;justify-content:flex-start;width:100%
+}
+[data-platform=h5] .apple-ui dialog.moreMenu :is(button,.controlLink) .glyph {width:18px;height:18px;margin:0}
+[data-platform=h5] .apple-ui dialog.moreMenu button:first-child {display:none}
+[data-platform=h5] .apple-ui dialog.moreMenu #clearBtn {border-top:var(--win-stroke)!important}
+.win-player #winSizeFlyout {position:fixed;inset:auto 80px 82px auto;margin:0;width:300px;padding:14px 18px}
+.win-player #winSizeFlyout :is(label,div) {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.win-player #winSizeFlyout output {font-size:13px;color:var(--j-muted)}
+.win-player #winSizeFlyout div {margin-top:8px}
+.win-player #winSizeFlyout div input {min-width:0;flex:1}
+.win-player #winSizeFlyout button {width:32px;padding:0;min-width:32px!important}
+@media(max-width:760px){
+  [data-platform=h5] .apple-ui dialog.moreMenu {inset:auto 10px 12px auto;max-height:calc(100dvh - 24px)}
+  [data-platform=h5] .apple-ui .jSettingsGroup>summary {padding:12px;gap:10px}
+  [data-platform=h5] .apple-ui .jSettingsContent {padding:4px 12px 12px}
+}
+
+/* Web remote, download, and audience operation surfaces. */
+[data-platform=h5] body:is(.apple-landing,.apple-remote,.clientDownloadPage) {background:var(--win-mica)!important}
+[data-platform=h5] .apple-landing .box {
+  padding:28px;border:var(--win-stroke);border-radius:8px;background:var(--win-acrylic);
+  box-shadow:var(--win-shadow);margin:auto;max-width:calc(100vw - 24px);color:var(--j-text)
+}
+[data-platform=h5] .apple-landing .logo img {width:64px;height:64px}
+[data-platform=h5] .apple-landing .box :is(button,.resume,#standaloneRecognition,#scanBtn,.manual,.manual input) {
+  font:400 14px/20px var(--ui-font)!important;border-radius:4px!important;min-height:38px!important;
+  padding:8px 12px!important;box-sizing:border-box;border:var(--win-stroke);text-decoration:none
+}
+[data-platform=h5] .apple-landing .box #standaloneRecognition {background:var(--j-raised)!important}
+[data-platform=h5] .apple-landing .box :is(#standaloneRecognition,#scanBtn,.resume):hover {filter:brightness(1.12)}
+[data-platform=h5] .apple-landing .box .manual {padding-block:0!important}
+[data-platform=h5] .apple-landing .manual summary {min-height:38px;padding-block:10px}
+[data-platform=h5] .apple-landing .manual input:focus {background:#1b1c22;border-bottom:2px solid var(--j-accent)}
+[data-platform=h5] .apple-remote .remoteApp {background:none!important}
+[data-platform=h5] .apple-remote .remoteApp :is(.rDevices,.rRecognition,.rLyrics:not(.is-fullscreen),#rSearchPanel,#rSettingsPanel,#rPlaylistPanel,#rLuckyPanel,#rEventLuckyPanel) {
+  border-radius:8px!important;background:var(--j-surface)!important;border:var(--win-stroke)!important
+}
+[data-platform=h5] .apple-remote .remoteApp .rMain .apple-brandbar {font:600 15px/22px var(--ui-font);color:var(--j-text)}
+[data-platform=h5] .apple-remote .remoteApp .rMain #rSong {font:600 20px/26px var(--ui-font)!important;color:var(--j-text)!important}
+[data-platform=h5] .apple-remote .remoteApp :is(button,select,input:not([type=range],[type=checkbox])),
+[data-platform=h5] .apple-remote .jRemoteDock .rPlayRow button,
+[data-platform=h5] .apple-ui :is(.rShakeActions,.deviceScanner,.dgActions,.stageStudio,.eventSetup,.card,.nickCard,.drawOptions,.eventConfirmDialog) button,
+[data-platform=h5] .apple-ui .clientDownloads :is(.clientDownloadAction,.clientWebRemote,.clientInstallSteps,.clientDownloadQRCode) {
+  border-radius:4px!important;font-family:var(--ui-font)
+}
+[data-platform=h5] .apple-remote .remoteApp .rFnGrid button {border-radius:5px!important}
+[data-platform=h5] .apple-remote .remoteApp .rFnGrid button:hover {background:var(--j-raised)!important}
+[data-platform=h5] .apple-remote .remoteApp .rFnGrid button[aria-expanded=true] {background:var(--win-selected)!important;border-bottom:2px solid var(--j-accent)!important}
+[data-platform=h5] .apple-remote .jRemoteDock {border-radius:8px;background:var(--win-acrylic);backdrop-filter:blur(24px);box-shadow:var(--win-shadow)}
+[data-platform=h5] .apple-remote .jRemoteDock .rPlayRow #rPlay {width:50px!important;min-width:50px!important;height:50px!important;border-radius:50%!important;justify-self:center}
+[data-platform=h5] .apple-remote .rMain button:focus-visible {outline-color:white}
+[data-platform=h5] .apple-ui .clientDownloads {font-family:var(--ui-font)}
+[data-platform=h5] .apple-ui .clientDownloadHeader img {background:none;width:52px;height:52px}
+[data-platform=h5] .apple-ui .clientDownloads :is(h1,h2) {color:var(--j-text);font-weight:600}
+[data-platform=h5] .apple-ui .clientDownloads :is(p,small,summary) {color:var(--j-muted)}
+[data-platform=h5] .apple-ui .clientDownloads .clientDownloadAction {min-height:36px;background:var(--j-accent);color:var(--ui-on-accent);padding:8px 14px}
+[data-platform=h5] .apple-ui .clientDownloads .clientDownloadAction.is-secondary {background:var(--j-raised);border:var(--win-stroke);color:var(--j-text)}
+[data-platform=h5] .apple-ui .clientDownloads .clientDownloadCard,
+[data-platform=h5] .apple-ui :is(.eventConfirmDialog,.deviceScanner,.eventSongPicker,.musicVersionPicker,.fontImportDialog,.screenPairCode,.stageStudio,.rInteractionConfirm,.importModalContent) {
+  background:var(--j-surface)!important;border:var(--win-stroke)!important;border-radius:8px!important
+}
+[data-platform=h5] :is(.apple-event,.apple-audience) :is(.card,.eventSetup,.nickCard,.songVotePanel,.motionCard,.audienceWinners) {border-radius:8px!important}
+[data-platform=h5] :is(.apple-event,.apple-audience) :is(button,input,select) {border-radius:4px;font-family:var(--ui-font)}
+@media(prefers-reduced-motion:reduce){
+  [data-platform=h5] .apple-ui :is(.winExpand,button,input,.jSettingsGroup),[data-platform=h5] .apple-ui input::before {transition:none!important}
+}
+@media(forced-colors:active){
+  .win-player #winNav button[aria-current=page] {border:2px solid Highlight}
+  .win-player #app #settings input[type=checkbox] {appearance:auto}
+  .win-player #app #settings input[type=checkbox]::before {display:none}
+  .win-player #app #controls #progress {appearance:auto}
+}
+@media(max-height:575px){
+  .win-wide #winNav button {min-height:34px!important;height:34px}
+  .win-wide #winNav .winSection {padding-block:6px 0;margin-block:4px}
+  .win-wide #winNav {gap:2px}
+  [data-platform=h5] body.win-wide {--win-dock:90px}
+  body.win-wide #app #controls:not(.hiddenBar) {padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+  .win-wide #app #controls .timeline {margin-bottom:0}
+  .win-wide #app #controls .controlRow {height:49px}
+  .win-wide .coverArt {width:46px}
+}

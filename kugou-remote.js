@@ -37,7 +37,7 @@
  .rRecognition button:disabled,.rRecognition input:disabled,.rRecognition select:disabled{opacity:.45}.rRecognition :focus-visible{outline:2px solid #dfa06c;outline-offset:2px}
  `;document.head.append(style);
  const panel=document.createElement('section');panel.className='rRecognition';panel.setAttribute('aria-label','听歌识曲');
- panel.innerHTML=`<div class="rKgHeader"><h3>听歌识曲</h3><label class="rKgAuto">自动<input id="rKgAutomatic" type="checkbox" role="switch" aria-label="自动识曲"></label><button id="rKgOnce" class="rKgOnce" type="button" disabled>开始</button><button id="rKgMore" class="rKgMore" type="button" aria-label="展开识曲设置" aria-expanded="false" aria-controls="rKgDetails">⚙</button></div>
+ panel.innerHTML=`<div class="rKgHeader"><h3>听歌识曲</h3><label class="rKgAuto">自动<input id="rKgAutomatic" type="checkbox" role="switch" aria-label="自动识曲"></label><button id="rKgOnce" class="rKgOnce" type="button" disabled>开始</button><button id="rKgMore" class="rKgMore" type="button" aria-label="展开识曲设置" aria-expanded="false" aria-controls="rKgDetails">${juziIcon('settings')}</button></div>
  <div id="rKgDetails" class="rKgDetails" hidden>
  <label class="rKgSourceHead" for="rKgCaptureMode">识曲声音来自</label><select id="rKgCaptureMode"><option value="host">主机收音</option><option value="local">这台手机收音</option></select>
  <button id="rKgLocal" class="rKgLocalAction" type="button">使用这台手机收音</button>

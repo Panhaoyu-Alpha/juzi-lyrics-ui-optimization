@@ -38,7 +38,7 @@ public final class AudioCaptureService extends Service {
         PendingIntent open=PendingIntent.getActivity(this,10,new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_UPDATE_CURRENT|immutable);
         PendingIntent stop=PendingIntent.getService(this,11,new Intent(this,AudioCaptureService.class).setAction(STOP),PendingIntent.FLAG_UPDATE_CURRENT|immutable);
         Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
-        builder.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("桔子好声音 · 收音识曲")
+        builder.setSmallIcon(R.drawable.notification).setContentTitle("桔子好声音 · 收音识曲")
             .setContentText("正在尝试后台运行，系统暂停时返回页面恢复")
             .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause,"停止收音",stop).build());

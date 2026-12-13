@@ -18,7 +18,7 @@
     active?.close();
     const dialog=document.createElement('dialog');dialog.className='deviceScanner';
     dialog.setAttribute('aria-label',title);
-    dialog.innerHTML=`<div class="deviceScanHead"><h2></h2><button type="button" class="deviceScanClose" aria-label="关闭扫码">✕</button></div>
+    dialog.innerHTML=`<div class="deviceScanHead"><h2></h2><button type="button" class="deviceScanClose" aria-label="关闭扫码">${juziIcon('close')}</button></div>
       <p class="deviceScanHint">对准播放器“遥控”面板里的设备二维码</p>
       <div class="deviceScanViewport"><video playsinline muted autoplay></video><canvas hidden></canvas><div class="deviceScanFrame" aria-hidden="true"></div></div>
       <p class="deviceScanStatus" role="status" aria-live="polite">正在打开后置相机…</p>

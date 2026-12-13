@@ -2,3 +2,10 @@ relay
 .wrangler
 .git
 wrangler.toml
+
+deploy
+qa
+android-juzi
+juzi-mini-backend
+juzi-wechat-miniapp
+music-output-src

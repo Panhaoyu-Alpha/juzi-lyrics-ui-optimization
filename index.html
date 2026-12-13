@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if(/JuziRemote\//.test(navigator.userAgent)&&new URLSearchParams(location.search).has('standalone'))location.replace(new URL('remote.html',location.href).href);</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0b">
+<meta name="theme-color" content="#0b1527">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="桔子好声音">
@@ -23,66 +23,51 @@ if(new URLSearchParams(location.search).has('remote')){
   document.title='桔子好声音 · 遥控器';
 }
 </script>
-<link rel="stylesheet" href="iphone-install.css?v=20261212.2">
-<link rel="stylesheet" href="style.css?v=20261212.2">
-<link rel="stylesheet" href="remote-scan.css?v=20261212.2">
-<link rel="stylesheet" href="client-download.css?v=20261212.2">
-<link rel="stylesheet" href="folia-player.css?v=20261212.2">
-<link rel="stylesheet" href="apple-skin.css?v=20261212.2"><script src="apple-skin.js?v=20261212.2" defer></script>
-<link rel="stylesheet" href="suite-upgrade.css?v=20261212.2"><script defer src="suite-upgrade.js?v=20261212.2"></script><script defer src="song-raffle.js?v=20261212.2"></script><link rel="stylesheet" href="stage-studio.css?v=20261212.2"><script defer src="stage-geometry.js?v=20261212.2"></script><script defer src="stage-studio.js?v=20261212.2"></script><link rel="stylesheet" href="rolling-prompter.css?v=20261212.2"><link rel="stylesheet" href="music-output.css?v=20261212.2">
-<link rel="stylesheet" href="lyric-cue-seek.css?v=20261212.2">
-<link rel="stylesheet" href="desktop-guide.css?v=20261212.2">
-<link rel="stylesheet" href="stage-appearance.css?v=20261212.2"><script src="stage-appearance.js?v=20261212.2" defer></script>
-<link rel="stylesheet" href="ui-foundation.css?v=20261212.2"><script src="ui-foundation.js?v=20261212.2" defer></script><link rel="stylesheet" href="lyric-colors.css?v=20261212.2">
+<link rel="stylesheet" href="iphone-install.css?v=20261213.1">
+<link rel="stylesheet" href="style.css?v=20261213.1">
+<link rel="stylesheet" href="remote-scan.css?v=20261213.1">
+<link rel="stylesheet" href="client-download.css?v=20261213.1">
+<link rel="stylesheet" href="folia-player.css?v=20261213.1">
+<link rel="stylesheet" href="apple-skin.css?v=20261213.1"><script src="apple-skin.js?v=20261213.1" defer></script>
+<link rel="stylesheet" href="suite-upgrade.css?v=20261213.1"><script defer src="suite-upgrade.js?v=20261213.1"></script><script defer src="song-raffle.js?v=20261213.1"></script><link rel="stylesheet" href="stage-studio.css?v=20261213.1"><script defer src="stage-geometry.js?v=20261213.1"></script><script defer src="stage-studio.js?v=20261213.1"></script><link rel="stylesheet" href="rolling-prompter.css?v=20261213.1"><link rel="stylesheet" href="music-output.css?v=20261213.1">
+<link rel="stylesheet" href="lyric-cue-seek.css?v=20261213.1">
+<link rel="stylesheet" href="desktop-guide.css?v=20261213.1">
+<link rel="stylesheet" href="stage-appearance.css?v=20261213.1"><script src="stage-appearance.js?v=20261213.1" defer></script>
+<link rel="stylesheet" href="ui-foundation.css?v=20261213.1"><script src="ui-foundation.js?v=20261213.1" defer></script><link rel="stylesheet" href="lyric-colors.css?v=20261213.1">
+<link rel="icon" href="/assets/icons/juzi.svg">
+<script src="/platform.js?v=1213"></script>
+<link rel="stylesheet" href="/platform.css?v=1213">
+<link rel="stylesheet" href="/winui.css?v=1213.2">
 </head>
 <body class="apple-ui" data-brand="juzi">
-<!-- 开屏动画 -->
-<div class="splash" id="splash">
-  <div class="grid-bg"></div>
-  <div class="glow"></div>
-  <div class="corner tl"></div>
-  <div class="corner tr"></div>
-  <div class="corner bl"></div>
-  <div class="corner br"></div>
-  <div class="loader">
-    <div class="ring"><div class="ring-percent" id="splashPercent">0%</div></div>
-    <div class="loader-text">正在加载中</div>
-    <div class="progress-wrap"><div class="progress-bar"></div></div>
-    <div class="loader-status">
-      <span>初始化引擎</span>
-      <span>加载歌词库</span>
-      <span>渲染界面</span>
-      <span>就绪</span>
-    </div>
-  </div>
-  <div class="scan-line"></div>
-  <div class="signature">
-    <div class="sig-en">JUZI MUSIC</div>
-    <img class="sig-logo" src="assets/logo_splash.png" alt="桔子好声音">
-    <div class="sig-divider">
-      <div class="line left"></div>
-      <div class="dot"></div>
-      <div class="line right"></div>
-    </div>
-    <div class="sig-sub">歌词提词与现场控制</div>
-  </div>
-</div>
 <!-- 图片背景层（设置中开启） -->
 <div id="bgImageLayer" class="hidden"></div>
 <div id="app">
-  <div class="logoBg" id="logoBg"></div>
+  <header class="stageBar" aria-label="歌词播放器">
+    <div class="logoBg" id="logoBg"><img src="assets/icons/juzi.svg" alt="">桔子好声音</div>
+    <button id="searchToggleBtn" aria-label="搜索歌曲" title="搜索歌曲 (S)" data-glyph="search"><span>搜索歌曲、歌手</span><kbd>S</kbd></button>
+    <nav aria-label="舞台工具">
+      <button id="remoteBtn" data-glyph="phone" title="手机遥控" aria-label="手机遥控"><span>手机遥控</span></button>
+      <button id="eventLuckyBtn" data-glyph="audience" title="观众互动" aria-label="观众互动"><span>观众互动</span></button>
+      <i></i>
+      <button id="settingsBtn" data-glyph="settings" title="现场设置" aria-label="设置"></button>
+      <button id="fullBtn" data-glyph="full" title="全屏 (F)" aria-label="全屏切换"></button>
+    </nav>
+  </header>
   <main>
     <section class="searchPanel" id="searchPanel">
       <div class="searchRow">
-        <span class="searchIcon">🔍</span>
-        <input id="filterInput" placeholder="搜索 1171 首歌曲…">
+        <span class="searchIcon" data-glyph="search"></span>
+        <input id="filterInput" type="search" aria-label="搜索歌曲、歌手或拼音首字母" placeholder="搜索歌曲、歌手或拼音首字母">
         <label class="onlineSearchToggle"><input id="mainOnlineSearch" type="checkbox"><span>联网</span></label>
+        <button id="closeSearch" data-glyph="close" aria-label="关闭搜索"></button>
       </div>
       <div id="localList" class="songList"></div>
     </section>
 
     <section class="stage" id="stage">
-      <div class="meta"><span id="nowTitle">未选择歌曲</span><span id="time">00:00 / 00:00</span></div>
+      <div class="meta" hidden><span id="nowTitle">未选择歌曲</span><span id="time"></span></div>
+      <div id="cueCount" hidden></div>
       <div class="lyricsViewport">
         <div class="lyricsTrack" id="lyricsTrack"></div>
       </div>
@@ -98,26 +83,41 @@ if(new URLSearchParams(location.search).has('remote')){
     </div>
 
     <section class="controls" id="controls">
-      <input id="progress" type="range" min="0" max="100" value="0" step="0.1">
+      <div class="timeline">
+        <time id="elapsed">00:00</time>
+        <input id="progress" type="range" aria-label="歌词播放进度" min="0" max="100" value="0" step="0.1">
+        <time id="duration">00:00</time>
+      </div>
       <div class="controlRow">
-        <button id="playBtn" class="play" title="播放或暂停" aria-label="播放或暂停" data-label="播放">▶</button>
-        <button id="clearBtn" title="清空歌词" aria-label="清空歌词" data-label="清空">🗑</button>
-        <button id="playlistBtn" title="歌单点歌" aria-label="歌单点歌" data-label="点歌">📋</button>
-        <button id="myPlaylistBtn" title="我的歌单" aria-label="我的歌单" data-label="我的歌单">🎵</button>
-        <button id="playingListBtn" title="播放列表" aria-label="播放列表" style="display:none" data-label="播放列表">📜</button>
-        <button id="remoteBtn" title="手机遥控器" aria-label="手机遥控器" data-label="遥控">📱</button>
-        <button id="searchToggleBtn" title="搜索歌单" aria-label="搜索歌单" data-label="搜索">🔍</button>
-        <button id="settingsBtn" title="设置" aria-label="设置" data-label="设置">⚙</button>
-        <button id="fullBtn" title="全屏切换" aria-label="全屏切换" data-label="全屏">⛶</button>
-        <button id="lockBtn" title="锁定或解锁控制栏" aria-label="锁定或解锁控制栏" data-label="锁定">🔒</button>
-        <button id="luckyBtn" title="抽奖点歌" aria-label="抽奖点歌" data-label="歌单抽奖">🎲</button>
-        <button id="eventLuckyBtn" title="观众互动" aria-label="观众互动" data-label="观众互动">🎟</button>
-        <button id="foliaBtn" type="button" data-label="Folia 音乐播放" aria-label="Folia 音乐播放">♫</button>
-        <a id="clientDownloadLink" class="controlLink clientDownloadLink" href="remote-download.html" target="_blank" rel="noopener" data-label="下载遥控器" aria-label="下载手机遥控器" data-client-download>⇩</a>
-        <button id="hideBtn" title="隐藏控制栏" aria-label="隐藏控制栏" data-label="隐藏">▼</button>
+        <div class="nowPlaying">
+          <div class="coverArt"></div>
+          <div class="credits"><strong id="songName">未选择歌曲</strong><span id="singerName"></span></div>
+          <button id="likeBtn" data-glyph="heart" aria-label="加入喜欢" title="加入喜欢" aria-pressed="false"></button>
+        </div>
+        <div class="transport" role="group" aria-label="播放控制">
+          <button id="prevBtn" data-glyph="prev" aria-label="上一首" title="上一首"></button>
+          <button id="backBtn" data-glyph="rew" aria-label="后退 5 秒" title="后退 5 秒"></button>
+          <button id="playBtn" class="play" aria-label="播放" title="播放 (空格)"></button>
+          <button id="forwardBtn" data-glyph="fwd" aria-label="前进 5 秒" title="前进 5 秒"></button>
+          <button id="nextBtn" data-glyph="next" aria-label="下一首" title="下一首"></button>
+        </div>
+        <div class="stageTools">
+          <button id="playingListBtn" data-glyph="queue" title="播放列表" aria-label="播放列表" style="display:none"></button>
+          <button id="myPlaylistBtn" data-glyph="list" title="我的歌单 (M)" aria-label="我的歌单"><span>我的歌单</span></button>
+          <button id="lockBtn" data-glyph="lock" title="锁定控制栏 (L)" aria-label="锁定控制栏"></button>
+          <button id="hideBtn" data-glyph="down" title="隐藏控制栏" aria-label="隐藏控制栏"></button>
+        </div>
       </div>
     </section>
-    <button id="showControlsBtn" class="showControlsBtn" type="button" aria-label="显示控制栏" title="显示控制栏">⌃</button>
+    <button id="showControlsBtn" class="showControlsBtn" type="button" aria-label="显示控制栏" title="显示控制栏" data-glyph="up"></button>
+    <div hidden>
+      <button id="playlistBtn" data-glyph="library">按歌手点歌</button>
+      <button id="luckyBtn" data-glyph="dice">歌单抽奖</button>
+      <button id="foliaBtn" data-glyph="music" type="button">Folia 音乐播放</button>
+      <a id="clientDownloadLink" class="controlLink clientDownloadLink" href="remote-download.html" target="_blank" rel="noopener" data-glyph="download" data-client-download>下载遥控器</a>
+      <button id="helpBtn" data-glyph="keyboard">快捷键与连接</button>
+      <button id="clearBtn" data-glyph="trash">清空歌词</button>
+    </div>
   </main>
 
   <aside id="settings" class="settings hidden">
@@ -139,14 +139,14 @@ if(new URLSearchParams(location.search).has('remote')){
   <input id="audioFile" type="file" accept="audio/*" hidden>
   <input id="lrcFile" type="file" accept=".lrc,.txt" hidden>
   <!-- 锁定状态解锁按钮 -->
-  <button id="unlockBtn" class="unlockBtn hidden" title="解锁控制栏">🔓</button>
+  <button id="unlockBtn" class="unlockBtn hidden" aria-label="解锁控制栏" title="解锁控制栏" data-glyph="unlock"></button>
   <audio id="audio" preload="metadata"></audio>
 
   <!-- 歌单面板 -->
   <div id="playlistPanel" class="playlistPanel hidden">
     <div class="playlistHeader">
-      <span class="playlistTitle">🎵 歌单点歌</span>
-      <button id="closePlaylist" class="closePlaylist" title="关闭歌单" aria-label="关闭歌单">✕</button>
+      <span class="playlistTitle"><span data-glyph="music"></span> 歌单点歌</span>
+      <button id="closePlaylist" class="closePlaylist" title="关闭歌单" aria-label="关闭歌单"><span data-glyph="close"></span></button>
     </div>
     <div class="singerScroll" id="singerScroll">
       <!-- 歌手头像列表由JS生成 -->
@@ -160,15 +160,15 @@ if(new URLSearchParams(location.search).has('remote')){
   <!-- 我的歌单管理面板 -->
   <div id="myPlaylistPanel" class="myPlaylistPanel hidden">
     <div class="mpHeader">
-      <span class="mpTitle">🎵 我的歌单</span>
-      <button id="closeMyPlaylist" class="mpClose" title="关闭我的歌单" aria-label="关闭我的歌单">✕</button>
+      <span class="mpTitle"><span data-glyph="music"></span> 我的歌单</span>
+      <button id="closeMyPlaylist" class="mpClose" title="关闭我的歌单" aria-label="关闭我的歌单"><span data-glyph="close"></span></button>
     </div>
 
     <!-- 歌单列表视图 -->
     <div id="mpListView" class="mpView">
       <div class="mpActions">
-        <button id="newPlaylistBtn" class="mpBtn primary">+ 新建歌单</button>
-        <button id="scanImportBtn" class="mpBtn">📷 扫码导入</button>
+        <button id="newPlaylistBtn" class="mpBtn primary" data-glyph="plus">新建歌单</button>
+        <button id="scanImportBtn" class="mpBtn"><span data-glyph="scan"></span> 扫码导入</button>
       </div>
       <div id="mpList" class="mpList">
         <!-- 歌单列表由JS生成 -->
@@ -178,15 +178,15 @@ if(new URLSearchParams(location.search).has('remote')){
     <!-- 歌单编辑视图 -->
     <div id="mpEditView" class="mpView hidden">
       <div class="mpEditHeader">
-        <button id="mpBackBtn" class="mpBtn small">← 返回</button>
+        <button id="mpBackBtn" class="mpBtn small" data-glyph="arrow">返回</button>
         <input id="mpPlaylistName" class="mpNameInput" placeholder="歌单名称">
         <button id="mpSaveNameBtn" class="mpBtn small">保存</button>
       </div>
       <div class="mpEditActions">
-        <button id="mpAddSongBtn" class="mpBtn">+ 添加歌曲</button>
-        <button id="mpPlayBtn" class="mpBtn primary">▶ 播放歌单</button>
-        <button id="mpExportPngBtn" class="mpBtn">🖼 导出歌单图</button>
-        <button id="mpExportQrBtn" class="mpBtn">📱 导出二维码</button>
+        <button id="mpAddSongBtn" class="mpBtn" data-glyph="plus">添加歌曲</button>
+        <button id="mpPlayBtn" class="mpBtn primary"><span data-glyph="play"></span> 播放歌单</button>
+        <button id="mpExportPngBtn" class="mpBtn"><span data-glyph="image"></span> 导出歌单图</button>
+        <button id="mpExportQrBtn" class="mpBtn"><span data-glyph="phone"></span> 导出二维码</button>
         <button id="mpDeleteBtn" class="mpBtn danger">删除歌单</button>
       </div>
       <div class="mpPlaySettings">
@@ -206,7 +206,7 @@ if(new URLSearchParams(location.search).has('remote')){
     <!-- 添加歌曲视图 -->
     <div id="mpAddView" class="mpView hidden">
       <div class="mpEditHeader">
-        <button id="mpAddBackBtn" class="mpBtn small">← 返回</button>
+        <button id="mpAddBackBtn" class="mpBtn small" data-glyph="arrow">返回</button>
         <span class="mpSubTitle">添加歌曲到歌单</span>
       </div>
       <div class="mpAddSearch">
@@ -224,8 +224,8 @@ if(new URLSearchParams(location.search).has('remote')){
   <div id="scanModal" class="scanModal hidden">
     <div class="scanContent">
       <div class="scanHeader">
-        <span class="scanTitle">📷 扫码导入歌单</span>
-        <button id="closeScanBtn" class="scanClose" title="关闭扫码窗口" aria-label="关闭扫码窗口">✕</button>
+        <span class="scanTitle"><span data-glyph="scan"></span> 扫码导入歌单</span>
+        <button id="closeScanBtn" class="scanClose" title="关闭扫码窗口" aria-label="关闭扫码窗口"><span data-glyph="close"></span></button>
       </div>
       <div class="scanViewport">
         <video id="scanVideo" playsinline></video>
@@ -240,7 +240,7 @@ if(new URLSearchParams(location.search).has('remote')){
       </div>
       <div class="scanHint">将歌单二维码放入框内，自动识别</div>
       <div class="scanActions">
-        <button id="scanAlbumBtn" class="mpBtn">🖼 从相册选择</button>
+        <button id="scanAlbumBtn" class="mpBtn"><span data-glyph="image"></span> 从相册选择</button>
       </div>
       <input id="scanAlbumInput" type="file" accept="image/*" hidden>
       <div id="scanResult" class="scanResult"></div>
@@ -250,7 +250,7 @@ if(new URLSearchParams(location.search).has('remote')){
   <div id="playingListPanel" class="playingListPanel hidden">
     <div class="plHeader">
       <span class="plTitle" id="plTitle">播放列表</span>
-      <button id="closePlayingList" class="plClose" title="关闭播放列表" aria-label="关闭播放列表">✕</button>
+      <button id="closePlayingList" class="plClose" title="关闭播放列表" aria-label="关闭播放列表"><span data-glyph="close"></span></button>
     </div>
     <div id="playingListSongs" class="plSongs"></div>
   </div>
@@ -258,8 +258,8 @@ if(new URLSearchParams(location.search).has('remote')){
   <!-- 遥控器配对面板（歌词端） -->
   <div id="remotePairPanel" class="remotePairPanel hidden">
     <div class="rpHeader">
-      <span class="rpTitle">📱 手机遥控器配对</span>
-      <button id="closeRemotePair" class="rpClose" title="关闭遥控器配对" aria-label="关闭遥控器配对">✕</button>
+      <span class="rpTitle"><span data-glyph="phone"></span> 手机遥控器配对</span>
+      <button id="closeRemotePair" class="rpClose" title="关闭遥控器配对" aria-label="关闭遥控器配对"><span data-glyph="close"></span></button>
     </div>
     <div class="rpContent">
       <p class="rpHint">用手机扫码配对，手机就能当遥控器</p>
@@ -280,53 +280,55 @@ if(new URLSearchParams(location.search).has('remote')){
 <!-- 抽奖全屏界面 -->
 <div id="luckyOverlay" class="luckyOverlay hidden">
   <div class="luckyStage">
-    <div class="luckyTitle">🎤 随机点歌</div>
+    <div class="luckyTitle"><span data-glyph="mic"></span> 随机点歌</div>
     <div class="luckySong" id="luckySong">准备开始</div>
     <div class="luckyArtist" id="luckyArtist">等待开始...</div>
   </div>
   <div class="luckyResult" id="luckyResult">
-    <div class="luckyResultNum">🎉</div>
+    <div class="luckyResultNum"><span data-glyph="party"></span></div>
     <div class="luckyResultSong" id="luckyResultSong"></div>
     <div class="luckyResultArtist" id="luckyResultArtist"></div>
-    <button id="luckyPlayBtn" class="luckyPlayBtn">▶ 开始播放</button>
-    <button id="luckyAgainBtn" class="luckyAgainBtn">🎲 再抽一次</button>
+    <button id="luckyPlayBtn" class="luckyPlayBtn"><span data-glyph="play"></span> 开始播放</button>
+    <button id="luckyAgainBtn" class="luckyAgainBtn"><span data-glyph="dice"></span> 再抽一次</button>
   </div>
   <div class="luckyPlayed" id="luckyPlayed">
     <h4 style="display:flex;justify-content:space-between;align-items:center;">
-      <span>✅ 已唱</span>
+      <span><span data-glyph="ok"></span> 已唱</span>
       <button onclick="clearHostPlayed()" style="background:#ff4444;color:#fff;border:none;border-radius:4px;padding:2px 6px;font-size:10px;cursor:pointer;">清空</button>
     </h4>
     <div id="luckyPlayedItems"></div>
   </div>
-  <button id="luckyCloseBtn" class="luckyCloseBtn">✕ 退出抽奖</button>
+  <button id="luckyCloseBtn" class="luckyCloseBtn"><span data-glyph="close"></span> 退出抽奖</button>
 </div>
 <div id="eventLuckyHostPanel" class="eventLuckyHostPanel hidden" aria-hidden="true">
   <div class="eventLuckyHostHeader">
-    <span>🎟 观众互动</span>
-    <button id="closeEventLuckyHost" type="button" aria-label="退出观众互动">返回歌词 ×</button>
+    <span><span data-glyph="audience"></span> 观众互动</span>
+    <button id="closeEventLuckyHost" type="button" aria-label="退出观众互动">返回歌词 <span data-glyph="close"></span></button>
   </div>
   <iframe id="eventLuckyHostFrame" title="观众互动主持台" data-src="event/host.html?embedded=1" src="about:blank" allow="fullscreen" loading="lazy"></iframe>
 </div>
-<script src="qrcode.min.js?v=20261212.2"></script>
-<script src="jsQR.min.js?v=20261212.2"></script>
-<script src="font-manager.js?v=20261212.2"></script><script src="special-effects.js?v=20261212.2"></script>
-<script src="remote-scan.js?v=20261212.2"></script>
-<script src="remote-devices.js?v=20261212.2"></script>
-<script src="lyric-cue-seek.js?v=20261212.2"></script>
-<script src="app.js?v=20261212.2"></script>
-<script src="taskbar-sync.js?v=20261212.2"></script>
-<script src="lyric-timing.js?v=20261212.2"></script>
-<script src="acoustid-sync.js?v=20261212.2"></script>
-<script src="audio-power.js?v=20261212.2"></script>
-<script src="kugou-audio-sync.js?v=20261212.2"></script>
-<script src="browser-audio-input.js?v=20261212.2"></script>
-<script src="remote-audio-input.js?v=20261212.2"></script>
-<script src="kugou-remote.js?v=20261212.2"></script>
-<script src="android-client-update.js?v=20261212.2"></script>
-<script src="iphone-install.js?v=20261212.2"></script>
-<script src="client-download.js?v=20261212.2"></script>
-<script src="folia-player.js?v=20261212.2"></script>
-<link rel="stylesheet" href="remote-prompter.css?v=20261212.2"><script src="lyric-colors.js?v=20261212.2"></script><script src="remote-prompter.js?v=20261212.2"></script><script src="prompter-fit.js?v=20261212.2"></script><script src="rolling-prompter.js?v=20261212.2"></script><link rel="stylesheet" href="screen-links.css?v=20261212.2"><script src="screen-links.js?v=20261212.2"></script><script src="music-output-logic.js?v=20261212.2"></script><script src="music-session-store.js?v=20261212.2"></script><script src="music-output.js?v=20261212.2"></script><script src="desktop-guide.js?v=20261212.2"></script>
-<link rel="stylesheet" href="led-fixed-compensation.css?v=20261212.3"><script src="led-fixed-compensation.js?v=20261212.3"></script>
+<script src="qrcode.min.js?v=20261213.1"></script>
+<script src="jsQR.min.js?v=20261213.1"></script>
+<script src="font-manager.js?v=20261213.1"></script><script src="special-effects.js?v=20261213.1"></script>
+<script src="remote-scan.js?v=20261213.1"></script>
+<script src="remote-devices.js?v=20261213.1"></script>
+<script src="lyric-cue-seek.js?v=20261213.1"></script>
+<script src="app.js?v=20261213.1"></script>
+<script src="taskbar-sync.js?v=20261213.1"></script>
+<script src="lyric-timing.js?v=20261213.1"></script>
+<script src="acoustid-sync.js?v=20261213.1"></script>
+<script src="audio-power.js?v=20261213.1"></script>
+<script src="kugou-audio-sync.js?v=20261213.1"></script>
+<script src="browser-audio-input.js?v=20261213.1"></script>
+<script src="remote-audio-input.js?v=20261213.1"></script>
+<script src="kugou-remote.js?v=20261213.1"></script>
+<script src="android-client-update.js?v=20261213.1"></script>
+<script src="iphone-install.js?v=20261213.1"></script>
+<script src="client-download.js?v=20261213.1"></script>
+<script src="folia-player.js?v=20261213.1"></script>
+<link rel="stylesheet" href="remote-prompter.css?v=20261213.1"><script src="lyric-colors.js?v=20261213.1"></script><script src="remote-prompter.js?v=20261213.1"></script><script src="prompter-fit.js?v=20261213.1"></script><script src="rolling-prompter.js?v=20261213.1"></script><link rel="stylesheet" href="screen-links.css?v=20261213.1"><script src="screen-links.js?v=20261213.1"></script><script src="music-output-logic.js?v=20261213.1"></script><script src="music-session-store.js?v=20261213.1"></script><script src="music-output.js?v=20261213.1"></script><script src="desktop-guide.js?v=20261213.1"></script>
+<link rel="stylesheet" href="led-fixed-compensation.css?v=20261213.1"><script src="led-fixed-compensation.js?v=20261213.1"></script>
+<script src="stage-player.js?v=1213"></script>
+<script src="/winui.js?v=1213.2"></script>
 </body>
 </html>

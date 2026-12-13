@@ -19,14 +19,14 @@
   if(!frame)return;
   send('pause');active=false;generation++;host.clock(host.snapshot().time,false);host.release();
   frame.remove();frame=null;panel.hidden=true;track=null;state=null;loaded='';loading=false;
-  entry.textContent='♫';entry.dataset.label='Folia 音乐播放';
+  entry.textContent='Folia 音乐播放';
  }
  function open(){
   if(frame){panel.hidden=false;return;}
   if(!panel){
    panel=document.createElement('section');panel.id='foliaPanel';panel.hidden=true;
    panel.setAttribute('aria-label','Folia 音乐播放');
-   panel.innerHTML='<header><div><strong>Folia <small>音乐播放</small></strong><span id="foliaStatus" role="status">正在打开…</span></div><nav><a href="'+ORIGIN+'/juzi-source.html" target="_blank" rel="noopener">开源说明</a><button id="foliaStage" type="button">返回歌词舞台</button><button id="foliaStop" type="button">关闭音乐 ✕</button></nav></header>';
+   panel.innerHTML='<header><div><strong>Folia <small>音乐播放</small></strong><span id="foliaStatus" role="status">正在打开…</span></div><nav><a href="'+ORIGIN+'/juzi-source.html" target="_blank" rel="noopener">开源说明</a><button id="foliaStage" type="button">返回歌词舞台</button><button id="foliaStop" type="button">关闭音乐 '+juziIcon('close')+'</button></nav></header>';
    document.body.append(panel);
    panel.querySelector('#foliaStage').onclick=()=>{panel.hidden=true;};
    panel.querySelector('#foliaStop').onclick=stop;

@@ -7,7 +7,10 @@ import android.content.Intent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.IntentFilter;
-import android.graphics.Color;
+import android.webkit.WebResourceResponse;
+import android.widget.ImageView;
+import java.io.IOException;
+import java.util.Locale;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -55,13 +58,47 @@ public final class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenCallback;
     private AppUpdater updater;
 
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    // Only static files shipped with this build are served locally. Live APIs still use HTTPS.
+    private WebResourceResponse packagedPage(WebResourceRequest request) {
+        Uri uri = request.getUrl();
+        if (!trusted(uri) || !"GET".equals(request.getMethod())) return null;
+        String path = uri.getPath();
+        // Song titles such as "I Want..." can contain multiple dots in a single filename.
+        if (path == null || !path.startsWith("/") || path.contains("/../")
+                || path.endsWith("/..") || path.startsWith("/api/")) return null;
+        if (path.equals("/")) path = "/index.html";
+        String ext = path.substring(path.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        String type;
+        switch (ext) {
+            case "html": type="text/html"; break;
+            case "js": type="text/javascript"; break;
+            case "css": type="text/css"; break;
+            case "svg": type="image/svg+xml"; break;
+            case "json": type="application/json"; break;
+            case "lrc": type="text/plain"; break;
+            case "jpg": type="image/jpeg"; break;
+            case "png": case "webp": type="image/"+ext; break;
+            case "ttf": case "woff2": type="font/"+ext; break;
+            case "wav": type="audio/wav"; break;
+            default: return null;
+        }
+        String charset = type.startsWith("text/") || ext.equals("json") ? "UTF-8" : null;
+        try {
+            return new WebResourceResponse(type, charset, getAssets().open("web"+path));
+        } catch (IOException missing) { return null; }
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(Color.rgb(11,11,11));
-        getWindow().setNavigationBarColor(Color.rgb(11,11,11));
+        getWindow().setStatusBarColor(getColor(R.color.surface));
+        getWindow().setNavigationBarColor(getColor(R.color.surface));
         root = new FrameLayout(this);
         root.setFitsSystemWindows(true);
-        root.setBackgroundColor(Color.rgb(11,11,11));
+        root.setBackgroundColor(getColor(R.color.surface));
         web = new WebView(this);
         web.addJavascriptInterface(new Object(){
             @JavascriptInterface public void setCapturing(String nonce,boolean active){
@@ -72,7 +109,7 @@ public final class MainActivity extends Activity {
         powerFilter.addAction(AudioCaptureService.LIMITED);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(powerReceiver,powerFilter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(powerReceiver,powerFilter);
         powerReceiverRegistered=true;
-        web.setBackgroundColor(Color.rgb(11,11,11));
+        web.setBackgroundColor(getColor(R.color.surface));
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -82,20 +119,32 @@ public final class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false); // Muted camera preview starts after permission is granted.
         try {
             android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
-            settings.setUserAgentString(settings.getUserAgentString() + " JuziRemote/" + info.versionName + " Code/" + info.versionCode);
+            settings.setUserAgentString(settings.getUserAgentString() + " JuziRemote/" + info.versionName + " Code/" + info.versionCode
+                    + (getPackageName().endsWith(".preview") ? " JuziPreview" : ""));
         } catch (Exception ignored) { }
         if (Build.VERSION.SDK_INT >= 26) settings.setSafeBrowsingEnabled(true);
         root.addView(web, new FrameLayout.LayoutParams(-1,-1));
         notice = new LinearLayout(this);
         notice.setOrientation(LinearLayout.VERTICAL);
         notice.setGravity(android.view.Gravity.CENTER);
-        notice.setBackgroundColor(Color.rgb(11,11,11));
+        notice.setBackgroundColor(getColor(R.color.surface));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.launcher);
+        logo.setContentDescription("桔子好声音");
+        notice.addView(logo, new LinearLayout.LayoutParams(dp(80),dp(80)));
         message = new TextView(this);
-        message.setTextColor(Color.WHITE);
+        message.setTextColor(getColor(R.color.on_surface));
         message.setTextSize(17);
-        message.setPadding(24,24,24,24);
+        message.setGravity(android.view.Gravity.CENTER);
+        message.setPadding(dp(24),dp(24),dp(24),dp(24));
         retry = new Button(this);
         retry.setText("重新连接");
+        retry.setTextSize(16);
+        retry.setTextColor(getColor(R.color.on_primary));
+        retry.setBackgroundResource(R.drawable.retry);
+        retry.setPadding(dp(28),0,dp(28),0);
+        retry.setMinHeight(dp(52));
+        retry.setVisibility(View.GONE);
         retry.setOnClickListener(view -> web.reload());
         notice.addView(message);
         notice.addView(retry);
@@ -106,6 +155,15 @@ public final class MainActivity extends Activity {
             if (trusted(Uri.parse(url)) && Uri.parse(url).getPath().startsWith("/downloads/juzi-remote-") && Uri.parse(url).getPath().endsWith(".apk")) updater.check(true);
         });
         web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return packagedPage(request);
+            }
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+                if (!request.isForMainFrame()) return;
+                message.setText("页面暂时无法打开，请重新连接");
+                retry.setVisibility(View.VISIBLE);
+                notice.setVisibility(View.VISIBLE);
+            }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
                 powerNonce=java.util.UUID.randomUUID().toString();audioRequested=false;updateAudioPower();
                 if (mediaRequest != null) { mediaRequest.deny(); mediaRequest = null; }
@@ -132,7 +190,7 @@ public final class MainActivity extends Activity {
                     if ("check".equals(uri.getHost()) && request.isForMainFrame() && request.hasGesture() && trusted(Uri.parse(view.getUrl() == null ? "" : view.getUrl()))) updater.check(true);
                     return true;
                 }
-                if ("https".equals(uri.getScheme()) && "juzi-lyrics.pages.dev".equals(uri.getHost())) return false;
+                if (trusted(uri)) return false;
                 if (request.isForMainFrame() && request.hasGesture() && ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) { }
                 }
@@ -172,7 +230,10 @@ public final class MainActivity extends Activity {
                 imageChooser = callback;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("image/*");
+                String accept = android.text.TextUtils.join(",", params.getAcceptTypes()).toLowerCase(Locale.ROOT);
+                if (accept.contains("font") || accept.contains(".ttf") || accept.contains(".woff") || accept.contains(".otf") ||
+                        accept.contains(".lrc") || accept.contains(".txt")) intent.setType("*/*");
+                else intent.setType(accept.contains("audio") ? "audio/*" : "image/*");
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try { startActivityForResult(intent, FILE_REQUEST); }
                 catch (Exception error) { imageChooser.onReceiveValue(null); imageChooser = null; }
@@ -253,8 +314,11 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (fullscreen != null) closeFullscreen();
-        else if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        else web.evaluateJavascript("Boolean(window.JuziBack?.())", result -> {
+            if ("true".equals(result) || isFinishing() || isDestroyed()) return;
+            if (web.canGoBack()) web.goBack();
+            else MainActivity.super.onBackPressed();
+        });
     }
     @Override protected void onSaveInstanceState(Bundle state) { web.saveState(state); super.onSaveInstanceState(state); }
     @Override protected void onPause() {

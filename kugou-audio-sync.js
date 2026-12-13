@@ -32,7 +32,7 @@
  const timing=window.JuziLyricTiming;
  const settings=document.querySelector('#settings');if(!settings)return;
  const panel=document.createElement('details');panel.className='syncDetails';panel.id='kugouAudioPanel';
- panel.innerHTML=`<summary>🎵 酷狗听歌识曲 · 歌词定位</summary>
+ panel.innerHTML=`<summary>${juziIcon('music')} 酷狗听歌识曲 · 歌词定位</summary>
  <label class="syncSwitch">自动收音识曲<input id="kugouAudioEnabled" type="checkbox"></label>
  <p id="kugouAudioStatus" role="status">已关闭</p><div id="kugouAudioOptions" hidden>
  <p class="syncHint">采集这台 Windows 电脑播放的声音，约每 18 秒识别一次。音频片段发送给酷狗，歌词优先匹配本地，也可联网搜索。</p>
