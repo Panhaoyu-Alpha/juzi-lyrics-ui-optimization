@@ -29,9 +29,13 @@
     } catch { return ''; }
   }
 
+  // Keep only decoded palettes, never retain full-resolution cover bitmaps.
+  const palettes = new Map();
+  let updatePlayer = () => {};
   async function setArtwork(song) {
+    updatePlayer();
     const request = ++version;
-    const covers = document.querySelectorAll('.nowPlaying .coverArt,.mdTrack .coverArt');
+    const covers = document.querySelectorAll('.nowPlaying .coverArt,.mdTrack .coverArt,.mdAlbum .coverArt,.mdBackdrop');
     for (const cover of covers) cover.replaceChildren();
     applyPalette({});
     const url = coverURL(song);
@@ -44,7 +48,10 @@
       image.src = url;
       const [{paletteFromCover}] = await Promise.all([import('./assets/material-palette.js'), image.decode()]);
       if (request !== version) return;
-      const colors = paletteFromCover(image);
+      const colors = palettes.get(url) || paletteFromCover(image);
+      palettes.delete(url);
+      palettes.set(url,colors);
+      if (palettes.size>20) palettes.delete(palettes.keys().next().value);
       for (const cover of covers) cover.append(image.cloneNode());
       applyPalette(colors);
     } catch {
@@ -83,12 +90,13 @@
     const target = byId('logoToggle')?.closest('.jSettingsContent') || byId('rSettingsPanel');
     const row = document.createElement('label');
     row.className = 'mdGlassSetting';
-    row.innerHTML = '<span>液态玻璃<small>本机控件显示背景折射与触摸高光</small></span><input type="checkbox" role="switch" id="mdLiquidGlass">';
+    row.innerHTML = '<span>液态玻璃<small>控件透出背景，底栏可滑动切换</small></span><input type="checkbox" role="switch" id="mdLiquidGlass">';
+    if (!byId('controls')) row.querySelector('small').textContent='本机控件显示背景折射与触摸高光';
     target?.prepend(row);
     const input = row.querySelector('input');
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/liquid-glass.css?v=20261213.1';
+    css.href = '/liquid-glass.css?v=20261213.7';
     let stop, change = 0;
     const apply = async enabled => {
       const token = ++change;
@@ -99,7 +107,7 @@
       if (!enabled) return;
       if (!css.isConnected) document.head.append(css);
       try {
-        const glass = await import('./liquid-glass.js?v=20261213.1');
+        const glass = await import('./liquid-glass.js?v=20261213.7');
         if (token===change) stop = glass.mountGlass();
       } catch { /* The translucent CSS layer also works without SVG filters. */ }
     };
@@ -113,29 +121,141 @@
     try { apply(localStorage.getItem(key)==='true'); } catch { apply(false); }
   }
 
-  function compactTransport() {
-    const compact = matchMedia('(max-width:880px) and (min-height:541px)');
-    const play = byId('playBtn'), back = byId('backBtn'), forward = byId('forwardBtn');
-    const timeline = document.querySelector('#controls .timeline');
-    const layout = () => {
-      if (compact.matches) {
-        timeline.prepend(back);
-        timeline.append(forward);
-      } else {
-        play.before(back);
-        play.after(forward);
+  // Keep the original panel buttons and shortcuts, including their paired-screen
+  // handlers. In a short landscape window they return to their toolbar slots.
+  function playerNavigation() {
+    const media = matchMedia('(max-width:880px) and (min-height:541px)');
+    const nav = document.createElement('nav');
+    nav.className='mdTabs';
+    nav.setAttribute('aria-label','播放器导航');
+    const destinations = [
+      ['播放','disc',null,null,null],
+      ['歌词','lyrics',null,null,null],
+      ['歌单','list','myPlaylistBtn','myPlaylistPanel','closeMyPlaylist'],
+      ['设置','settings','settingsBtn','settings','closeSettings']
+    ];
+    const items = destinations.map(([label,glyph,id,panelId,closeId],index)=>{
+      const button = id ? byId(id) : document.createElement('button');
+      const slot = document.createComment('Android '+label);
+      if (id) button.before(slot);
+      else {
+        button.type='button';
+        button.innerHTML=icon(glyph);
+        button.setAttribute('aria-label',label);
+        button.id=index===0 ? 'mdPlayerTab' : 'mdLyricsTab';
       }
+      const caption=document.createElement('span');
+      caption.className='mdTabLabel';
+      caption.textContent=label;
+      return {button,slot,caption,panel:byId(panelId),close:byId(closeId)};
+    });
+    byId('app').append(nav);
+    const album = document.createElement('button');
+    album.type='button';
+    album.className='mdAlbum';
+    album.setAttribute('aria-label','查看歌词');
+    album.innerHTML='<span class="coverArt"></span>';
+    byId('stage').append(album);
+    const backdrop = document.createElement('div');
+    backdrop.className='mdBackdrop';
+    backdrop.setAttribute('aria-hidden','true');
+    byId('app').prepend(backdrop);
+    album.onclick=()=>items[1].button.click();
+    const menu=document.querySelector('dialog.moreMenu');
+    const seekButtons=['backBtn','forwardBtn'].map(id=>{
+      const button=byId(id), slot=document.createComment('Android '+id);
+      button.before(slot);
+      const label=document.createTextNode(button.title);
+      button.addEventListener('click',()=>{if(menu.open)menu.close();});
+      return {button,slot,label};
+    });
+    let view=0;
+    const isOpen = ({panel}) => panel && (panel.id==='settings' ? !panel.classList.contains('hidden') : panel.classList.contains('show'));
+    function sync() {
+      if (nav.hidden) return;
+      const panel=items.findIndex(isOpen);
+      const index=panel>=0 ? panel : view;
+      if (nav.dataset.selected===String(index)) return;
+      nav.dataset.selected=String(index);
+      items.forEach(({button},i)=>{
+        if (index===i) button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+      });
+    }
+    updatePlayer=()=>{
+      const cover=!nav.hidden && view===0 && !!current.title;
+      document.body.classList.toggle('mdAlbumMode',cover);
+      for(const {button,slot,label} of seekButtons) {
+        if(cover && button.parentElement!==menu) {
+          button.append(label);
+          menu.append(button);
+        } else if(!cover && button.parentElement===menu) {
+          label.remove();
+          slot.after(button);
+        }
+      }
+      sync();
     };
-    compact.addEventListener('change', layout);
+    const panels=new MutationObserver(sync);
+    for(const {panel} of items) if(panel) panels.observe(panel,{attributes:true,attributeFilter:['class']});
+    nav.addEventListener('click',event=>{
+      const target=event.target.closest('button');
+      const index=items.findIndex(item=>item.button===target);
+      if(index<0)return;
+      const selected=items[index];
+      if(byId('playlistPanel').classList.contains('show')) byId('closePlaylist').click();
+      for(const item of items) if(item!==selected && isOpen(item)) item.close.click();
+      if (isOpen(selected)) event.stopPropagation();
+      if (!selected.panel) {
+        view=index;
+        updatePlayer();
+        showControls();
+        if(!current.title) byId('playlistBtn').click();
+      }
+    },true);
+
+    // Match the regular portrait player's 220/600 ms width response. Audio
+    // actions use Juzi's existing handlers without waiting for the animation.
+    const transport=document.querySelector('.transport');
+    let release;
+    transport.addEventListener('click',event=>{
+      const button=event.target.closest('#playBtn,#prevBtn,#nextBtn');
+      if(!button || !document.body.classList.contains('mdAlbumMode'))return;
+      clearTimeout(release);
+      transport.dataset.pressed=button.id;
+      release=setTimeout(()=>delete transport.dataset.pressed,button.id==='playBtn'?220:600);
+    });
+    const layout=()=>{
+      const enabled=media.matches && !document.body.matches('.led-fixed-mode,.screen-prompter');
+      if (nav.hidden===!enabled && nav.dataset.ready) return;
+      nav.hidden=!enabled;
+      nav.dataset.ready='true';
+      for (const {button,slot,caption} of items) {
+        if(enabled){
+          button.append(caption);
+          nav.append(button);
+        } else {
+          caption.remove();
+          button.removeAttribute('aria-current');
+          if (slot.isConnected) slot.after(button);
+        }
+      }
+      nav.removeAttribute('data-selected');
+      document.body.classList.toggle('mdTabbed',enabled);
+      updatePlayer();
+    };
+    new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
+    media.addEventListener('change',layout);
     layout();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     decorateSettings();
+    if (byId('controls')) {
+      playerArtwork();
+      playerNavigation();
+      byId('closeSearch').innerHTML=icon('arrow');
+    }
     liquidGlassPreference();
-    if (!byId('controls')) return;
-    playerArtwork();
-    compactTransport();
-    byId('closeSearch').innerHTML=icon('arrow');
   }, {once:true});
 })();

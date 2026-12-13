@@ -16,112 +16,234 @@ html[data-platform=android] body.apple-ui {
 [data-platform=android] .apple-ui :is(button,summary,a):active {filter:brightness(1.22)}
 [data-platform=android] body.apple-ui:not(.bg-img):not(.screen-prompter):not(.led-fixed-mode) #app {
   background:
-    linear-gradient(180deg,#0c0908af,transparent 25%,transparent 50%,#090504cf 100%),
-    radial-gradient(ellipse at 100% 32%,color-mix(in srgb,var(--md-ambient) 84%,transparent),transparent 78%),
-    radial-gradient(ellipse at 0% 46%,color-mix(in srgb,var(--md-glow) 86%,transparent),transparent 68%),
-    url("assets/backgrounds/horizon.png") 21% center/cover #201912
+    linear-gradient(180deg,#090e1f44,#0a0f2054 38%,#170f1b52 65%,#100e1644),
+    radial-gradient(ellipse at 90% 64%,color-mix(in srgb,var(--md-ambient) 35%,transparent),transparent 62%),
+    url("assets/backgrounds/horizon.png") 13% center/cover #101628
 }
 [data-platform=android] body:not(.screen-prompter,.led-fixed-mode,.bg-img,[data-lyric-color]) #stage #lyricsTrack .lyricLine[data-idx] {
-  color:var(--j-text);opacity:.47;line-height:1.44;letter-spacing:.015em;font-weight:600;text-shadow:0 2px 10px #0003
+  color:#fff;opacity:.48;line-height:1.44;letter-spacing:.01em;font-weight:500;text-shadow:0 2px 9px #050a1755
 }
-[data-platform=android] body:not(.screen-prompter,.led-fixed-mode,.bg-img,[data-lyric-color]) #stage #lyricsTrack .lyricLine[data-idx].near {opacity:.72}
+[data-platform=android] body:not(.screen-prompter,.led-fixed-mode,.bg-img,[data-lyric-color]) #stage #lyricsTrack .lyricLine[data-idx].near {opacity:.76}
 [data-platform=android] body:not(.screen-prompter,.led-fixed-mode,.bg-img,[data-lyric-color]) #stage #lyricsTrack .lyricLine[data-idx].active {
-  color:var(--md-light);opacity:1;font-weight:800;text-shadow:0 3px 20px #16080088
+  color:var(--md-light);opacity:1;font-weight:700;text-shadow:0 2px 16px #0c090f91
 }
-[data-platform=android] #app .stageBar button {
-  color:var(--j-text);border:none;background:color-mix(in srgb,var(--md-ink) 70%,transparent);transition:background .18s,border-radius .28s var(--md-ease)
-}
-[data-platform=android] #app .stageBar #searchToggleBtn {border-radius:40px!important; background:var(--md-tonal);color:var(--md-on-tonal)}
+[data-platform=android] #app .stageBar button {color:#fff;border:0;background:transparent;transition:background .18s}
+[data-platform=android] #app .stageBar #searchToggleBtn {border-radius:40px!important;background:#ffffff12;color:#fff}
 [data-platform=android] #app .stageBar nav {gap:4px}
-[data-platform=android] #app .stageBar nav button:nth-of-type(odd) {border-radius:28px 8px 8px 28px!important}
-[data-platform=android] #app .stageBar nav button:nth-of-type(even) {border-radius:8px 28px 28px 8px!important}
 [data-platform=android] #app .stageBar nav i {display:none}
-[data-platform=android] #app .stageBar nav #settingsBtn {margin-left:4px}
+[data-platform=android] #app .stageBar button:active {background:#ffffff24}
 [data-platform=android] .coverArt img {display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 [data-platform=android] #app #chooseTrack {border-radius:32px!important;min-height:48px!important;color:var(--md-on-primary);background:var(--j-accent)}
-[data-platform=android] #app #controls .controlRow button {color:var(--j-text)}
+[data-platform=android] #app #controls .controlRow button {color:#fff}
 @media(max-width:880px){
-  html[data-platform=android] body.apple-ui {--edge:12px}
+  html[data-platform=android] body.apple-ui {--edge:16px}
   [data-platform=android] #app .stageBar {gap:6px}
   [data-platform=android] #app .stageBar :is(nav button,#searchToggleBtn) {width:48px}
-  [data-platform=android] #app .stageBar #logoBg img {width:clamp(68px,100vw - 292px,118px)}
-  [data-platform=android] body.apple-ui #app #controls:not(.hiddenBar) {background:linear-gradient(transparent,color-mix(in srgb,var(--md-surface) 75%,transparent))!important}
+  [data-platform=android] #app .stageBar #searchToggleBtn {background:transparent}
+  [data-platform=android] body.apple-ui #app #controls:not(.hiddenBar) {background:linear-gradient(transparent,#0c0c1699)!important}
 }
-@media(max-width:359px){
-  [data-platform=android] #app .stageBar #logoBg img {width:32px;height:42px;object-fit:cover;object-position:left}
-}
+.mdTabs[hidden] {display:none!important}
 @media(max-width:880px) and (min-height:541px){
-  /* The info capsule, native range, and three transport keys share one grid. */
-  [data-platform=android] body.apple-ui #app #controls:not(.hiddenBar) {
-    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
-    column-gap:8px;row-gap:12px;padding:8px 16px calc(20px + env(safe-area-inset-bottom))!important
+  html[data-platform=android] body.mdTabbed {
+    --dock-space:calc(104px + env(safe-area-inset-bottom));
+    --gutter:clamp(18px,5.4vw,36px);--edge:var(--gutter)
   }
-  [data-platform=android] #app #controls .controlRow {display:contents}
-  [data-platform=android] #controls .nowPlaying {
-    grid-area:1/1;gap:10px;background:var(--md-ink);border-radius:40px;padding:6px;
-    min-height:60px;max-width:360px
+  .mdTabbed #app .stageBar {padding-right:calc(var(--edge) - 10px)}
+  .mdTabbed #app #controls:not(.hiddenBar) {
+    max-height:none!important;overflow:visible!important;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    column-gap:4px;row-gap:2px;padding:4px var(--gutter) var(--dock-space)!important
   }
-  [data-platform=android] #controls .nowPlaying .coverArt {
-    display:block;flex:none;width:48px;border-radius:50%;box-shadow:none
+  [data-platform=android] body.mdTabbed.apple-ui #app #controls:not(.hiddenBar) {
+    background:linear-gradient(#09081400,#0b091655 18%,#0b0b19b5 75%,#080a14bf)!important
   }
-  [data-platform=android] #controls .nowPlaying .credits {flex:1;gap:0}
-  [data-platform=android] #controls .nowPlaying strong {font:600 16px/23px var(--ui-font)}
-  [data-platform=android] #controls .nowPlaying span {font:400 13px/19px var(--ui-font);color:var(--j-muted)}
-  [data-platform=android] #app #controls .controlRow :is(#likeBtn,.stageTools button) {
-    padding:0;width:48px;height:48px;flex:none;margin:0;color:var(--j-text)
+  .mdTabbed #app #controls .controlRow {display:contents}
+  .mdTabbed #controls .nowPlaying {grid-area:1/1;gap:12px;min-height:54px}
+  .mdTabbed #controls .nowPlaying .coverArt {display:block;width:50px;border-radius:13px;box-shadow:0 3px 10px #0003}
+  .mdTabbed #controls .nowPlaying .credits {flex:1;gap:2px}
+  .mdTabbed #controls .nowPlaying strong {font:600 19px/25px var(--ui-font);text-shadow:0 1px 6px #0004}
+  .mdTabbed #controls .nowPlaying span {font:400 14px/20px var(--ui-font);color:#fffe}
+  .mdTabbed #app #controls .controlRow :is(#likeBtn,.stageTools button) {
+    padding:0;width:48px;height:48px;flex:none;margin:0;color:white
   }
-  [data-platform=android] #app #controls #likeBtn:disabled {display:none}
-  [data-platform=android] #controls .stageTools {grid-area:1/2;gap:4px}
-  [data-platform=android] #app #controls .controlRow .stageTools button {background:var(--md-ink)}
-  [data-platform=android] #app #controls .controlRow .stageTools .moreOpener {background:var(--md-tonal);color:var(--md-on-tonal)}
-  [data-platform=android] #controls .timeline {
-    grid-area:2/1/3/-1;margin:0;min-width:0;padding:0 4px;height:52px;
-    background:var(--md-ink);border-radius:36px;color:var(--j-muted);gap:8px;font:500 12px/16px var(--ui-font)
+  .mdTabbed #app #controls #likeBtn:disabled {display:none}
+  .mdTabbed #controls .stageTools {grid-area:1/2;gap:0;margin-right:-10px}
+  .mdTabbed #controls .timeline {
+    grid-area:2/1/3/-1;margin:0;min-width:0;height:46px;color:#fff;gap:12px;
+    font:500 12px/16px var(--ui-font);font-variant-numeric:tabular-nums
   }
-  [data-platform=android] #controls .timeline button {
-    display:grid;place-items:center;padding:0;background:none;color:var(--j-accent);border:none;
-    border-radius:50%!important;width:48px;height:48px;flex:none
+  .mdTabbed.apple-ui #app #controls #progress {
+    height:46px;min-height:46px;cursor:pointer;
+    background:linear-gradient(to right,transparent var(--played),#ada7ad var(--played)) center/100% 4px no-repeat,
+      var(--wave) 0 center/30px 14px repeat-x;
+    mask:linear-gradient(to right,#000 var(--played),transparent var(--played)),
+      radial-gradient(circle at var(--played) center,#000 15px,transparent 16px),
+      linear-gradient(#000,#000) center/100% 4px no-repeat
   }
-  [data-platform=android] #controls .timeline button .glyph {width:26px;height:26px}
-  /* The thumb, keyboard semantics and hit target remain the original input. */
-  [data-platform=android] body.apple-ui #app #controls #progress {
-    height:48px;min-height:48px;cursor:pointer;
-    background:
-      radial-gradient(circle,var(--md-light) 0 2px,transparent 2.5px) right center/6px 6px no-repeat,
-      linear-gradient(to right,transparent var(--played),var(--md-highest) var(--played)) center/100% 5px no-repeat,
-      linear-gradient(to right,transparent var(--played),var(--md-ink) var(--played)) center/100% 16px no-repeat,
-      var(--wave) 0 center/30px 14px repeat-x
+  .mdTabbed.apple-ui #app #controls #progress::-webkit-slider-thumb {
+    width:16px;height:16px;background:var(--j-accent);border-radius:50%;box-shadow:0 0 0 1px #10080022;transition:box-shadow .17s
   }
-  [data-platform=android] body.apple-ui #app #controls #progress::-webkit-slider-thumb {
-    width:16px;height:16px;background:var(--j-accent);border-radius:50%;box-shadow:0 0 0 3px var(--md-ink);transition:box-shadow .17s
+  .mdTabbed.apple-ui #app #controls #progress:active::-webkit-slider-thumb {box-shadow:0 0 0 7px #ffffff30}
+  .mdTabbed #app #controls .transport {
+    grid-area:3/1/4/-1;display:flex;justify-content:space-between;gap:4px;justify-self:center;width:min(100%,420px)
   }
-  [data-platform=android] body.apple-ui #app #controls #progress:active::-webkit-slider-thumb {box-shadow:0 0 0 10px color-mix(in srgb,var(--j-accent) 25%,transparent)}
-  [data-platform=android] #app #controls .transport {
-    grid-area:3/1/4/-1;display:flex;gap:6px;justify-self:center;width:min(100%,520px)
+  .mdTabbed #app #controls .controlRow .transport button:is(#prevBtn,#nextBtn,#backBtn,#forwardBtn) {
+    height:52px;width:52px;padding:0;color:white
   }
-  [data-platform=android] #app #controls .controlRow .transport button:is(#prevBtn,#playBtn,#nextBtn) {
-    flex:1 1 0;min-width:0!important;height:clamp(56px,8vh,76px)!important;
-    border-radius:44px!important;background:var(--md-secondary);color:var(--md-on-secondary);
-    transition:flex-grow .28s var(--md-ease),border-radius .35s var(--md-ease),filter .16s
+  .mdTabbed #app #controls .controlRow .transport button:active {background:#fff2}
+  .mdTabbed #app #controls .controlRow .transport button#playBtn {
+    width:clamp(66px,20vw,88px)!important;height:64px!important;background:var(--j-accent)!important;
+    color:var(--md-on-primary)!important;border-radius:22px!important;
+    transition:border-radius .3s var(--md-ease),scale .22s var(--md-ease)
   }
-  [data-platform=android] #app #controls .controlRow .transport button#playBtn {
-    background:var(--j-accent)!important;color:var(--md-on-primary)!important;
-    border-radius:24px!important;flex-grow:1.12
+  .mdTabbed #app #controls .controlRow .transport button#playBtn[aria-label="暂停"] {border-radius:36px!important}
+  .mdTabbed #app #controls .controlRow .transport #playBtn:active {scale:.92}
+  .mdTabbed #app #controls .transport :is(#prevBtn,#nextBtn) .glyph {width:32px;height:32px}
+  .mdTabbed #app #controls .controlRow .transport #playBtn .glyph {width:36px;height:36px}
+  .mdTabbed #app #controls .transport #prevBtn {order:2}
+  .mdTabbed #app #controls .transport #backBtn {order:1}
+  .mdTabbed #app #controls .transport #playBtn {order:3}
+  .mdTabbed #app #controls .transport #nextBtn {order:4}
+  .mdTabbed #app #controls .transport #forwardBtn {order:5}
+
+  /* The same four actions remain available over the library and settings. */
+  .mdTabbed .mdTabs {
+    position:fixed;z-index:100000;inset:auto 0 calc(18px + env(safe-area-inset-bottom));
+    margin:auto;width:min(calc(100vw - 40px),480px);height:68px;
+    display:grid;grid-template-columns:repeat(4,1fr);align-items:center;box-sizing:border-box;
+    padding:4px;border-radius:40px;background:var(--md-container);
+    box-shadow:0 5px 22px #0003;isolation:isolate
   }
-  [data-platform=android] #app #controls .controlRow .transport button#playBtn[aria-label="暂停"] {border-radius:44px!important}
-  [data-platform=android] #app #controls .controlRow .transport button:active {
-    flex-grow:1.36!important;border-radius:16px!important;transform:none
+  .mdTabbed .mdTabs button {
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+    height:56px;width:100%;position:relative;padding:0;background:none;border:0;color:var(--j-muted);
+    font:500 12px/16px var(--ui-font);border-radius:30px;cursor:pointer
   }
-  [data-platform=android] #app #controls .controlRow .transport button .glyph {width:32px;height:32px}
-  [data-platform=android] #app #controls .controlRow .transport #playBtn .glyph {width:36px;height:36px}
+  .mdTabbed .mdTabs button span:not(.mdTabLabel) {display:none}
+  .mdTabbed .mdTabs button .glyph {margin:0;width:24px;height:24px}
+  .mdTabbed .mdTabs button[aria-current] {color:var(--md-light)}
+  .mdTabbed .mdTabs button[aria-current] .glyph {color:var(--md-on-tonal)}
+  .mdTabbed:not(.liquid-glass) .mdTabs {
+    width:min(calc(100vw - 84px),440px);height:56px;padding:6px;gap:6px;
+    background:color-mix(in srgb,var(--md-ink) 70%,transparent);box-shadow:none
+  }
+  .mdTabbed:not(.liquid-glass) .mdTabs button {
+    height:44px;border-radius:60px;background:#ffffff12;color:var(--j-text);
+    transition:color .22s,background-color .22s
+  }
+  .mdTabbed:not(.liquid-glass) .mdTabs .mdTabLabel {display:none}
+  .mdTabbed:not(.liquid-glass) .mdTabs button[aria-current] {background:var(--j-accent);color:var(--md-on-primary)}
+  .mdTabbed:not(.liquid-glass) .mdTabs button[aria-current] .glyph {color:inherit}
+  .mdTabbed #app :is(#settings,#myPlaylistPanel,#playlistPanel) {padding-bottom:0}
+  .mdTabbed.apple-ui #app #settings {padding-bottom:var(--dock-space)}
+  .mdTabbed #app :is(.playlistSongs,.mpView:not(.hidden)) {padding-bottom:var(--dock-space)}
+  .mdTabbed #app :is(#myPlaylistPanel,#playlistPanel):not(.show) {pointer-events:none}
+  .mdTabbed.controlsHidden:not(:has(#settings:not(.hidden),#playlistPanel.show,#myPlaylistPanel.show)) .mdTabs,
+  .mdTabbed:has(#searchPanel:not(.hiddenBar),#remotePairPanel:not(.hidden),#scanModal:not(.hidden),#playingListPanel.show,#eventLuckyHostPanel:not(.hidden),#luckyOverlay:not(.hidden),.deviceScanner:not(.hidden)) .mdTabs {
+    visibility:hidden;pointer-events:none
+  }
+  .mdTabbed.controlsLocked .mdTabs {pointer-events:none;opacity:0}
 }
-@media(max-width:450px){
-  [data-platform=android] #controls .nowPlaying:has(~.stageTools #playingListBtn:not([style*="none"])) .coverArt {display:none}
+@media(max-width:369px) and (min-height:541px){
+  .mdTabbed #app #controls .transport button:not(#playBtn) {width:48px!important}
+  .mdTabbed #controls .nowPlaying {gap:7px}
+  .mdTabbed #controls .nowPlaying .coverArt {width:42px}
+  .mdTabbed #controls .nowPlaying:has(~.stageTools #playingListBtn:not([style*="none"])) .coverArt {display:none}
+  .mdTabbed .mdTabs {width:calc(100vw - 40px)}
 }
-@media(max-width:385px) and (min-height:541px){
-  [data-platform=android] #app #controls .nowPlaying .coverArt {display:none}
-  [data-platform=android] #app #controls .nowPlaying {padding-inline:16px 2px;gap:2px}
-  [data-platform=android] #app #controls .timeline {gap:4px}
+@media(max-height:640px) and (min-height:541px){
+  html[data-platform=android] body.mdTabbed {--dock-space:calc(88px + env(safe-area-inset-bottom));--topbar:54px}
+  .mdTabbed .mdTabs {bottom:calc(10px + env(safe-area-inset-bottom))}
+  .mdTabbed #controls .nowPlaying {min-height:46px}
+  .mdTabbed #controls .timeline {height:36px}
+  .mdTabbed #app #controls .controlRow .transport button#playBtn {height:52px!important}
+}
+/* Classic portrait layout. The cover gets the available space after the
+   metadata, seek bar and fixed-height action rows (FullPlayerContent.kt). */
+.mdAlbum,.mdBackdrop {display:none}
+body.mdAlbumMode {
+  --md-primary-container:#672f11;--md-on-container:#ffdfcd;
+  --md-skip:#f0c3a6;--md-on-skip:#2e1607;
+  --md-play:var(--j-accent);--md-on-play:#351300
+}
+html[data-platform=android] body.mdAlbumMode.apple-ui:not(.controlsHidden):not(.bg-img):not(.screen-prompter):not(.led-fixed-mode) #app {
+  background:linear-gradient(155deg,var(--md-surface),var(--md-primary-container) 82%);
+  overflow:hidden
+}
+.mdAlbumMode:not(.controlsHidden,.bg-img) #app .mdBackdrop {
+  display:block;position:absolute;inset:-25%;pointer-events:none;
+  background:url("assets/backgrounds/horizon.png") 10% center/cover;
+  filter:blur(60px) saturate(140%);opacity:.44
+}
+.mdBackdrop img {width:100%;height:100%;object-fit:cover}
+.mdAlbumMode:not(.controlsHidden) .stageBar {background:none}
+.mdAlbumMode:not(.controlsHidden) #app #stage :is(.lyricsViewport,#cueCount) {visibility:hidden}
+.mdAlbumMode:not(.controlsHidden) #stage .mdAlbum {
+  position:absolute;inset:0;width:100%;height:100%;padding:0;display:grid;place-items:center;
+  background:transparent;border:0;container-type:size;cursor:pointer
+}
+.mdAlbumMode #stage .mdAlbum .coverArt {
+  display:block;width:min(86vw,48vh);width:min(100cqw - 24px,100cqh - 12px,480px);
+  border-radius:22px;overflow:hidden;box-shadow:0 12px 26px #11070628;
+  background:url("assets/backgrounds/horizon.png") 13% center/cover;
+  scale:.95;transition:scale 260ms cubic-bezier(.4,0,.2,1)
+}
+.mdAlbumMode #app:has(#playBtn[aria-label="暂停"]) .mdAlbum .coverArt {scale:1}
+.mdAlbumMode #app #stage .mdAlbum:active .coverArt {scale:.91}
+.mdAlbumMode #app #controls .nowPlaying .coverArt {display:none}
+html[data-platform=android] body.mdAlbumMode.mdTabbed.apple-ui #app #controls:not(.hiddenBar) {
+  padding:8px max(16px,(100vw - 496px)/2) calc(91px + env(safe-area-inset-bottom))!important;
+  background:none!important;border-radius:0!important
+}
+.mdAlbumMode #app #controls .nowPlaying {padding-left:6px;gap:6px}
+.mdAlbumMode #app #controls .credits {gap:3px}
+.mdAlbumMode #app #controls .credits strong {font:600 23px/30px var(--ui-font);color:#fff}
+.mdAlbumMode #app #controls .credits span {font:400 17px/23px var(--ui-font);color:var(--md-on-container)}
+.mdAlbumMode #app #controls .stageTools {margin-right:6px;gap:6px}
+.mdAlbumMode.mdTabbed.apple-ui #app #controls .controlRow :is(#likeBtn,.stageTools button) {
+  background:#ffffff1c;width:44px;min-width:44px!important;height:44px;min-height:44px!important;
+  color:var(--md-on-container);border-radius:50%!important
+}
+.mdAlbumMode #app #controls .timeline {
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:42px 16px;
+  gap:0;height:58px;margin:4px 6px 14px;font-size:13px;color:var(--md-on-container)
+}
+.mdAlbumMode #app .timeline #duration {justify-self:end}
+.mdAlbumMode.mdTabbed.apple-ui #app #controls #progress {
+  grid-area:1/1/2/-1;width:100%;height:42px;min-height:42px;mask:none;
+  background:linear-gradient(to right,var(--md-on-container) var(--played),#ffffff4d var(--played)) center/100% 5px no-repeat;
+  animation:none;touch-action:none
+}
+.mdAlbumMode.mdTabbed.apple-ui #app #controls #progress::-webkit-slider-thumb {
+  height:16px;width:16px;border-radius:16px;background:var(--md-on-container);box-shadow:none;
+  transition:height .18s,width .18s
+}
+.mdAlbumMode.mdTabbed.apple-ui #app #controls #progress:active::-webkit-slider-thumb {height:26px;width:6px}
+.mdAlbumMode.mdTabbed #app #controls .transport {
+  height:72px;gap:6px;width:calc(100% - 24px);margin:0 auto 6px
+}
+.mdAlbumMode.mdTabbed.apple-ui #app #controls .controlRow .transport button:is(#playBtn,#prevBtn,#nextBtn) {
+  width:auto!important;height:100%!important;flex:1 1 0;min-width:48px!important;max-width:none;
+  border-radius:60px!important;background:var(--md-skip)!important;color:var(--md-on-skip)!important;
+  transition:flex-grow .32s cubic-bezier(.2,1.35,.35,1),border-radius .29s var(--md-ease),background-color .4s;
+  padding:0;scale:1
+}
+.mdAlbumMode.mdTabbed.apple-ui #app #controls .controlRow .transport button#playBtn {
+  background:var(--md-play)!important;color:var(--md-on-play)!important
+}
+.mdAlbumMode.mdTabbed.apple-ui #app #controls .controlRow .transport button#playBtn[aria-label="暂停"] {border-radius:26px!important}
+.mdAlbumMode.mdTabbed #app #controls .transport:is([data-pressed],:has(button:active)) button:is(#prevBtn,#nextBtn,#playBtn) {flex-grow:.65!important}
+.mdAlbumMode.mdTabbed #app #controls .transport:is([data-pressed=playBtn]) #playBtn,
+.mdAlbumMode.mdTabbed #app #controls .transport[data-pressed=nextBtn] #nextBtn,
+.mdAlbumMode.mdTabbed #app #controls .transport[data-pressed=prevBtn] #prevBtn,
+.mdAlbumMode.mdTabbed #app #controls .transport button:is(#prevBtn,#nextBtn,#playBtn):active {flex-grow:1.1!important}
+@media(max-height:645px){
+  .mdAlbumMode #app #controls .timeline {margin-block:0 6px}
+  .mdAlbumMode.mdTabbed #app #controls .transport {height:60px;margin-bottom:0}
+  .mdAlbumMode #app #controls .credits strong {font-size:20px;line-height:24px}
+  .mdAlbumMode #app #controls .credits span {font-size:15px;line-height:18px}
+}
+@media(prefers-reduced-motion:reduce){
+  .mdAlbumMode #app :is(.mdAlbum .coverArt,.transport button) {transition:none!important}
 }
 
 /* Bottom sheets use a single surface and inset groups, including on the remote. */
@@ -276,11 +398,11 @@ html[data-platform=android] body.apple-ui {
 @media(prefers-reduced-motion:no-preference){
   [data-platform=android] .apple-ui dialog.moreMenu[open] {animation:mdSheet .26s var(--md-ease)}
   [data-platform=android] #app #searchPanel:not(.hiddenBar) .searchRow {animation:mdSearch .2s var(--md-ease)}
-  [data-platform=android] #app #controls:has(#playBtn[aria-label="暂停"]) #progress {animation:mdWave 1.1s linear infinite}
+  [data-platform=android] .mdTabbed:not(.mdAlbumMode,.liquid-glass) #app #controls:has(#playBtn[aria-label="暂停"]) #progress {animation:mdWave 1.1s linear infinite}
 }
 @keyframes mdSheet {from{opacity:0;transform:translateY(28%)}}
 @keyframes mdSearch {from{opacity:0;transform:scale(.94)}}
-@keyframes mdWave {to{background-position-x:right,center,center,-30px}}
+@keyframes mdWave {to{background-position-x:center,-30px}}
 @media(prefers-reduced-motion:reduce){
   [data-platform=android] #app :is(.stageBar button,.controlRow button,.mdChevron) {transition:none!important}
 }

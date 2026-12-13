@@ -27,6 +27,22 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   const brand=await accent();
   assert.equal(brand,'#ffb783');
   const option = p.locator('#mdLiquidGlass');
+  const cover = p.locator('.mdAlbum .coverArt');
+  await cover.waitFor({state:'visible'});
+  assert.equal(await p.locator('.transport button:visible').count(),3);
+  assert.equal(await p.locator('.mdTabs button').count(),4);
+  const assertNoOverlap = async () => {
+    const dock=await p.locator('.mdTabs').boundingBox();
+    const controls=await p.locator('.transport').boundingBox();
+    assert.ok(controls.y+controls.height<=dock.y,'transport overlaps bottom navigation');
+    assert.ok(dock.y+dock.height<=p.viewportSize().height);
+  };
+  await assertNoOverlap();
+  await p.click('.mdAlbum');
+  await p.waitForSelector('.lyricLine.active');
+  assert.equal(await p.locator('.transport button:visible').count(),5);
+  await p.click('#mdPlayerTab');
+  await cover.waitFor({state:'visible'});
   assert.equal(await option.isChecked(),false);
   assert.equal(await p.locator('filter[id^="juziLens"]').count(),0);
   const showGlassSetting = async () => {
@@ -40,7 +56,37 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   await p.waitForFunction(()=>current.lyrics.length && document.querySelector('filter[id^="juziLens"]'));
   assert.equal(await option.isChecked(),true);
   const lens = () => p.evaluate(()=>getComputedStyle(document.getElementById('playBtn')).backdropFilter);
+  await p.waitForFunction(()=>getComputedStyle(document.getElementById('playBtn')).backdropFilter.includes('juziLens'));
   assert.match(await lens(),/juziLens/);
+  await assertNoOverlap();
+  const glassButtons='.stageBar button,#controls .controlRow button';
+  assert.ok(await p.locator(glassButtons).evaluateAll(buttons=>buttons.filter(b=>b.offsetWidth).every(b=>{
+    const style=getComputedStyle(b);
+    const alpha=style.backgroundColor.match(/(?:,|\/)\s*(0\.\d+)\)$/);
+    return style.backdropFilter.includes('juziLens') && alpha && Number(alpha[1])<.4;
+  })));
+  await p.waitForSelector('.glassThumb');
+  const nav=p.locator('.mdTabs');
+  const first=await p.locator('#mdPlayerTab').boundingBox();
+  const x=first.x+first.width/2, y=first.y+first.height/2;
+  await p.mouse.move(x,y);
+  await p.mouse.down();
+  await p.waitForFunction(()=>document.querySelector('.glassThumb').getBoundingClientRect().height>72);
+  await p.mouse.move(x+first.width,y,{steps:8});
+  await p.mouse.up();
+  await p.waitForSelector('#mdLyricsTab[aria-current=page]');
+  assert.equal(await nav.getAttribute('data-selected'),'1');
+  await p.tap('#myPlaylistBtn');
+  await p.waitForSelector('#myPlaylistPanel.show');
+  await p.tap('#settingsBtn');
+  await p.waitForSelector('#settings:not(.hidden)');
+  assert.equal(await nav.getAttribute('data-selected'),'3');
+  assert.equal(await p.locator('#myPlaylistPanel.show').count(),0);
+  await p.tap('#mdPlayerTab');
+  await cover.waitFor({state:'visible'});
+  assert.equal(await nav.getAttribute('data-selected'),'0');
+  console.log('PASS 封面与歌词切换、按住放大、拖动吸附、歌单与设置互斥、透明按键');
+
   await p.setViewportSize({width:844,height:390});
   await p.waitForTimeout(300);
   await p.click('#forwardBtn');
@@ -50,6 +96,7 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   const bar=await p.locator('#progress').boundingBox();
   await p.mouse.move(bar.x+bar.width*.25,bar.y+bar.height/2);
   await p.mouse.down();
+  assert.equal(await p.locator('#progress.glass-press').count(),1);
   await p.mouse.move(bar.x+bar.width*.7,bar.y+bar.height/2,{steps:5});
   await p.mouse.up();
   assert.ok(await p.evaluate(()=>getCurTime()/getDuration()>.6));
@@ -65,21 +112,38 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   await p.mouse.up();
   await p.waitForFunction(()=>!isPlaying());
   await showGlassSetting();
-  await option.uncheck();
+  await p.click('.glassTuning summary');
+  const strength=p.locator('.glassTuning [name=refraction]');
+  await strength.fill('40');
+  const scale=async()=>Number(await p.locator('filter[id*=plate] feDisplacementMap').getAttribute('scale'));
+  assert.ok(Math.abs(await scale()-19.2)<.01);
+  await p.click('.glassTuning button');
+  assert.equal(await scale(),48);
+  await option.scrollIntoViewIfNeeded();
+  const toggle=await option.boundingBox();
+  const touch=await p.context().newCDPSession(p);
+  const send=(type,offset)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:offset?[{x:toggle.x+offset,y:toggle.y+14,id:1}]:[]});
+  await send('touchStart',44);
+  await send('touchMove',14);
+  await send('touchEnd');
+  await p.waitForSelector('.glassTuning',{state:'detached'});
+  assert.equal(await option.isChecked(),false);
+  await touch.detach();
   await p.click('#closeSettings');
   assert.equal(await lens(),'none');
+  assert.equal(await p.locator('.glassPlate,.glassThumb,[style*="--glass-lens"]').count(),0);
   assert.equal(await p.locator('filter[id^="juziLens"]').count(),0);
   await p.reload();
   await p.waitForFunction(()=>current.lyrics.length>0);
   assert.equal(await option.isChecked(),false);
   console.log('PASS 液态玻璃开关记忆、触摸高光、横竖屏控制、拖动进度、减少动态效果和滤镜释放');
   await track('/assets/test-blue');
-  await p.waitForSelector('.nowPlaying .coverArt img');
+  await p.waitForSelector('.mdAlbum .coverArt img');
   const blue=await accent();
   assert.notEqual(blue,brand);
   await track('/assets/test-slow');
   await track('/assets/test-green');
-  await p.waitForSelector('.nowPlaying .coverArt img');
+  await p.waitForSelector('.mdAlbum .coverArt img');
   const green=await accent();
   assert.notEqual(green,blue);
   assert.notEqual(green,brand);
@@ -89,7 +153,7 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   await p.waitForTimeout(240);
   assert.equal(await accent(),brand);
   await track('/assets/test-blue');
-  await p.waitForSelector('.nowPlaying .coverArt img');
+  await p.waitForSelector('.mdAlbum .coverArt img');
   await track('');
   assert.equal(await accent(),brand);
   console.log('PASS 封面主题色',blue,green,'快速切歌、无封面、加载失败回到品牌橙',brand);
@@ -100,7 +164,8 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
     assert.equal(await p.evaluate(()=>['#logoBg img','.emptyStage img'].every(selector=>{
       const img=document.querySelector(selector);
       const rect=img.getBoundingClientRect();
-      return img.naturalWidth===1076 && rect.width>0 && rect.height>0 && rect.left>=0 && rect.right<=innerWidth && rect.top>=0 && rect.bottom<=innerHeight;
+      const asset=selector==='#logoBg img' ? 'juzi-race-head.svg' : 'logo.png';
+      return img.complete && img.naturalWidth>0 && img.src.endsWith('/assets/'+asset) && rect.width>0 && rect.height>0 && rect.left>=0 && rect.right<=innerWidth && rect.top>=0 && rect.bottom<=innerHeight;
     })),true,'LOGO '+width);
   }
   await p.setViewportSize({width:390,height:844});
@@ -113,6 +178,7 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   await p.locator('#localList button').first().click();
   await p.waitForFunction(()=>current.lyrics.length>0);
   assert.equal(await p.locator('.emptyStage').count(),0);
+  await p.click('#mdLyricsTab');
   await p.click('#forwardBtn');assert.equal(await p.evaluate(()=>getCurTime()),5);
   await p.click('#backBtn');assert.equal(await p.evaluate(()=>getCurTime()),0);
   assert.deepEqual(errors,[]);

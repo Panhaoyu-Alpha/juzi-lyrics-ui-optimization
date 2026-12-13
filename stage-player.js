@@ -37,7 +37,7 @@
   document.addEventListener('DOMContentLoaded',()=>{
     const menu=document.querySelector('.moreMenu');
     const tools=document.querySelector('.stageTools');
-    for(const [id,media] of [['hideBtn','(max-width:460px)'],['lockBtn','(max-width:359px),(max-height:540px) and (orientation:landscape)']]){
+    for(const [id,media] of [['hideBtn','(max-width:460px),(max-width:880px) and (min-height:541px)'],['lockBtn','(max-width:880px) and (min-height:541px),(max-height:540px) and (orientation:landscape),(max-width:359px)']]){
       const button=$(id), label=document.createTextNode(button.title.replace(' (L)',''));
       const screen=matchMedia(media);
       function place(){

@@ -474,7 +474,7 @@ function toggleSearch(){
   }
 }
 function hideControls(){
-  if(document.body.classList.contains('win-page'))return;
+  if(document.body.matches('.win-page,.mdAlbumMode'))return;
   if(isPlaying()&&searchPanel.classList.contains('hiddenBar')&&!controls.querySelector(':focus-visible')&&!document.querySelector('dialog[open]')){
     setControlsVisible(false);
   }
@@ -2157,6 +2157,7 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.stageTools'),['playlistB
     document.querySelector('#rLyricCurrent').textContent='等待播放器同步歌词';
     document.querySelector('#rLyricNext').textContent='';
     document.querySelector('#rProgress').value=0;
+    document.querySelector('#rProgress').style.setProperty('--glass-fill','0%');
     document.querySelector('#rCurTime').textContent='00:00';
     document.querySelector('#rTotalTime').textContent='00:00';
     renderRemotePlay(false);
@@ -2288,7 +2289,9 @@ if(!isRemoteMode)setupMoreMenu(document.querySelector('.stageTools'),['playlistB
         document.querySelector('#rCurTime').textContent=data.cur||'00:00';
         document.querySelector('#rTotalTime').textContent=data.total||'00:00';
         if(!rDragging){
-          document.querySelector('#rProgress').value=data.progress||0;
+          const slider=document.querySelector('#rProgress');
+          slider.value=data.progress||0;
+          slider.style.setProperty('--glass-fill',slider.value+'%');
         }
       }
       if(data.type==='playlistData'){

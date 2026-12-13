@@ -21,6 +21,9 @@ export function paletteFromCover(image) {
   const tone = (palette, level) => hexFromArgb(palette.tone(level));
   return {
     '--j-accent':tone(a1,80), '--md-on-primary':tone(a1,20),
+    '--md-primary-container':tone(a1,30), '--md-on-container':tone(a1,90),
+    '--md-skip':tone(a2,80), '--md-on-skip':tone(a2,10),
+    '--md-play':tone(a3,80), '--md-on-play':tone(a3,10),
     '--md-tonal':tone(a2,30), '--md-on-tonal':tone(a2,90),
     '--md-secondary':tone(a2,81), '--md-on-secondary':tone(a2,18),
     '--md-light':tone(a1,92), '--md-ambient':tone(a1,38), '--md-glow':tone(a3,32),
