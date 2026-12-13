@@ -6,7 +6,7 @@ html[data-platform=android] body.liquid-glass {
   --glass-shadow:inset 0 1px 2px #fff4,inset 0 -1px 3px #fff2,0 5px 18px #06091e2b
 }
 @supports (backdrop-filter:blur(8px)) {
-  html[data-platform=android] body.liquid-glass {--glass-tint:rgb(18 18 18 / calc(var(--glass-opacity,.1) + .16))}
+  html[data-platform=android] body.liquid-glass {--glass-tint:rgb(18 18 18 / calc(var(--glass-opacity,.03) + .07))}
 }
 .liquid-glass.mdTabbed .mdTabs {
   --pressure:0;--shift:0px;
@@ -28,7 +28,7 @@ html[data-platform=android] body.liquid-glass {
   z-index:-2;box-shadow:var(--glass-shadow);
   background:radial-gradient(circle 96px at var(--spot,15%) 50%,rgb(255 255 255 / calc(.16*var(--pressure))),transparent),
     linear-gradient(165deg,#ffffff1f,transparent 56%,#ffffff0d),var(--glass-tint);
-  backdrop-filter:saturate(165%) blur(calc(6px + var(--glass-blur,2px))) var(--glass-lens, )
+  backdrop-filter:var(--glass-colors,saturate(150%)) blur(calc(3px + var(--glass-blur,2px))) var(--glass-lens, )
 }
 .liquid-glass.mdTabbed .mdTabs .glassThumb {
   inset:4px auto auto 4px;width:calc((100% - 8px)/4);height:56px;
@@ -52,11 +52,14 @@ html[data-platform=android] body.liquid-glass {
    legacy inline themes below this opt-in layer without changing their rules. */
 @layer juzi-glass {
   body.liquid-glass {
-    --glass-panel:rgb(14 12 20 / calc(var(--glass-opacity,.1) + .26));
-    --glass-face:linear-gradient(145deg,#ffffff25,#ffffff04 46%,#ffffff0d);
+    --glass-panel:rgb(14 12 20 / calc(var(--glass-opacity,.03) + .12));
+    --glass-face:linear-gradient(145deg,#ffffff15,transparent 46%,#ffffff07);
     --glass-edges:inset 0 1px 1px #fffa,inset 1px 0 1px #fff3,inset -1px -1px 1px #ffffff61,
       inset 0 -5px 10px #ffffff0b,0 3px 9px #0805161a;
-    --glass-knob:inset 0 1px 1px #fff,inset 0 -1px 2px #fffc,inset 1px 0 3px #fff6,0 2px 7px #0003
+    --glass-knob:inset 0 1px 1px #fffe,inset 0 -1px 1px #fffa,inset 1px 0 2px #fff6,
+      inset -1px 0 1px #fff4,0 1px 4px #0004;
+    --glass-handle:var(--glass-face),rgb(255 255 255 / var(--glass-opacity,.03));
+    --glass-handle-filter:var(--glass-colors,saturate(150%)) blur(calc(var(--glass-blur,2px) * .5))
   }
   /* Use the local fluid wallpaper only when there's no user-selected scene.
      Actual cover artwork fills this layer as soon as it decodes. */
@@ -78,28 +81,28 @@ html[data-platform=android] body.liquid-glass {
   body.liquid-glass :is(#settings,dialog,#playlistPanel,#myPlaylistPanel,#playingListPanel,#remotePairPanel,
     #searchPanel,.rPanels>div,.jRemoteDock,.deviceScanner,.clientDownloads,.box,.rLyrics,.raffleStudio) {
     background:var(--glass-panel)!important;
-    backdrop-filter:saturate(155%) blur(calc(14px + 2 * var(--glass-blur,2px)))!important;
+    backdrop-filter:var(--glass-colors,saturate(150%)) blur(calc(3px + 2 * var(--glass-blur,2px)))!important;
     box-shadow:var(--glass-edges)!important;border-color:transparent!important;
     color:#fff!important
   }
   body.liquid-glass .jRemoteDock {backdrop-filter:blur(9px) saturate(150%) var(--glass-lens, )!important}
-  body.liquid-glass dialog::backdrop {background:rgb(5 6 14 / .25)!important}
+  body.liquid-glass dialog::backdrop {background:rgb(5 6 14 / .14)!important}
   body.liquid-glass :is(.jSettingsGroup,.jSettingsContent,.singerScroll,.mpListItem,
     .mpSongItem,.plSongItem,.playlistSongItem,.searchRow,.onlineSearchToggle,.rFnGrid) {
-    background:#ffffff0e!important;border-color:#fff2!important;color:white!important
+    background:#ffffff05!important;border-color:#fff2!important;color:white!important
   }
   body.liquid-glass .jSettingsGroup {border-radius:19px!important;margin-block:6px!important}
   body.liquid-glass .appleSettingsHeader {
-    background:#171421bc!important;backdrop-filter:blur(18px)!important
+    background:#171421f5!important;backdrop-filter:blur(18px)!important
   }
   body.liquid-glass :is(.jSettingsGroup summary .mdLeading,.moreMenu button:not(:first-child) .glyph,.result .glyph,.songPlay) {
     background:#ffffff12!important;color:var(--md-light)!important
   }
   body.liquid-glass :where(button,.controlLink,.apple-landing a,select,summary,.songPlay,
     input:is([type=number],[type=text])):not(:where(.mdAlbum,.mdTabs button)) {
-    background:var(--glass-face),rgb(17 15 22 / var(--glass-opacity,.1))!important;
+    background:var(--glass-face),rgb(17 15 22 / var(--glass-opacity,.03))!important;
     color:white!important;border-color:transparent!important;box-shadow:var(--glass-edges)!important;
-    backdrop-filter:saturate(165%) blur(var(--glass-blur,2px)) var(--glass-lens, )!important;
+    backdrop-filter:var(--glass-colors,saturate(150%)) blur(var(--glass-blur,2px)) var(--glass-lens, )!important;
     text-shadow:0 1px 3px #0005;
     transition:scale .3s cubic-bezier(.2,1.4,.35,1),translate .28s ease-out
   }
@@ -107,7 +110,7 @@ html[data-platform=android] body.liquid-glass {
   body.liquid-glass select option {background:var(--md-surface);color:white}
   body.liquid-glass :is(#playBtn,#rPlay,#scanBtn,.mpBtn.primary,button[aria-pressed=true],
     button[aria-selected=true],button[aria-expanded=true],details[open]>summary,.singerItem.active,.onlineSearchToggle:has(input:checked)) {
-    background:var(--glass-face),color-mix(in srgb,var(--j-accent) calc(12% + 100% * var(--glass-opacity,.1)),transparent)!important;
+    background:var(--glass-face),color-mix(in srgb,var(--j-accent) calc(12% + 100% * var(--glass-opacity,.03)),transparent)!important;
     color:var(--md-light)!important
   }
   body.liquid-glass :is(#playBtn,#rPlay) {border-radius:64px!important;color:white!important}
@@ -138,36 +141,42 @@ html[data-platform=android] body.liquid-glass {
   }
   body.liquid-glass input[type=range]::-webkit-slider-thumb {
     appearance:none!important;cursor:grab;width:40px!important;height:24px!important;border:0!important;
-    border-radius:24px!important;background:var(--glass-face),#ffffff3b!important;margin-top:-9px;
-    box-shadow:var(--glass-knob)!important;backdrop-filter:blur(5px) saturate(140%)!important;
+    border-radius:24px!important;background:var(--glass-handle)!important;margin-top:-9px;
+    box-shadow:var(--glass-knob)!important;backdrop-filter:var(--glass-handle-filter) var(--glass-lens, )!important;
     transition:scale .28s cubic-bezier(.2,1.45,.3,1)!important
   }
   body.liquid-glass input[type=range].glass-press::-webkit-slider-thumb {
-    scale:1.5!important;background:#ffffff1c!important;
+    scale:1.5!important;background:var(--glass-face)!important;
     backdrop-filter:saturate(150%) var(--glass-lens, )!important
   }
   body.liquid-glass :is(.settings,.rPanels,.jSettingsGroup) input[type=checkbox],
   body.liquid-glass input[role=switch] {
     appearance:none!important;touch-action:none!important;position:relative;flex:none;box-sizing:border-box!important;
-    background:#0f102138!important;box-shadow:var(--glass-edges)!important;
+    background:rgb(10 12 22 / var(--glass-opacity,.03))!important;
+    box-shadow:inset 0 1px 1px #fff6,inset 0 -1px 1px #fff3,inset 0 1px 6px #0003!important;
     width:64px!important;min-width:64px!important;height:28px!important;min-height:28px!important;
     overflow:visible!important;border-radius:24px!important;border:0!important;padding:0!important
   }
   body.liquid-glass :is(.settings,.rPanels,.jSettingsGroup) input[type=checkbox]:checked,
   body.liquid-glass input[role=switch]:checked {
-    background:color-mix(in srgb,var(--j-accent) 65%,transparent)!important
+    /* Tint the track lightly and mark the on position without painting over
+       the background sampled by the thumb. Its position also signals state. */
+    background:radial-gradient(circle at 12px 50%,var(--j-accent) 2.5px,transparent 3.5px),
+      linear-gradient(90deg,color-mix(in srgb,var(--j-accent) min(54%,calc(400% * var(--glass-opacity,.03))),transparent) 18%,transparent 64%)!important;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--j-accent) 50%,transparent),
+      inset 0 1px 5px #0002!important
   }
   body.liquid-glass :is(.settings,.rPanels,.jSettingsGroup) input[type=checkbox]::before,
   body.liquid-glass input[role=switch]::before {
     content:"";position:absolute!important;translate:var(--glass-drag,0px) 0!important;top:2px!important;left:2px!important;
     width:40px!important;height:24px!important;border-radius:24px!important;transform:none!important;
-    background:var(--glass-face),#ffffff80!important;box-shadow:var(--glass-knob)!important;
-    backdrop-filter:blur(6px);transition:translate .26s cubic-bezier(.2,1.12,.35,1),scale .26s!important
+    background:var(--glass-handle)!important;box-shadow:var(--glass-knob)!important;
+    backdrop-filter:var(--glass-handle-filter) var(--glass-lens, )!important;transition:translate .26s cubic-bezier(.2,1.12,.35,1),scale .26s!important
   }
   body.liquid-glass input[type=checkbox]:checked::before {translate:var(--glass-drag,20px) 0!important}
   body.liquid-glass input[type=checkbox].glass-press::before {
     transition:scale .23s cubic-bezier(.2,1.32,.32,1),translate .06s ease-out!important;
-    scale:1.5!important;background:#ffffff22!important;backdrop-filter:var(--glass-lens, ) saturate(150%)!important
+    scale:1.5!important;background:var(--glass-face)!important;backdrop-filter:var(--glass-lens, ) saturate(150%)!important
   }
   @media (max-width:359px){
     body.liquid-glass #app .stageBar :is(button,#searchToggleBtn) {min-width:40px!important;width:40px!important;height:40px!important;min-height:40px!important}
@@ -182,14 +191,42 @@ html[data-platform=android] body.liquid-glass {
   }
 }
 
+body.liquid-glass #settings {scroll-padding-block:94px var(--dock-space,40px)}
 body.liquid-glass .glassTuning {margin:8px 0 16px;color:#fff;width:100%}
 body.liquid-glass .glassTuning summary {
   font:500 14px/20px var(--ui-font);padding:12px 16px;cursor:pointer;min-height:44px
 }
-body.liquid-glass .glassTuning label {
-  display:grid!important;grid-template-columns:1fr auto!important;gap:0!important;
-  padding:14px 4px 0!important;margin:0!important;font:500 14px/20px var(--ui-font)!important
+body.liquid-glass .glassSample {
+  position:relative;height:clamp(88px,12vh,118px);margin:8px 0;border-radius:24px;overflow:hidden;
+  background:#101322;display:grid;place-items:center
 }
-body.liquid-glass .glassTuning input[type=range] {grid-column:1/-1;width:100%!important;max-width:none!important;margin:0}
-body.liquid-glass .glassTuning output {font-variant-numeric:tabular-nums}
+body.liquid-glass .glassSampleImage {
+  position:absolute;inset:0;background:url("assets/backgrounds/horizon.png") 11% 64%/160% auto
+}
+body.liquid-glass .glassSampleImage img {width:100%;height:100%;object-fit:cover}
+body.liquid-glass .glassSampleLens {
+  width:64%;height:64px;border-radius:48px;box-shadow:var(--glass-edges);
+  background:var(--glass-face),rgb(17 15 22 / var(--glass-opacity,.03));
+  backdrop-filter:var(--glass-colors,saturate(150%)) blur(var(--glass-blur,2px)) var(--glass-lens, )
+}
 body.liquid-glass .glassTuning button {padding:10px 18px;min-height:44px;border-radius:32px!important;border:none}
+@layer juzi-glass {
+  body.liquid-glass .glassTuning label.glassParameter {
+    display:grid!important;position:relative;grid-template-columns:28px 1fr auto!important;
+    align-items:center;gap:10px!important;min-height:48px!important;
+    border:0!important;border-radius:32px;padding:0 18px!important;margin:6px 0!important;
+    font:500 15px/21px var(--ui-font)!important;color:white!important;
+    box-shadow:var(--glass-edges);text-shadow:0 1px 3px #0007;
+    backdrop-filter:var(--glass-colors,saturate(150%)) blur(var(--glass-blur,2px)) var(--glass-lens, );
+    background:linear-gradient(90deg,color-mix(in srgb,var(--j-accent) calc(18% + 100% * var(--glass-opacity,.03)),transparent) var(--fill),transparent var(--fill)),
+      var(--glass-face),rgb(11 9 13 / var(--glass-opacity,.03))
+  }
+  body.liquid-glass .glassParameter:focus-within {outline:2px solid var(--j-accent);outline-offset:1px}
+  body.liquid-glass .glassParameter .glyph {margin:0;width:23px;height:23px}
+  body.liquid-glass .glassParameter output {font-variant-numeric:tabular-nums;color:white}
+  body.liquid-glass .glassTuning .glassParameter input[type=range] {
+    position:absolute;inset:0;width:100%!important;max-width:none!important;height:100%!important;
+    opacity:0!important;margin:0!important;touch-action:none!important;cursor:ew-resize
+  }
+  body.liquid-glass .glassTuning .glassParameter input[type=range]::-webkit-slider-thumb {width:4px!important}
+}

@@ -13,9 +13,9 @@ const clamp = (x,min,max) => Math.max(min,Math.min(max,x));
 // Lens.kt and Shaders.kt use the signed distance from the rounded edge,
 // a circular refraction profile and the normal of a slightly rounder shape.
 // Encode the static coordinates once per size. Motion only moves the layer.
-function lens(width,height,radius,id,kind,strength) {
+function lens(width,height,radius,id,kind,strength,rimHeight) {
   const thumb = ['thumb','toggle','slider'].includes(kind);
-  const rim = Math.min(kind==='toggle' ? 5 : thumb ? 10 : kind==='plate' ? 24 : 12,radius);
+  const rim = Math.min(rimHeight,radius);
   const amount = kind==='toggle' ? 10 : thumb ? 14 : 24;
   const gradRadius = Math.min(radius*1.5,width/2,height/2);
   const canvas = document.createElement('canvas');
@@ -29,7 +29,7 @@ function lens(width,height,radius,id,kind,strength) {
     const dx = Math.abs(px)-width/2, dy = Math.abs(py)-height/2;
     const distance = Math.hypot(Math.max(0,dx+radius),Math.max(0,dy+radius))
       + Math.min(0,Math.max(dx,dy)+radius)-radius;
-    const t = clamp(1+distance/rim,0,1);
+    const t = rim>0 ? clamp(1+distance/rim,0,1) : 0;
     const bend = 1-Math.sqrt(1-t*t);
     const nx = Math.max(0,dx+gradRadius), ny = Math.max(0,dy+gradRadius);
     const length = Math.hypot(nx,ny);
@@ -257,23 +257,33 @@ function mountTuning(onRefraction) {
   const key='juzi_glass_tuning_v1';
   const panel=document.createElement('details');
   panel.className='glassTuning';
-  panel.innerHTML='<summary>玻璃效果</summary>';
+  panel.innerHTML='<summary>玻璃效果</summary><div class="glassSample" aria-hidden="true">'+
+    '<div class="glassSampleImage"></div><div class="glassSampleLens"></div></div>';
+  const cover=document.querySelector('.mdAlbum img');
+  if (cover) panel.querySelector('.glassSampleImage').append(cover.cloneNode());
   let saved;
   try {saved=JSON.parse(localStorage.getItem(key));} catch {}
   const values={};
   const settings=[
-    ['transparency','透明度',45,96,90,'%'],
-    ['blur','模糊半径',0,12,2,' px'],
-    ['refraction','折射强度',0,150,100,'%']
+    {id:'transparency',title:'透明度',min:45,max:100,initial:97,unit:'%',icon:'opacity'},
+    {id:'blur',title:'模糊半径',min:0,max:12,initial:2,unit:' px',icon:'blur_on'},
+    {id:'refraction',title:'折射强度',min:0,max:150,initial:100,unit:'%',icon:'lens_blur'},
+    {id:'rim',title:'折射高度',min:0,max:28,initial:12,unit:' px',icon:'height'},
+    {id:'contrast',title:'对比度',min:60,max:140,initial:100,unit:'%',icon:'contrast'},
+    {id:'saturation',title:'饱和度',min:0,max:240,initial:150,unit:'%',icon:'tonality'}
   ];
-  const update=()=>{
-    document.body.style.setProperty('--glass-opacity',1-values.transparency/100);
-    document.body.style.setProperty('--glass-blur',values.blur+'px');
-    onRefraction(values.refraction/100);
-  };
-  for (const [id,title,min,max,initial,unit] of settings) {
+  function update() {
+    const style=document.body.style;
+    style.setProperty('--glass-opacity',1-values.transparency/100);
+    style.setProperty('--glass-blur',values.blur+'px');
+    style.setProperty('--glass-colors','contrast('+values.contrast+'%) saturate('+values.saturation+'%)');
+    onRefraction(values.refraction/100,values.rim);
+  }
+  const resetters=[];
+  for (const {id,title,min,max,initial,unit,icon} of settings) {
     const label=document.createElement('label');
-    label.innerHTML='<span>'+title+'</span><output></output><input type="range" aria-label="'+title+'">';
+    label.className='glassParameter';
+    label.innerHTML=window.juziIcon(icon)+'<span>'+title+'</span><output></output><input type="range" aria-label="'+title+'">';
     const slider=label.querySelector('input');
     slider.min=min;
     slider.max=max;
@@ -282,9 +292,10 @@ function mountTuning(onRefraction) {
     function read() {
       values[id]=slider.valueAsNumber;
       label.querySelector('output').value=slider.value+unit;
-      slider.style.setProperty('--glass-fill',(values[id]-min)/(max-min)*100+'%');
+      label.style.setProperty('--fill',(values[id]-min)/(max-min)*100+'%');
     }
     read();
+    resetters.push(()=>{slider.value=initial;read();});
     slider.oninput=()=>{read();update();};
     panel.append(label);
   }
@@ -296,20 +307,26 @@ function mountTuning(onRefraction) {
   reset.type='button';
   reset.textContent='恢复默认';
   reset.onclick=()=>{
-    for (const [id,,,,initial] of settings) {
-      const slider=panel.querySelector('input[name='+id+']');
-      slider.value=initial;
-      slider.oninput();
-    }
+    resetters.forEach(reset=>reset());
+    update();
     save();
   };
   panel.append(reset);
+  panel.addEventListener('toggle',()=>{
+    const settings=panel.closest('#settings');
+    if(!settings || !panel.open) return;
+    const header=settings.querySelector('.appleSettingsHeader');
+    const top=(header || settings).getBoundingClientRect();
+    const offset=panel.getBoundingClientRect().top-(header ? top.bottom : top.top)-8;
+    settings.scrollBy({top:offset,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
   row.after(panel);
   update();
   return ()=>{
     panel.remove();
     document.body.style.removeProperty('--glass-opacity');
     document.body.style.removeProperty('--glass-blur');
+    document.body.style.removeProperty('--glass-colors');
   };
 }
 
@@ -318,7 +335,7 @@ export function mountGlass() {
   const nav = document.querySelector('.mdTabs');
   const unmountTabs = nav && mountTabs(nav,motion);
   const nodes = new Set();
-  const targets=controls+', .glassPlate, .glassThumb';
+  const targets=controls+', .glassPlate, .glassThumb, .glassSampleLens, .glassParameter';
   function fillRange(node) {
     if (!node.matches('input[type=range]') || node.id==='progress') return;
     const min=Number(node.min), span=Number(node.max || 100)-min;
@@ -332,15 +349,19 @@ export function mountGlass() {
   filters.append(defs);
   document.body.append(filters);
   const maps = new Map();
-  let strength=1;
-  const stopTuning=mountTuning(value=>{
+  let frame=0, strength=1, rim=12;
+  const stopTuning=mountTuning((value,height)=>{
+    if (height!==rim) {
+      rim=height;
+      schedule();
+    }
+    if (value===strength) return;
     strength=value;
     for (const map of defs.querySelectorAll('feDisplacementMap')) {
       map.setAttribute('scale',Number(map.getAttribute('data-base'))*value);
     }
   });
   const stopToggles=mountToggles();
-  let frame = 0;
   function layout() {
     frame = 0;
     const used = new Set();
@@ -357,10 +378,12 @@ export function mountGlass() {
         fillRange(node);
       }
       const r = kind==='slider' || kind==='toggle' ? 12 : Math.round(radius);
-      const key = [kind,width,height,r].join('-');
+      // Preserve Kyant's component-specific ratios at the 12 px default.
+      const rimHeight = Math.min(r,Math.round(rim*({plate:24,thumb:10,toggle:5,slider:10,control:12}[kind])/12));
+      const key = [kind,width,height,r,rimHeight].join('-');
       used.add(key);
       if (!maps.has(key)) {
-        const item = lens(width,height,r,'juziLens-'+key,kind,strength);
+        const item = lens(width,height,r,'juziLens-'+key,kind,strength,rimHeight);
         defs.append(item);
         maps.set(key,item);
       }

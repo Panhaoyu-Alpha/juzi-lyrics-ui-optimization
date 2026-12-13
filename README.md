@@ -2,7 +2,7 @@
 
 # 桔子好声音歌词播放器
 
-本次交付为 **2026.12.13.7-preview**，基于 `2343701`。本地部署、播放器源码和构建方法在本仓库中。原站、小程序和发布签名独立管理。
+本次交付为 **2026.12.13.9-preview**，基于 `2343701`。本地部署、播放器源码和构建方法在本仓库中。原站、小程序和发布签名独立管理。
 
 ## 开始使用
 
@@ -19,7 +19,7 @@
 
 - 遇到可读取的歌曲封面，应用会用 Material Color Utilities 计算背景、播放键和切歌键的色阶。曲库中的本地歌词没有专辑图时显示内置插画，沿用品牌橙。左上角始终使用独立的吉他图标，可在显示设置中隐藏。
 - 「设置 → 显示与歌词 → 液态玻璃」默认关闭。打开后，按钮、进度条、设置开关、面板和底栏都使用透光材质。底栏支持按住横拖，松开时切换到最近的一项。玻璃开关可点击或横拖。
-- 展开「玻璃效果」调节透明度、模糊半径和折射强度，点「恢复默认」重置。开关和参数保存在当前设备，遥控端单独设置。老版本 WebView 的滤镜支持有限，卡顿时可关闭此选项。
+- 展开「玻璃效果」，在封面预览下方左右拖动各个参数条，调节透明度、模糊半径、折射强度、折射高度、对比度和饱和度。点「恢复默认」重置。开关和参数保存在当前设备，遥控端单独设置。老版本 WebView 的滤镜支持有限，卡顿时可关闭此选项。
 - 竖屏布局与播放键的交互参照 [XiangsuPlayerHQ 的经典播放器](https://github.com/r3n011/XiangsuPlayerHQ/blob/7a16418147709b2f0f1cec42bbc692d691653ac0/app/src/main/java/com/theveloper/pixelplay/presentation/components/player/FullPlayerContent.kt#L2910) 和 [AnimatedPlaybackControls](https://github.com/r3n011/XiangsuPlayerHQ/blob/7a16418147709b2f0f1cec42bbc692d691653ac0/app/src/main/java/com/theveloper/pixelplay/presentation/components/player/AnimatedPlaybackControls.kt)。Juzi 保留原有的选歌、播放和同步逻辑。
 - 玻璃效果移植自 [AndroidLiquidGlass 的示例控件](https://github.com/Kyant0/AndroidLiquidGlass/tree/28df770f7a7b4e5aec58b3a27e4e242c72739625/app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components)。现有 Java WebView 使用 CSS 背景滤镜、SVG 位移图和弹簧动画实现，色散采用三通道采样。与原生 Compose 着色器的渲染存在差异。许可和改动说明见 [AndroidLiquidGlass.txt](licenses/AndroidLiquidGlass.txt)。
 

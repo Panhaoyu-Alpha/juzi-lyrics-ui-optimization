@@ -35,7 +35,7 @@
   async function setArtwork(song) {
     updatePlayer();
     const request = ++version;
-    const covers = document.querySelectorAll('.nowPlaying .coverArt,.mdTrack .coverArt,.mdAlbum .coverArt,.mdBackdrop');
+    const covers = document.querySelectorAll('.nowPlaying .coverArt,.mdTrack .coverArt,.mdAlbum .coverArt,.mdBackdrop,.glassSampleImage');
     for (const cover of covers) cover.replaceChildren();
     applyPalette({});
     const url = coverURL(song);
@@ -96,7 +96,7 @@
     const input = row.querySelector('input');
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/liquid-glass.css?v=20261213.7';
+    css.href = '/liquid-glass.css?v=20261213.9';
     let stop, change = 0;
     const apply = async enabled => {
       const token = ++change;
@@ -107,7 +107,7 @@
       if (!enabled) return;
       if (!css.isConnected) document.head.append(css);
       try {
-        const glass = await import('./liquid-glass.js?v=20261213.7');
+        const glass = await import('./liquid-glass.js?v=20261213.9');
         if (token===change) stop = glass.mountGlass();
       } catch { /* The translucent CSS layer also works without SVG filters. */ }
     };
