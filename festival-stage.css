@@ -36,3 +36,100 @@
 @media(max-height:420px) and (min-width:700px){.liveShakeStage[data-phase=settling] .lsRace{padding-top:70px}.liveShakeStage[data-phase=settling] .lsSettlement{top:0;min-height:58px;padding:5px 10px;gap:2px 10px;grid-template-columns:36px minmax(0,1fr) auto}.liveShakeStage[data-phase=settling] .lsFreezeMark{width:30px;height:30px;line-height:30px;font-size:17px}.liveShakeStage[data-phase=settling] .lsSettlement h2{font-size:16px}.liveShakeStage[data-phase=settling] .lsSettlement>span{font-size:10px}.liveShakeStage[data-phase=settling] .lsSettlementActions button{min-height:30px;font-size:11px;padding:4px 8px}}
 
 .lsEmptyRace{position:absolute;inset:0;display:grid;place-items:center;color:#e3d0ef;font-size:clamp(18px,2vw,32px);background:#180e283d;border-radius:14px}
+
+/* Live arena. Keep the central score lanes calm, put moving light at the edges. */
+.liveShakeStage{--hot:#ff7430;--sun:#ffea67;--ice:#60eaff;isolation:isolate;background:#0a071c;--ls-gold:var(--sun)}
+.lsAmbient{opacity:.73}
+.lsRig{position:absolute;inset:0;isolation:isolate;overflow:hidden;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 50% 90%,#460d8859,transparent 58%),linear-gradient(#080624ce,#06042466 65%,#07041bdd)}
+.lsRig::after{content:"";position:absolute;inset:64% -55% -68%;background:linear-gradient(90deg,#9956ff55 1px,transparent 2px) 50% 0 / 5% 100%,linear-gradient(#a16bff50 1px,transparent 2px) 50% 0 / 100% 10%;transform:perspective(240px) rotateX(62deg);mask-image:linear-gradient(transparent,#000 48%,transparent)}
+.lsRig i{position:absolute;bottom:12%;left:-3%;height:140vmax;width:10vmax;transform-origin:50% 100%;transform:rotate(var(--angle));background:linear-gradient(0deg,#fe4b1b88,transparent 62%);clip-path:polygon(48% 100%,52% 100%,100% 0,0 0);mix-blend-mode:screen}
+.lsRig i:nth-child(n+10){left:auto;right:-3%;background:linear-gradient(0deg,#4d7dff99,transparent 62%)}
+.liveShakeStage:not(.lsReduced,.lsDecorativePaused,[data-effects=low]) .lsRig i{animation:beamSweep 6s var(--delay) ease-in-out infinite alternate}
+@keyframes beamSweep{to{transform:rotate(calc(var(--angle) + 12deg))}}
+.lsBrand small,.lsWelcome>p{color:var(--sun);font-weight:900;letter-spacing:.18em}
+.lsBrand h1,.lsWelcome h2,.lsAwards h2{font-style:italic;font-weight:1000;letter-spacing:-.035em}
+.lsBrand h1{font-size:clamp(22px,2.5vw,54px);margin:4px 0 0}
+.lsWelcome h2{color:#fff8ec;text-shadow:4px 5px #ab2466,7px 10px #190525}
+.lsWelcome em{color:var(--sun);font-style:inherit}
+.lsRule{border-image:linear-gradient(90deg,var(--hot),transparent) 1}
+.lsClock{position:relative;isolation:isolate}
+.lsClock::before,.lsClock::after{content:"";position:absolute;inset:25% 111% 10% -30%;background:repeating-linear-gradient(90deg,var(--hot) 0 15%,transparent 15% 33%);transform:skewX(-22deg);mask-image:linear-gradient(90deg,#0002,#000)}
+.lsClock::after{inset:25% -30% 10% 111%;transform:skewX(-22deg) scaleX(-1)}
+.lsClock strong,.lsEnergy strong,.lsRankRow>strong{font-family:Impact,"Arial Black",system-ui,sans-serif;font-style:italic;font-weight:950;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.lsClock strong{color:#fff;text-shadow:0 4px 0 #6835d5,0 0 28px #ba67ffa8}
+.lsPrepare{background:radial-gradient(ellipse closest-side,#fd5a2640,transparent)}
+.lsCountdownRing .lsArc{stroke:var(--sun);filter:drop-shadow(0 0 6px #ff7610)}
+.lsCountdownRing>strong,.lsGO{color:var(--sun);font-weight:1000;font-style:italic;text-shadow:4px 6px #ff540e,0 0 45px #ff750488}
+.lsCountdownRing::before{content:"";position:absolute;inset:-4%;border-radius:50%;background:repeating-conic-gradient(#ffb548ae 0 1deg,transparent 1deg 6deg);mask-image:radial-gradient(circle,transparent 66%,#000 67%)}
+.lsCountdownRing{position:relative}
+.lsEnergy{display:flex;align-items:baseline;gap:10px;font-size:clamp(13px,1.2vw,25px);color:#e3dcff}
+.lsEnergy strong{color:var(--sun);font-size:1.7em;line-height:1}
+.lsBoardHead>span:first-child:before{content:"";display:inline-block;background:var(--hot);width:.35em;height:.85em;transform:skew(-16deg);margin-right:.5em}
+.liveShakeStage:not(.lsSplit) .lsBoardHead span:last-child{display:none}
+.lsRankRow:not(.lsChaser){border-left:5px solid var(--track-light);background:linear-gradient(104deg,var(--track-glow),transparent 33%),#100d25e8;border-radius:5px 18px 5px 18px}
+.lsRankRow[data-rank="1"]{background:linear-gradient(110deg,#884219,#3d2030 24%,#231535 80%,#803821);box-shadow:0 0 20px #ffa62850,inset 0 0 0 1px #ffbf48;color:#fff19c}
+.lsRankRow:not(.lsChaser) .lsRaceTrack{--bar-h:clamp(10px,calc(var(--ls-row-height)*.35),46px);background:repeating-linear-gradient(105deg,#ffffff12 0 14px,#fff2 14px 16px)}
+.lsRankRow .lsRaceFill{box-shadow:0 0 18px var(--track-glow),inset 0 2px 0 #ffffff99}
+.lsRankRow .lsRaceHead{filter:drop-shadow(0 0 9px var(--track-light))}
+.lsRankRow[data-rank="1"] .lsRaceFill{background:linear-gradient(95deg,#fc4a19,#ffaf28,#fff489)}
+.lsOvertake{pointer-events:none;position:absolute;top:0;left:50%;transform:translateX(-50%) skew(-9deg);padding:3px 2vw;max-width:48%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;z-index:2;background:var(--sun);font-size:clamp(14px,1.6vw,40px);font-weight:900;color:#260f32;box-shadow:5px 5px #ff5128}
+.lsTimeProgress i{background:linear-gradient(90deg,#ff6541,var(--sun));box-shadow:0 0 12px var(--hot)}
+.lsSprint .lsRig{background:radial-gradient(ellipse at center,#1204238c 30%,#ab251a8a 100%),linear-gradient(0deg,#ff7d1b55,transparent)}
+.lsSprint .lsClock strong,.lsSprint .lsClock span{color:var(--sun);text-shadow:0 3px #c32817,0 0 27px #ff5614}
+.lsAwards h2{color:var(--sun);text-shadow:3px 4px #c54b15}
+.lsPlace>b{background:linear-gradient(165deg,#653ec7,#261558);box-shadow:inset 0 4px #d0b6ff;border:0}
+.lsPlace1>b{background:linear-gradient(165deg,#ffe970,#ff670e);box-shadow:inset 0 4px #fff7c6;color:#35152b}
+.lsPlace1>.lsFace{box-shadow:0 0 0 6px #ffdd7040,0 0 44px #ff971c}
+.lsPlace1>strong{color:#fff1a4}
+.liveShakeStage:not(.lsReduced,[data-effects=low]) .lsPlace{animation:lsRise .65s cubic-bezier(.17,.8,.35,1) backwards}
+.liveShakeStage .lsPlace1{animation-delay:.35s!important}
+@keyframes lsRise{from{opacity:0;transform:translateY(35%)}}
+.lsToolbar [data-ls=start],.lsToolbar [data-ls=reveal],.lsToolbar [data-ls=next]{background:var(--sun);color:#21102a;font-weight:750}
+.lsBasicControls select{background:#28173c;color:white;padding:7px;border:1px solid #ffffff42;border-radius:8px;font:inherit}
+.lsBasicControls{flex-wrap:wrap}
+@media(max-width:760px),(max-height:510px){
+ .lsEnergy,.lsClock::after,.lsClock::before{display:none}
+ .lsBrand h1{font-size:18px}
+ .lsOvertake{top:auto;bottom:0;max-width:78%}
+ .lsWelcome h2{text-shadow:2px 3px #ad215d}
+}
+[data-platform=h5] .liveShakeStage :is(button,select),[data-platform=h5] .lsVisualSettings select{border-radius:6px;border:1px solid #ffffff38}
+[data-platform=android] .liveShakeStage :is(button,select){border-radius:28px;min-height:42px}
+[data-platform=android] .lsToolbar [data-ls=start]{background:#ffb781}
+[data-platform=android] .ls-tools-open>.wrap{border-radius:28px 0 0 28px}
+.lsGlass:is(.ls-tools-open)>.wrap,.lsGlass .lsSettlement,.lsGlass .lsAllRanking,
+.lsGlass.live-shake :is(button,select,input:not([type=range],[type=checkbox]),.lsVisualSettings,.eventSetup) {
+ background:linear-gradient(145deg,#ffffff20,transparent),rgb(13 7 28 / calc(.13 + var(--ls-opacity,.03)))!important;
+ color:white!important;border:1px solid #fff4!important;backdrop-filter:blur(calc(3px + var(--ls-blur))) saturate(160%)!important;
+ box-shadow:inset 0 1px 1px #fff9,inset -1px -1px 1px #fff4,0 4px 18px #12032140!important
+}
+.lsGlass select option{background:#241831}
+.lsGlass.live-shake :is(button,select):active{scale:.97}
+.lsGlass.live-shake .lsToolbar [data-ls=start]{background-color:#fe77294f!important}
+/* Preserve the stage art and give the operating controls native shapes. */
+html[data-platform=android] body.live-shake:not(.lsGlass) :is(.lsToolbar,.lsNavigation,.lsWelcome,.lsVisualSettings) :is(button,select,input[type=number]){
+ min-height:44px!important;border-radius:24px!important;background:color-mix(in srgb,var(--j-accent) 17%,#1d1627)!important;
+ padding-inline:14px!important;border:0!important;color:#fff!important;font:600 14px/1.2 system-ui!important
+}
+html[data-platform=android] body.live-shake:not(.lsGlass) .lsToolbar button:is([data-ls=start],[data-ls=reveal],[data-ls=next]){
+ background:var(--j-accent)!important;color:var(--md-on-primary,#361900)!important;padding-inline:24px!important
+}
+html[data-platform=android] body.live-shake:not(.lsGlass) input[role=switch]{
+ appearance:none;flex:none;display:inline-block;width:48px;height:28px;border:2px solid #938f99;border-radius:22px;
+ background:#39353e;padding:0;vertical-align:middle;margin:0 4px 0 0
+}
+html[data-platform=android] body.live-shake:not(.lsGlass) input[role=switch]::before{
+ content:'';display:block;width:16px;height:16px;border-radius:50%;margin:4px;background:#ccc6d0;transition:transform .2s
+}
+html[data-platform=android] body.live-shake:not(.lsGlass) input[role=switch]:checked{background:var(--j-accent);border-color:transparent}
+html[data-platform=android] body.live-shake:not(.lsGlass) input[role=switch]:checked::before{background:var(--md-on-primary,#411e00);transform:translateX(20px) scale(1.25)}
+html[data-platform=h5] body.live-shake .lsToolbar button{border-radius:5px!important;font:500 14px/1.25 "Segoe UI",system-ui!important;padding:10px 16px!important}
+html[data-platform=h5] body.live-shake .lsToolbar :is([data-ls=start],[data-ls=reveal],[data-ls=next]){
+ color:#2e1604!important;background:#ffb275!important;border:1px solid #ffc793!important
+}
+@media(max-width:520px){
+ .liveShakeStage .lsToolbar{gap:4px;flex-wrap:wrap}
+ html[data-platform] body.live-shake .lsToolbar button{font-size:12px!important;padding-inline:8px!important}
+ html[data-platform=android] body.live-shake:not(.lsGlass) .lsToolbar button[data-ls]{font-size:12px!important;padding-inline:9px!important}
+}
+html[data-platform=android] body.live-shake:not(.lsGlass) input[role=switch]{min-height:28px!important;height:28px!important;border-radius:20px!important}

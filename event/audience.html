@@ -184,10 +184,12 @@
 #audienceSongNext{font-size:15px;color:#968596;min-height:1.3em}
 </style>
 <link rel="stylesheet" href="../apple-skin.css?v=20261213.1"><script src="../apple-skin.js?v=20261213.5" defer></script>
-<link rel="stylesheet" href="../event-upgrade.css?v=20261213.1"><link rel="stylesheet" href="../shake-guide.css?v=20261213.1"><link rel="stylesheet" href="../event-visuals.css?v=20261213.1"><script src="../event-visuals.js?v=20261213.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261213.1"><script src="../ui-foundation.js?v=20261213.1" defer></script><script src="../shake-sound.js?v=20261213.1"></script><script src="../shake-sensor.js?v=20261213.1"></script><style>.motionCard .shakeSoundToggle{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 14px;margin-top:12px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff08;color:#b8c9df;font:13px system-ui;touch-action:manipulation}.motionCard .shakeSoundToggle[aria-pressed=true]{color:#bdeaff;border-color:#84ceeb55;background:#67c8e710}</style>
+<link rel="stylesheet" href="../event-upgrade.css?v=20261213.1"><link rel="stylesheet" href="../shake-guide.css?v=20261213.1"><link rel="stylesheet" href="../event-visuals.css?v=20261213.1"><script src="../event-visuals.js?v=20261213.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261213.1"><script src="../ui-foundation.js?v=20261213.1" defer></script><script src="../shake-sound.js?v=20261213.12"></script><script src="../shake-sensor.js?v=20261213.1"></script><style>.motionCard .shakeSoundToggle{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 14px;margin-top:12px;border:1px solid #ffffff24;border-radius:999px;background:#ffffff08;color:#b8c9df;font:13px system-ui;touch-action:manipulation}.motionCard .shakeSoundToggle[aria-pressed=true]{color:#bdeaff;border-color:#84ceeb55;background:#67c8e710}</style>
 <script src="/platform.js?v=1213"></script>
 <link rel="stylesheet" href="/platform.css?v=20261213.5">
 <link rel="stylesheet" href="/winui.css?v=20261213.5">
+<link rel="stylesheet" href="cheers.css">
+<link rel="stylesheet" href="../liquid-glass.css?v=20261213.12"><script defer src="theme.js?v=20261213.12"></script>
 </head>
 <body class="apple-ui apple-event" data-brand="juzi"><section id="audienceLyrics" hidden><div><strong id="audienceSong"></strong><time id="audienceSongTime"></time></div><p id="audienceSongLine"></p><p id="audienceSongNext"></p></section>
 
@@ -211,6 +213,11 @@
   <div class="nickAction"><span class="nickVal" id="nickVal">还没填昵称</span><button class="nickBtn" id="nickBtn"><span data-glyph="edit"></span> 填个昵称</button></div>
 </div>
 
+<form id="cheerBox" hidden>
+  <label for="cheerText">现场弹幕</label>
+  <div><input id="cheerText" autocomplete="off" maxlength="72" placeholder="给台上的人打个气"><button type="submit">发送</button></div>
+  <small role="status">最多 36 个字 · 由主持人控制上屏</small>
+</form>
 <div class="readyRow" id="readyRow">
   <button id="readyBtn">参与</button>
 </div>
@@ -377,11 +384,12 @@
   }
 
   var stateRevision=-1,stateEpoch='',retiredRounds=new Set(),roundFrozen=false;
-  var roundState={mode:'',phase:'idle',id:'',members:[]}, motionReady=false, inputMethod='motion', motionSeq=0, lastShakeAt=0,lastAcceleration=null, gentleDetector=new window.JuziGentleShakeDetector();
+  var roundState={mode:'',phase:'idle',id:'',members:[]}, motionReady=!window.isSecureContext, inputMethod=window.isSecureContext?'motion':'tap', motionSeq=0, lastShakeAt=0,lastAcceleration=null, gentleDetector=new window.JuziGentleShakeDetector();
   var registrationIntent=sessionStorage.getItem('luckyReady:'+room)==='true';
   function saveRegistration(value){registrationIntent=value;sessionStorage.setItem('luckyReady:'+room,value?'true':'false');}
   var motionBox=document.createElement('section');motionBox.className='motionCard';motionBox.hidden=true;motionBox.innerHTML='<h2>摇一摇比赛</h2><div class="shake-guide"><div class="shake-illustration" role="img" aria-label="左右摇动手机"><div class="shake-wave wave-left"></div><div class="guide-phone"><div class="guide-camera"></div><div class="guide-screen"><div></div><div></div><div></div></div><div class="guide-home"></div></div><div class="shake-wave wave-right"></div></div><div class="guide-copy"><div class="guide-title">左右摇一摇</div><div class="guide-note">开始后摇动手机，摇得越多排名越高。</div></div></div><p id="motionRule">轻轻摇动即可，不比力度；请握稳手机，留意周围。</p><strong id="motionClock">等待主持人开始</strong><p id="motionScore">0次</p><p id="motionRank"></p><button id="tapShake" hidden>轻点一下</button><button id="motionMethod" type="button">改用轻点参与</button>';
   readyRow.after(motionBox);window.JuziShakeSound?.mount(motionBox);
+  if(inputMethod==='tap')document.getElementById('motionRule').textContent='局域网网页使用轻点参赛，与摇动按相同间隔计分。';
   var participationGeneration=0,pendingReady=false;
   var motionSamples=0,lastMotionAt=-Infinity,motionProbe=null,preparingMotion=null,lastSentAt=0,lastAckAt=0;
   var motionStatus=document.createElement('p');motionStatus.id='motionStatus';motionStatus.setAttribute('role','status');motionStatus.className='webMotionStatus';document.getElementById('motionRule').after(motionStatus);
@@ -401,7 +409,7 @@
     if(roundState.phase!=='playing')window.JuziShakeSound?.stop();motionBox.hidden=roundState.mode!=='shake';motionBox.dataset.phase=roundState.phase;
     const member=roundState.members.includes(deviceId),live=['countdown','playing','paused'].includes(roundState.phase);
     document.getElementById('tapShake').hidden=inputMethod!=='tap'||!activeParticipant();
-    document.getElementById('motionMethod').hidden=roundState.phase==='settling'||roundState.phase==='complete'||(live&&!member);
+    document.getElementById('motionMethod').hidden=!window.isSecureContext||roundState.phase==='settling'||roundState.phase==='complete'||(live&&!member);
     document.getElementById('motionMethod').textContent=inputMethod==='tap'?'改用摇动参与':'改用轻点参与';
     motionStatus.textContent=motionMessage();nickBtn.disabled=roundState.mode==='shake'&&live&&member;
   }
@@ -437,7 +445,32 @@
   window.JuziAudienceMotion={state:()=>({method:inputMethod,ready:motionReady,samples:motionSamples,lastSample:motionSamples?performance.now()-lastMotionAt:null,sequence:motionSeq,awaitingSignal:!!preparingMotion})};
   var audienceWinnerProfiles=document.createElement('section');audienceWinnerProfiles.className='audienceWinners';audienceWinnerProfiles.hidden=true;audienceWinnerProfiles.innerHTML='<h2>本轮揭晓</h2><div id="audienceWinnerCards"></div>';motionBox.after(audienceWinnerProfiles);
   function audienceResult(d){if(Array.isArray(d.winnerDetails)&&d.winnerDetails.length){audienceWinnerProfiles.hidden=false;window.JuziEventVisuals.renderWinners(document.getElementById('audienceWinnerCards'),d.winnerDetails,d.mode||roundState.mode);}}
+  const cheerBox=document.getElementById('cheerBox'),cheerText=document.getElementById('cheerText');
+  const cheerHint=cheerBox.querySelector('small'),cheerSend=cheerBox.querySelector('button');
+  let cheerTimer;
+  cheerBox.onsubmit=e=>{
+    e.preventDefault();
+    if(cheerSend.disabled||cheerBox.hidden)return;
+    if(!validNickname(nick))return nickBtn.click();
+    const text=cheerText.value.trim();
+    if(!text||Array.from(text).length>36){cheerHint.textContent='请输入 1 至 36 个字';return;}
+    if(!client?.connected){cheerHint.textContent='连接中，请稍后再试';return;}
+    join();
+    client.publish('juzi-stage-lucky/'+room+'/join',JSON.stringify({type:'cheer',id:deviceId,text}),{qos:1});
+    cheerHint.textContent='正在发送…';cheerSend.disabled=true;
+    cheerTimer=setTimeout(()=>{
+      cheerSend.disabled=false;
+      if(cheerHint.textContent==='正在发送…')cheerHint.textContent='未收到回执，请稍后重试';
+    },5100);
+  };
   function handleAudienceUpgrade(d){
+    if(d.type==='cheer-ack'){
+      if(d.id===deviceId){
+        cheerHint.textContent=d.ok?'已送达主持台 · 5 秒后可再发':'弹幕排队中，请稍后重试';
+        if(d.ok)cheerText.value='';
+      }
+      return true;
+    }
     if(['stop','round-cancelled'].includes(d.type)&&d.roundId&&roundState.id&&d.roundId!==roundState.id)return true;
     if(['reset','stop','history-cleared','round-cancelled'].includes(d.type)||(d.type==='excluded'&&d.id===deviceId))cancelParticipation();
     if(d.type==='round-state'){
@@ -451,13 +484,25 @@
     if(['reset','start','round-cancelled','history-cleared'].includes(d.type)||(d.type==='round-state'&&d.phase==='playing'&&d.id!==roundState.id)){audienceWinnerProfiles.hidden=true;document.getElementById('audienceWinnerCards').replaceChildren();}
     if(d.type==='excluded'&&d.id===deviceId&&roundState.phase==='complete'&&roundState.winners?.includes(deviceId)){saveRegistration(false);isDrawParticipant=false;readyBtn.disabled=true;readyBtn.textContent='已中过奖';statusLine.textContent='本轮已获奖，后续轮次暂不参与';return true;}
     if(d.type==='round-state'){
+      if(cheerBox.hidden===Boolean(d.cheers)){
+        cheerBox.hidden=!d.cheers;
+        cheerText.disabled=!d.cheers;
+        cheerSend.disabled=!d.cheers;
+        if(!d.cheers){
+          clearTimeout(cheerTimer);
+          cheerText.value='';
+          cheerHint.textContent='每条最多 36 字，发送间隔 5 秒';
+        }
+      }
       if(d.id!==roundState.id||d.phase!==roundState.phase)gentleDetector.reset();
       if(d.id!==roundState.id){motionSeq=0;lastAcceleration=null;lastShakeAt=0;lastSentAt=0;lastAckAt=0;}
       roundState={...d,localEnd:performance.now()+Math.max(0,Number(d.remaining)||0),members:Array.isArray(d.members)?d.members:[]};updateMotion();
       if(d.mode==='shake'){
         var rank=(d.scores||[]).findIndex(x=>x.id===deviceId),my=rank>=0?d.scores[rank]:null;
+        const gap=rank>0?d.scores[rank-1].count-my.count+1:0;
+        motionBox.classList.toggle('finalSprint',d.phase==='playing'&&d.remaining<=5000);
         if(my){motionSeq=Math.max(motionSeq,Number.isSafeInteger(my.sequence)?my.sequence:Number(my.count)||0);if((my.sequence??my.count)>=motionSeq)lastAckAt=performance.now();}
-        document.getElementById('motionScore').textContent=(my?.count||0)+'次';document.getElementById('motionRank').textContent=rank>=0?'当前第 '+(rank+1)+' 名':d.phase==='playing'?'本轮已开始，等待下一轮报名':'完成授权后，点击参与报名';
+        document.getElementById('motionScore').textContent=(my?.count||0)+'次';document.getElementById('motionRank').textContent=rank>=0?'当前第 '+(rank+1)+' 名'+(d.phase==='playing'?(rank?' · 再加 '+gap+' 次反超':my.count?' · 保持领先':''):''):d.phase==='playing'?'本轮已开始，等待下一轮报名':'完成授权后，点击参与报名';
         document.getElementById('motionClock').textContent=d.phase==='playing'||d.phase==='countdown'?Math.ceil(d.remaining/1000)+(d.phase==='countdown'?' · 准备开始':' 秒'):d.phase==='paused'?'比赛已暂停':d.phase==='settling'?'成绩确认中':d.phase==='complete'?'比赛结束':'等待主持人开始';
         if(['countdown','playing','paused','settling'].includes(d.phase)){isDrawParticipant=d.members.includes(deviceId);readyBtn.disabled=true;readyBtn.textContent=isDrawParticipant?'比赛中':'等待下一轮';}
       }
@@ -465,7 +510,7 @@
       return true;
     }
     if(['join-error','ready-error'].includes(d.type)&&d.id===deviceId){saveRegistration(false);readyBtn.disabled=false;readyBtn.textContent='参与';statusLine.textContent=d.message;if(d.type==='join-error'){nickInput.value=nick;nickModal.classList.add('show');}return true;}
-    if(d.type==='ready-ok'&&d.id===deviceId){saveRegistration(true);readyBtn.disabled=true;readyBtn.textContent='已参与 · 等待开始';return true;}
+    if(d.type==='ready-ok'&&d.id===deviceId){if(['playing','paused','settling','complete','countdown'].includes(roundState.phase)&&roundState.mode==='shake')return true;saveRegistration(true);readyBtn.disabled=true;readyBtn.textContent='已参与 · 等待开始';return true;}
     if(d.type==='round-cancelled'){saveRegistration(false);isDrawParticipant=false;roundState.phase='idle';idleState();statusLine.textContent='本轮已取消或没有有效成绩，请等待下一轮';updateMotion();return true;}
     if(['reset','stop','history-cleared','round-cancelled'].includes(d.type)||(d.type==='excluded'&&d.id===deviceId))saveRegistration(false);
     if(d.type==='reset'){roundState.phase='idle';motionSeq=0;updateMotion();}

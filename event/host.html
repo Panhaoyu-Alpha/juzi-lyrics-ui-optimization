@@ -218,10 +218,11 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
 #songLine,#songPrev,#songNext{font-family:var(--lyric-font-family,system-ui,sans-serif)}#songStage>.songMeta,#songStage>#songPrev,#songStage>#songLine,#songStage>#songNext,#songStage>.songTools,#songStage>#songNote{position:relative;z-index:1}
 </style>
 <link rel="stylesheet" href="../special-effects.css?v=20261213.1"><link rel="stylesheet" href="../apple-skin.css?v=20261213.1"><script src="../apple-skin.js?v=20261213.5" defer></script>
-<link rel="stylesheet" href="../event-upgrade.css?v=20261213.1"><link rel="stylesheet" href="../mini-host-bridge.css?v=20261213.1"><script defer src="../mini-host-bridge.js?v=20261213.1"></script><link rel="stylesheet" href="../event-visuals.css?v=20261213.1"><script src="../event-visuals.js?v=20261213.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261213.1"><script src="../ui-foundation.js?v=20261213.1" defer></script><link rel="stylesheet" href="../live-shake-stage.css?v=20261213.1"><script src="../festival-background.js?v=20261213.1"></script><script src="../live-shake-stage.js?v=20261213.1"></script><link rel="stylesheet" href="../event-qr-layout.css?v=20261213.1"><script defer src="../event-qr-layout.js?v=20261213.1"></script><link rel="stylesheet" href="../festival-stage.css?v=20261213.1">
+<link rel="stylesheet" href="../event-upgrade.css?v=20261213.1"><link rel="stylesheet" href="../mini-host-bridge.css?v=20261213.1"><script defer src="../mini-host-bridge.js?v=20261213.1"></script><link rel="stylesheet" href="../event-visuals.css?v=20261213.1"><script src="../event-visuals.js?v=20261213.1"></script><link rel="stylesheet" href="../ui-foundation.css?v=20261213.1"><script src="../ui-foundation.js?v=20261213.1" defer></script><link rel="stylesheet" href="../live-shake-stage.css?v=20261213.1"><script src="../festival-background.js?v=20261213.1"></script><script src="../live-shake-stage.js?v=20261213.12"></script><link rel="stylesheet" href="../event-qr-layout.css?v=20261213.1"><script defer src="../event-qr-layout.js?v=20261213.1"></script><link rel="stylesheet" href="../festival-stage.css?v=20261213.12">
 <script src="/platform.js?v=1213"></script>
 <link rel="stylesheet" href="/platform.css?v=20261213.5">
 <link rel="stylesheet" href="/winui.css?v=20261213.5">
+<link rel="stylesheet" href="../liquid-glass.css?v=20261213.12"><script defer src="theme.js?v=20261213.12"></script>
 </head>
 <body class="apple-ui apple-event" data-brand="juzi">
 <header>
@@ -314,7 +315,29 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
   var MQTT_URL = 'wss://haecf9f6.ala.cn-shenzhen.emqxsl.cn:8084/mqtt';
   var MQTT_USER = 'juzi';
   var MQTT_PASS = 'Lian0708';
-  var BASE_URL = new URL('audience.html',location.href).href;
+  const origins=window.juziGuestOrigins||[];
+  const origin=origins.find(url=>url===localStorage.getItem('juziGuestOrigin'))||origins[0]||location.origin;
+  var BASE_URL = new URL('/event/audience.html',origin).href;
+  let concert;
+  try{if(parent!==window)concert=parent.JuziConcert;}catch{}
+  const cheerAllowed=()=>Boolean(concert?.accepting?.());
+  // Each show gets a fresh local moderation queue. Only the host can approve text.
+  const lastCheer=new Map();
+  function handleCheer(d){
+    if(!cheerAllowed()||!members.has(d.id)||typeof d.text!=='string')return;
+    const text=d.text.replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g,' ').trim();
+    if(!text||Array.from(text).length>36)return;
+    const now=Date.now();
+    if(now-(lastCheer.get(d.id)||0)<5000)return;
+    lastCheer.set(d.id,now);
+    const ok=concert.receive(members.get(d.id).name,text);
+    publishBeforeMini({type:'cheer-ack',id:d.id,ok});
+  }
+  window.JuziAudienceEntry={
+    get link(){return BASE_URL+'?room='+room},
+    get room(){return room},origins,connected:()=>!!client?.connected,
+    refresh:()=>broadcastRound()
+  };
 
   var room = new URLSearchParams(location.search).get('room') || localStorage.getItem('luckyHostRoom');
   if(room && !/^[A-Z0-9_-]{4,16}$/.test(room))room=null;
@@ -653,6 +676,8 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
       try {
         var d = JSON.parse(payload.toString());
         if(/^W[0-9a-f]{40}$/.test(d.id||'')&&!miniReceiving)return;
+        if(!d||typeof d!=='object')return;
+        if(d.type==='cheer'){handleCheer(d);return;}
         if(handleUpgradeMessage(d))return;
         if (topic === 'juzi-stage-lucky/' + room + '/control') {
           handleRemoteControl(d);
@@ -1134,6 +1159,17 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
   function eventConfirm(message){return new Promise(resolve=>{var box=document.createElement('dialog');box.className='eventConfirmDialog';var text=document.createElement('p'),buttons=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button');text.textContent=message;yes.textContent='确认';no.textContent='取消';buttons.append(no,yes);box.append(text,buttons);document.body.append(box);var finish=value=>{box.close();box.remove();resolve(value);};yes.onclick=()=>finish(true);no.onclick=()=>finish(false);box.oncancel=e=>{e.preventDefault();finish(false);};box.showModal();});}
   var extra=document.createElement('section');extra.className='eventSetup';extra.innerHTML='<label>房间 <input id="eventRoomInput" maxlength="16" aria-label="房间码"><button id="eventRoomApply">设置房间</button></label><label><input id="excludeWinners" type="checkbox"> 排除本房间历史中奖者</label><label id="countdownSetting">倒计时 <input id="drawSeconds" type="number" min="1" max="3600" value="10"> 秒</label><button id="newEventRound">开始新一轮</button><button id="cancelAdvancedRound" hidden>取消本轮</button><button id="eventChooseSong">选歌 / 换歌</button>';
   document.querySelector('.drawOptions').before(extra);
+  if(origins.length){
+    const label=document.createElement('label'),select=document.createElement('select');
+    label.append('观众网络 ',select);
+    for(const url of origins)select.add(new Option(url,url,false,url===origin));
+    select.onchange=()=>{
+      BASE_URL=select.value+'/event/audience.html';
+      localStorage.setItem('juziGuestOrigin',select.value);
+      renderQR();
+    };
+    extra.append(label);
+  }
   $('eventRoomInput').value=room;$('excludeWinners').checked=excludeWinners;
   $('drawSeconds').value=Math.max(1,Math.min(3600,Number(localStorage.getItem('luckySeconds:'+room))||10));
   $('drawSeconds').onchange=()=>{var v=Math.floor(Number($('drawSeconds').value));$('drawSeconds').value=Math.max(1,Math.min(3600,v||10));localStorage.setItem('luckySeconds:'+room,$('drawSeconds').value);};
@@ -1146,38 +1182,49 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
   var rankPanel=document.createElement('section');rankPanel.id='shakeRanking';rankPanel.hidden=true;rankPanel.innerHTML='<header class="rankStageHeader"><div><h2>实时排名</h2><p data-rank-total></p></div><div class="rankStageActions"><button class="rankStageCancel" id="rankStageCancel">取消本轮</button></div></header><ol id="shakeRankList"></ol>';clockBox.after(rankPanel);
   function isAdvancedBusy(){return ['countdown','playing','paused','settling'].includes(advanced?.phase);}
   var shakeRoundNumber=0;
-  function roundRemaining(){return advanced.phase==='paused'?advanced.pauseRemaining||0:Math.max(0,(advanced.phase==='countdown'?advanced.startsAt:advanced.deadline)-Date.now());}
-  function roundPacket(){return {type:'round-state',mode:drawMode.value,phase:isAdvancedBusy()?advanced.phase:songPhase==='playing'?'playing':advanced.phase==='complete'?'complete':'idle',id:advanced.id,remaining:isAdvancedBusy()?roundRemaining():0,members:advanced.ids,scores:rankedShake().map(x=>({id:x.id,name:members.get(x.id)?.name||'',count:x.count,sequence:advanced.scores.get(x.id)?.seq||0})),winners:advanced.phase==='complete'?advanced.lastWinners:[],exclude:excludeWinners,round:shakeRoundNumber,confirmed:!!advanced.resultReady};}
+  const shakeDuration=document.createElement('select');
+  shakeDuration.id='shakeDuration';
+  for(const n of [15,25,40])shakeDuration.add(new Option(n+' 秒',n,false,n===40));
+  const durationLabel=document.createElement('label');
+  durationLabel.append('比赛时长 ',shakeDuration);
+  extra.prepend(durationLabel);
+  function roundRemaining(){if(!isAdvancedBusy()||advanced.phase==='settling')return 0;return advanced.phase==='paused'?advanced.pauseRemaining||0:Math.max(0,(advanced.phase==='countdown'?advanced.startsAt:advanced.deadline)-Date.now());}
+  function roundPacket(){return {type:'round-state',cheers:cheerAllowed(),mode:drawMode.value,phase:isAdvancedBusy()?advanced.phase:songPhase==='playing'?'playing':advanced.phase==='complete'?'complete':'idle',id:advanced.id,remaining:isAdvancedBusy()?roundRemaining():0,members:advanced.ids,scores:rankedShake().map(x=>({id:x.id,name:members.get(x.id)?.name||'',count:x.count,sequence:advanced.scores.get(x.id)?.seq||0})),winners:advanced.phase==='complete'?advanced.lastWinners:[],exclude:excludeWinners,round:shakeRoundNumber,confirmed:!!advanced.resultReady};}
   function broadcastRound(){publish(roundPacket());}
-  function rankedShake(){return advanced.ids.map(id=>({id,count:advanced.scores.get(id)?.count||0,at:advanced.scores.get(id)?.at||Infinity})).sort((a,b)=>b.count-a.count||a.at-b.at||advanced.ids.indexOf(a.id)-advanced.ids.indexOf(b.id));}
+  function rankedShake(){return advanced.ids.map((id,order)=>({id,order,count:advanced.scores.get(id)?.count||0,at:advanced.scores.get(id)?.at||Infinity})).sort((a,b)=>b.count-a.count||a.at-b.at||a.order-b.order);}
   function updateAdvancedUI(){
-    var busy=isAdvancedBusy();drawMode.disabled=winnerAmount.disabled=busy||rolling||songPhase==='playing';$('cancelAdvancedRound').hidden=!busy;$('eventRoomApply').disabled=$('excludeWinners').disabled=$('drawSeconds').disabled=$('newEventRound').disabled=busy||rolling||songPhase==='playing';
+    var busy=isAdvancedBusy();
+    durationLabel.hidden=drawMode.value!=='shake';
+    shakeDuration.disabled=busy;
+    drawMode.disabled=winnerAmount.disabled=busy||rolling||songPhase==='playing';$('cancelAdvancedRound').hidden=!busy;$('eventRoomApply').disabled=$('excludeWinners').disabled=$('drawSeconds').disabled=$('newEventRound').disabled=busy||rolling||songPhase==='playing';
     $('countdownSetting').hidden=drawMode.value!=='auto';$('eventChooseSong').hidden=drawMode.value!=='song';
     document.body.classList.toggle('shake-active',busy&&advanced.mode==='shake');clockBox.hidden=!busy;rankPanel.hidden=advanced.mode!=='shake'||advanced.phase==='idle';
     if(busy){var sec=Math.ceil(roundRemaining()/1000);$('roundClockValue').textContent=sec;$('roundClockLabel').textContent=advanced.mode==='shake'?'摇一摇比赛':'距离随机揭晓';$('roundClockHint').textContent=advanced.mode==='shake'?'摇得越多，排名越高':'报名仍在开放，扫码填写昵称即可参与';}
     window.JuziEventVisuals.updateRanking($('shakeRankList'),rankedShake().map(r=>({...r,name:members.get(r.id)?.name||'观众',avatar:members.get(r.id)?.avatar||''})));
-    window.JuziLiveStage?.render({mode:drawMode.value,phase:advanced.mode==='shake'?advanced.phase:'idle',id:advanced.id,round:shakeRoundNumber||1,remaining:roundRemaining(),connected:!!client?.connected,participants:[...ready].filter(id=>!hasWon(id)&&members.get(id)?.name).map(id=>({id,...members.get(id)})),scores:rankedShake().map(r=>({...r,name:members.get(r.id)?.name||'观众',avatar:members.get(r.id)?.avatar||''})),winners:advanced.phase==='complete'?miniWinnerProfiles(advanced.lastWinners):[],confirmed:!!advanced.resultReady,confirming:!!advanced.confirming,confirmError:advanced.confirmError||'',confirmNote:advanced.confirmNote||''},{start:()=>startAdvanced('shake'),pause:toggleShakePause,end:()=>advanced.phase==='countdown'?cancelAdvanced():settleAdvanced(),confirm:confirmShakeResult,reveal:revealShakeResult,next:()=>{$('newEventRound').click();updateAdvancedUI();}});
+    window.JuziLiveStage?.render({mode:drawMode.value,phase:advanced.mode==='shake'?advanced.phase:'idle',id:advanced.id,round:shakeRoundNumber||1,duration:advanced.duration||Number(shakeDuration.value)*1000,remaining:roundRemaining(),connected:!!client?.connected,participants:[...ready].filter(id=>!hasWon(id)&&members.get(id)?.name).map(id=>({id,...members.get(id)})),scores:rankedShake().map(r=>({...r,name:members.get(r.id)?.name||'观众',avatar:members.get(r.id)?.avatar||''})),winners:advanced.phase==='complete'?miniWinnerProfiles(advanced.lastWinners):[],confirmed:!!advanced.resultReady,confirming:!!advanced.confirming,confirmError:advanced.confirmError||'',confirmNote:advanced.confirmNote||''},{start:()=>startAdvanced('shake'),pause:toggleShakePause,end:()=>advanced.phase==='countdown'?cancelAdvanced():settleAdvanced(),confirm:confirmShakeResult,reveal:revealShakeResult,next:()=>{$('newEventRound').click();updateAdvancedUI();}});
     var remotePhaseKey=drawMode.value+'|'+advanced.phase+'|'+!!advanced.resultReady;if(window._lastAdvancedPhaseKey!==remotePhaseKey){window._lastAdvancedPhaseKey=remotePhaseKey;sendPlayerState(advanced.mode==='shake'?({countdown:'比赛准备开始',playing:'比赛进行中',paused:'比赛已暂停',settling:advanced.resultReady?'成绩已确认，等待揭晓':'正在确认成绩',complete:'本轮已揭晓'}[advanced.phase]||'报名已开放'):connTxt.textContent);}
 
   }
   function startAdvanced(mode){
     if(isAdvancedBusy()||rolling||songPhase==='playing'||songPhase==='waiting')return;
     if(!client?.connected)return toastShow('活动房间正在连接，请稍后');
-    var count=Math.floor(Number(winnerAmount.value));if(count<1||count>99)return toastShow('中奖人数需为 1—99');
+    var count=Math.floor(Number(winnerAmount.value));if(!Number.isInteger(count)||count<1||count>99)return toastShow('中奖人数需为 1—99');
     var ids=[...ready].filter(id=>!hasWon(id)&&members.get(id)?.name&&(mode!=='shake'||members.get(id)?.motionReady));
     if(mode==='shake'&&ids.length<count)return toastShow('已完成摇动授权并报名的人数不足，请检查观众手机准备状态');
     $('drawSeconds').value=Math.max(1,Math.min(3600,Math.floor(Number($('drawSeconds').value))||10));
-    var now=Date.now(),preparing=mode==='shake';if(preparing)shakeRoundNumber++;
-    advanced={phase:preparing?'countdown':'playing',mode,id:crypto.randomUUID(),startsAt:now+(preparing?3000:0),deadline:now+(preparing?43000:Number($('drawSeconds').value)*1000),ids:preparing?ids:[],scores:new Map(),timer:null,lastWinners:[],resultReady:false};
+    var now=Date.now(),preparing=mode==='shake';
+    const duration=preparing?Number(shakeDuration.value)*1000:Number($('drawSeconds').value)*1000;if(preparing)shakeRoundNumber++;
+    advanced={phase:preparing?'countdown':'playing',mode,id:crypto.randomUUID(),startsAt:now+(preparing?3000:0),duration,deadline:now+(preparing?3000:0)+duration,ids:preparing?ids:[],scores:new Map(),timer:null,lastWinners:[],resultReady:false};
     countdownActive=true;activeWinnerCount=count;activeMode=mode;overlay.classList.remove('show');syncDrawControls();startHint.textContent=preparing?'准备开始 · 3 秒后开始计分':'倒计时内仍可扫码参与';broadcastRound();updateAdvancedUI();
     advanced.timer=setInterval(()=>{
       if(advanced.phase==='paused'||advanced.phase==='settling')return;
-      if(advanced.phase==='countdown'){if(Date.now()>=advanced.startsAt){advanced.phase='playing';startHint.textContent='比赛进行中 · 轻轻摇动即可';broadcastRound();}updateAdvancedUI();return;}
+      if(advanced.phase==='countdown'){if(Date.now()>=advanced.startsAt){advanced.deadline=Date.now()+advanced.duration;advanced.phase='playing';startHint.textContent='比赛进行中 · 轻轻摇动即可';broadcastRound();}updateAdvancedUI();return;}
       if(Date.now()>=advanced.deadline){settleAdvanced();return;}updateAdvancedUI();broadcastRound();
     },250);
   }
   function toggleShakePause(){
     if(advanced.mode!=='shake'||!['playing','paused'].includes(advanced.phase))return;
+    if(advanced.phase==='playing'&&Date.now()>=advanced.deadline)return settleAdvanced();
     if(advanced.phase==='playing'){advanced.pauseRemaining=roundRemaining();advanced.phase='paused';}else{advanced.deadline=Date.now()+advanced.pauseRemaining;advanced.phase='playing';}
     broadcastRound();updateAdvancedUI();sendPlayerState(advanced.phase==='paused'?'比赛已暂停':'比赛继续');
   }
@@ -1227,7 +1274,10 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
         if(!validNickname(name)){publish({type:'join-error',id:d.id,message:'先填个昵称，再来参加吧'});return true;}
         if(!miniReceiving&&[...members].some(([id,m])=>id!==d.id&&m.name===name)){publish({type:'join-error',id:d.id,message:'这个昵称有人用了，换一个吧'});return true;}
         if(isAdvancedBusy()&&advanced.mode==='shake'&&old&&old.name!==name){publish({type:'join-error',id:d.id,message:'比赛期间暂不能修改昵称'});return true;}
-        if(old){old.name=name;old.motionReady=Boolean(d.motionReady);}
+        if(old){
+          if(old.name===name&&old.motionReady===Boolean(d.motionReady))return false;
+          old.name=name;old.motionReady=Boolean(d.motionReady);
+        }
         else members.set(d.id,{no:members.size+1,name,motionReady:Boolean(d.motionReady)});renderMembers();
         broadcastRound();
       }else{
@@ -1236,7 +1286,8 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
         if(isAdvancedBusy()&&advanced.mode==='shake'&&!advanced.ids.includes(d.id)){publish({type:'ready-error',id:d.id,message:'本轮已开始，等下一轮再参加吧'});return true;}
         if(hasWon(d.id)){publish({type:'excluded',id:d.id});return true;}
         if(drawMode.value==='shake'&&!members.get(d.id).motionReady){publish({type:'ready-error',id:d.id,message:'请先允许摇动检测'});return true;}
-        ready.add(d.id);publish({type:'ready-ok',id:d.id});renderMembers();broadcastRound();return true;
+        if(!ready.has(d.id)){ready.add(d.id);renderMembers();broadcastRound();}
+        publish({type:'ready-ok',id:d.id});return true;
       }
     }
     return false;
@@ -1245,7 +1296,7 @@ header{display:none}.conn{padding:8px 18px 0;font-size:11px}.wrap{padding-top:8p
   window.addEventListener('juzi-live-presentation-change',()=>sendPlayerState('赛事呈现已更新'));
   setInterval(updateAdvancedUI,300);
   drawMode.addEventListener('change',()=>{advanced.phase='idle';advanced.mode='';publish({type:'reset'});broadcastRound();updateAdvancedUI();});
-  setInterval(()=>{if(!isAdvancedBusy())broadcastRound();},1000);
+  setInterval(()=>{if(!['countdown','playing'].includes(advanced.phase))broadcastRound();},1000);
   updateAdvancedUI();
 
   window._advancedUIReady=true;

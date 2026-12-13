@@ -41,6 +41,8 @@
     bar.after(pane);
     const playing = command('winPlaying','now','正在播放','返回当前歌词');
     const singers = command('winSingers','singers','歌手点歌','按歌手点歌 (P)');
+    const concert = command('winConcert','screen','音乐节提词','音乐节提词 (F8)');
+    const sound = command('winSound','equalizer','伴奏与音量','伴奏与音量');
     const raffle = command('winRaffle','dice','歌单抽奖');
     const shortcuts = command('winShortcuts','keyboard','快捷键','快捷键与连接');
     const section = document.createElement('div');
@@ -48,9 +50,9 @@
     section.textContent='现场工具';
     const spacer = document.createElement('div');
     spacer.className = 'winSpacer';
-    pane.append(playing,singers,section,raffle,spacer,shortcuts);
+    pane.append(playing,singers,section,concert,sound,raffle,spacer,shortcuts);
     shortcuts.hidden=byId('helpBtn').hidden;
-    for(const [button, source] of [[singers,'playlistBtn'],[raffle,'luckyBtn'],[shortcuts,'helpBtn']]){
+    for(const [button, source] of [[concert,'concertBtn'],[sound,'soundBtn'],[singers,'playlistBtn'],[raffle,'luckyBtn'],[shortcuts,'helpBtn']]){
       button.addEventListener('click',()=>byId(source).click());
     }
     // Return the original controls to the compact header/footer on small displays,

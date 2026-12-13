@@ -70,6 +70,10 @@
       <input id="code" maxlength="32" autocomplete="off" spellcheck="false" placeholder="例如 AB3K9F" aria-label="设备码">
       <button id="btn" aria-label="连接遥控器">连接遥控器</button>
     </details>
+    <details class="manual" id="audienceJoin" hidden><summary data-glyph="audience">观众入场</summary>
+      <form action="event/audience.html"><input required name="room" maxlength="16" pattern="[A-Z0-9_\-]{4,16}" aria-label="互动房间码" placeholder="输入互动房间码" oninput="this.value=this.value.toUpperCase()"><button>进入现场</button></form>
+    </details>
+    <script>if(/JuziRemote/.test(navigator.userAgent))document.getElementById('audienceJoin').hidden=false;</script>
     <p role="alert" class="err" id="err"></p>
     <div class="foot">连接后可以添加多台设备，统一控制歌词和进度。<br><a href="remote-download.html">获取手机遥控器</a></div>
   </div>

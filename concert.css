@@ -1,0 +1,88 @@
+#concertStage,#soundDesk{--key:var(--j-accent,#ffb67b);--radius:7px;--shape:13px;color:white;color-scheme:dark;box-sizing:border-box;font:500 15px/1.45 "Segoe UI",system-ui,sans-serif;text-align:left}
+[data-platform=android] :is(#concertStage,#soundDesk){--radius:28px;--shape:28px}
+#concertStage{position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;overflow:hidden!important;padding:0!important;border-radius:0!important;transform:none!important}
+#concertStage:not([open]),#soundDesk:not([open]),:is(#concertStage,#soundDesk) [hidden]{display:none!important}
+#csScene,#csImage,#csScene::after{position:absolute;inset:0;overflow:hidden}
+#csScene{background:#000}
+#csScene.black>*{visibility:hidden}
+#csScene.black::after{display:none}
+#csImage{background-position:center;background-size:cover}
+#csScene::after{content:'';background:linear-gradient(#0002,#0006 43%,#000a);pointer-events:none}
+#csLyrics{position:absolute;z-index:2;left:4%;width:92%;top:31%;height:48%;display:grid;text-align:center;line-height:1.13;font-weight:800;text-shadow:0 .03em .07em #000,0 1px 12px #000b;overflow-wrap:anywhere;text-wrap:balance}
+#csLyrics>div{display:grid;place-content:center;min-width:0;min-height:0;overflow:hidden}
+#csLine{color:#ffdb85}
+#csNext{font-weight:600;color:#fff}
+#csLyrics{top:calc(31% + var(--offset,0%));grid-template-rows:calc(58% * var(--factor,1)) calc(38% * var(--factor,1));align-content:center;gap:calc(4% * var(--factor,1))}
+#csScale{display:flex;align-items:center;gap:7px;position:relative;color:#efedf1;font-size:12px;cursor:pointer}
+#csScale span:last-child{font-size:17px;font-weight:650}
+#concertStage #csSize{width:clamp(96px,13vw,188px);margin:0;min-width:0;height:38px;cursor:pointer;touch-action:none}
+#csScale:active::after,#csScale:focus-within::after{content:attr(data-value);position:absolute;bottom:100%;left:50%;translate:-50% -6px;color:white;border-radius:10px;background:#17181dec;padding:4px 10px;font-variant-numeric:tabular-nums}
+@media(max-width:840px){
+ #concertStage #csSize{width:clamp(80px,27vw,136px)}
+ #csBar>div{gap:4px}
+}
+@media(max-width:355px){
+ #csBar>div:first-child{width:100%}
+ #csScale,#concertStage #csSize{flex:1}
+}
+#csSky{position:absolute;z-index:2;inset:2% 2% auto;height:24%;display:flex;align-items:start;gap:1vw}
+#csLanes{position:relative;flex:1;overflow:hidden;height:100%}
+#csLanes span{position:absolute;left:0;white-space:nowrap;font-size:clamp(14px,3.2vmin,52px);font-weight:600;text-shadow:0 2px 5px #000;background:#09061080;line-height:1.6;border-radius:2em;padding:0 .8em}
+#csEntry{background:white;border-radius:8px;color:#141319;text-align:center;padding:1.1vmin;font:bold clamp(10px,1.6vmin,28px)/1.6 system-ui}
+#csCode :is(img,canvas){width:min(18vh,26vw);height:min(18vh,26vw)}
+#csCount{position:absolute;z-index:2;top:16%;width:100%;text-align:center;color:#ffd58a;text-shadow:0 2px 6px #000;font:800 9vh/1 system-ui;pointer-events:none}
+#csBar,#soundDesk,#csSettings{background:var(--md-surface,#202127);border:1px solid #ffffff26;border-radius:var(--shape);box-shadow:0 12px 36px #0006}
+#csBar,#csSettings{position:absolute;z-index:4;left:50%;translate:-50% 0;bottom:calc(12px + env(safe-area-inset-bottom));max-width:96%;width:max-content;box-sizing:border-box}
+#csBar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:9px;transition:opacity .22s}
+#concertStage.clean #csBar{opacity:0;pointer-events:none}
+#csBar>div,.deskHeading,.deskRow{display:flex;align-items:center;gap:6px}
+#csBar time{font-size:12px;color:#d5d5d9;font-variant-numeric:tabular-nums}
+:is(#soundDesk,#concertStage) button{margin:0;width:auto;min-width:42px;min-height:42px;height:auto;display:inline-flex;justify-content:center;align-items:center;gap:5px;background:#ffffff12;border:1px solid #ffffff14;color:white;padding:8px 12px;border-radius:var(--radius);font:600 14px/1.2 system-ui;cursor:pointer}
+:is(#soundDesk,#concertStage) button:hover{background-color:#ffffff24}
+:is(#soundDesk,#concertStage) button:disabled{opacity:.48}
+:is(#soundDesk,#concertStage) :is(button[aria-pressed=true],#attachSound,#csPlay,#csFile,#playSound){color:var(--md-on-primary,#371605);background:var(--key)}
+:is(#soundDesk,#concertStage) .glyph{width:21px;height:21px;margin:0;fill:currentColor}
+#csSettings,#soundDesk{padding:22px;width:min(420px,94vw);max-height:86vh;overflow:auto;overscroll-behavior:contain}
+#soundDesk{margin:auto;inset:0}
+#soundDesk::backdrop{background:#0009}
+#csSettings{bottom:calc(90px + env(safe-area-inset-bottom));max-height:calc(94% - 90px - env(safe-area-inset-bottom))}
+.deskHeading{justify-content:space-between;margin:0 0 12px}
+.deskHeading h2{font:600 21px/1.3 system-ui;margin:0}
+.deskRow{gap:10px;flex-wrap:wrap}
+:is(#csSettings,#soundDesk) label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 6px;font-size:16px}
+:is(#csSettings,#soundDesk) :is(small,p){display:block;color:#c5c5cf;font-size:14px;margin:12px 0;overflow-wrap:anywhere}
+#soundDesk #soundSong{color:#fff;font-weight:700;font-size:18px;margin:14px 0 0}
+#soundDesk #soundStatus,#soundValue{color:var(--key)}
+#soundDesk #appVolume{width:100%;height:36px;margin:0 0 16px}
+:is(#soundDesk,#concertStage) input{accent-color:var(--key)}
+#csSettings input[type=checkbox]{width:22px;height:22px}
+#csGallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+#concertStage #csGallery button{aspect-ratio:1.6;background-position:center;background-size:cover!important}
+#csPending>div{display:flex;align-items:center;gap:6px;margin-top:8px}
+#csPending span{flex:1;overflow-wrap:anywhere}
+.liquid-glass :is(#csBar,#csSettings,#soundDesk){background:rgb(10 9 16 / calc(.35 + var(--glass-opacity,.03)));backdrop-filter:blur(12px);box-shadow:inset 0 1px 1px #fff7,0 10px 32px #0004}
+@media(max-width:840px){
+ #csBar{width:min(96%,420px);gap:8px}
+ #csBar time{display:none}
+ #concertStage #csBar button{font-size:14px;padding:7px;min-width:41px;min-height:42px}
+ #csSettings{bottom:calc(137px + env(safe-area-inset-bottom));max-height:calc(96% - 137px - env(safe-area-inset-bottom))}
+}
+@media(orientation:portrait){
+ #csLyrics{height:42%}
+
+}
+@media(max-height:480px){
+ #csBar{width:96%;flex-wrap:nowrap;gap:5px;padding:5px}
+ #csBar time{display:none}
+ #concertStage #csBar button{padding:6px;min-height:36px;min-width:36px;font-size:13px}
+ #csSettings{bottom:70px;max-height:calc(96% - 70px)}
+}
+@media(max-height:520px){
+ .win-player #winNav #winShortcuts{display:none}
+ .win-player #winNav .winSection{display:none}
+}
+#onlineDesk{border-block:1px solid #fff2;margin:0 0 16px}
+#soundDesk #deskProvider{color:white;background:#312f36;border:1px solid #ffffff30;border-radius:var(--radius);padding:9px 14px;font:inherit;max-width:60%;width:auto}
+#soundDesk #onlineDesk .deskRow{margin-top:12px}
+#soundDesk #connectQR{display:block;width:min(170px,55vw);height:auto;margin:12px auto}
+#soundDesk #onlineDesk button{padding-inline:10px}

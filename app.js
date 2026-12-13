@@ -382,7 +382,10 @@ function doPlay(){
     if(!current.title&&searchPanel.classList.contains('hiddenBar'))toggleSearch();
     return;
   }
-  if(hasAudio()){audio.play().catch(()=>{if(!isPlaying())releaseScreenOn();});}
+  if(hasAudio()){audio.play().catch(error=>{
+    if(!isPlaying())releaseScreenOn();
+    if(error.name!=='AbortError')window.JuziSound?.notice('播放失败，请检查音源或重新导入伴奏');
+  });}
   else{
     if(!eventSongEnd && virtTime>=getDuration()-0.5)virtTime=0;
     startVirt();
@@ -398,6 +401,7 @@ function togglePlay(){
     showControls();
     return;
   }
+  if(window.JuziMusicOutput?.playCurrent())return;
   doPlay();resetHideTimer();
 }
 function seekBy(sec){
@@ -1465,6 +1469,7 @@ function exportPlaylistQR(){
 
 /* ===== 事件绑定 ===== */
 function detachAudio(){
+  delete audio.dataset.file;
   if(!hasAudio())return;
   audio.pause();
   const src=audio.getAttribute('src');
@@ -1481,6 +1486,8 @@ bindCoreAudio(audio);
 function adoptPreparedAudio(element){
  if(!(element instanceof HTMLAudioElement))throw new Error('音频未准备好');
  const previous=audio;audio=element;element.id='audio';element.volume=previous.volume;element.muted=previous.muted;
+ const previousURL=previous.getAttribute('src');
+ if(previousURL?.startsWith('blob:'))URL.revokeObjectURL(previousURL);
  previous.replaceWith(element);bindCoreAudio(element);previous.pause();previous.removeAttribute('src');previous.load();
 }
 
@@ -1907,7 +1914,7 @@ function setupMoreMenu(container,buttonIds){
   opener.onclick=()=>dialog.showModal();
   dialog.onclick=event=>{if(event.target===dialog)dialog.close();};
 }
-if(!isRemoteMode)setupMoreMenu(document.querySelector('.stageTools'),['playlistBtn','luckyBtn','foliaBtn','clientDownloadLink','helpBtn','clearBtn']);
+if(!isRemoteMode)setupMoreMenu(document.querySelector('.stageTools'),['concertBtn','soundBtn','playlistBtn','luckyBtn','foliaBtn','clientDownloadLink','helpBtn','clearBtn']);
 
 // 检查是否是遥控器模式（只认URL带?remote=xxx，主页永远显示播放器）
 (function checkRemoteMode(){

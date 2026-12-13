@@ -135,7 +135,7 @@
   async function openStage(){
     await catalogReady;
     if(current!==initial||current.title||isPlaying()||syncPeerClients.size||location.hash||
-       window.JuziMusicOutput?.enabled()||window.JuziScreenStyle?.role()==='prompter')return;
+       window.JuziScreenStyle?.role()==='prompter')return;
     const last=options.resume===true?read(positionKey):{};
     const resume=localSongs.find(s=>s.artist===last.artist&&s.title===last.title);
     const song=resume||localSongs.find(s=>s.artist==='Beyond'&&s.title==='海阔天空');

@@ -338,7 +338,7 @@ function mountTuning(onRefraction) {
   };
 }
 
-export function mountGlass() {
+export function mountGlass(prefs={}) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const nav = document.querySelector('.mdTabs');
   const unmountTabs = nav && mountTabs(nav,motion);
@@ -357,7 +357,7 @@ export function mountGlass() {
   filters.append(defs);
   document.body.append(filters);
   const maps = new Map();
-  let frame=0, strength=1, rim=12;
+  let frame=0, strength=(prefs.refraction??100)/100, rim=prefs.rim??12;
   const stopTuning=mountTuning((value,height)=>{
     if (height!==rim) {
       rim=height;

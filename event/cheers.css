@@ -1,0 +1,10 @@
+#cheerBox:not([hidden]){display:grid;gap:10px;width:min(92vw,480px);margin:14px auto;padding:16px;box-sizing:border-box;border-radius:22px;background:linear-gradient(125deg,#382244,#201735);border:1px solid #ffc19744;text-align:left;color:#fff}
+#cheerBox label{font-size:17px;font-weight:700}
+#cheerBox div{display:flex;gap:8px}
+#cheerBox input{min-width:0;flex:1;width:0;padding:12px;border:1px solid #ffffff44;background:#110a1e88;color:white;font-size:16px;border-radius:14px}
+#cheerBox button{padding:0 18px;min-height:46px;border-radius:16px;background:#ffbd77;color:#321400;border:0;font-weight:700}
+#cheerBox button:disabled{opacity:.48}
+#cheerBox small{color:#f0d8ff}
+.motionCard.finalSprint{box-shadow:0 0 0 2px #ff9f35,0 0 30px #ff791855}
+.finalSprint #motionClock{color:#ffbe4c;font-weight:900}
+#motionRank{font-variant-numeric:tabular-nums}

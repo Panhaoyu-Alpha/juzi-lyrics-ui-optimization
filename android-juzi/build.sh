@@ -16,7 +16,7 @@ else
         -e 's/cn.juzi.remote.updates/cn.juzi.remote.preview.updates/' \
         -e '/permission.REQUEST_INSTALL_PACKAGES/d' \
         -e '/<provider /d' \
-        -e 's/label="桔子好声音"/label="桔子好声音 · 测试"/' AndroidManifest.xml >"$out/AndroidManifest.xml"
+        AndroidManifest.xml >"$out/AndroidManifest.xml"
     output="$out/aligned.apk"
 fi
 "$tools/aapt2" compile --dir res -o "$out/res.zip"

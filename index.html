@@ -30,7 +30,7 @@ if(new URLSearchParams(location.search).has('remote')){
 <link rel="stylesheet" href="client-download.css?v=20261213.1">
 <link rel="stylesheet" href="folia-player.css?v=20261213.1">
 <link rel="stylesheet" href="apple-skin.css?v=20261213.1"><script src="apple-skin.js?v=20261213.5" defer></script>
-<link rel="stylesheet" href="suite-upgrade.css?v=20261213.1"><script defer src="suite-upgrade.js?v=20261213.1"></script><script defer src="song-raffle.js?v=20261213.1"></script><link rel="stylesheet" href="stage-studio.css?v=20261213.1"><script defer src="stage-geometry.js?v=20261213.1"></script><script defer src="stage-studio.js?v=20261213.1"></script><link rel="stylesheet" href="rolling-prompter.css?v=20261213.1"><link rel="stylesheet" href="music-output.css?v=20261213.1">
+<link rel="stylesheet" href="suite-upgrade.css?v=20261213.1"><script defer src="suite-upgrade.js?v=20261213.1"></script><script defer src="song-raffle.js?v=20261213.1"></script><link rel="stylesheet" href="stage-studio.css?v=20261213.1"><script defer src="stage-geometry.js?v=20261213.1"></script><script defer src="stage-studio.js?v=20261213.12"></script><link rel="stylesheet" href="rolling-prompter.css?v=20261213.1"><link rel="stylesheet" href="music-output.css?v=20261213.1">
 <link rel="stylesheet" href="lyric-cue-seek.css?v=20261213.1">
 <link rel="stylesheet" href="desktop-guide.css?v=20261213.1">
 <link rel="stylesheet" href="stage-appearance.css?v=20261213.1"><script src="stage-appearance.js?v=20261213.1" defer></script>
@@ -113,6 +113,8 @@ if(new URLSearchParams(location.search).has('remote')){
     </section>
     <button id="showControlsBtn" class="showControlsBtn" type="button" aria-label="显示控制栏" title="显示控制栏" data-glyph="up"></button>
     <div hidden>
+      <button id="concertBtn" data-glyph="screen">音乐节提词</button>
+      <button id="soundBtn" data-glyph="equalizer">伴奏与音量</button>
       <button id="playlistBtn" data-glyph="library">按歌手点歌</button>
       <button id="luckyBtn" data-glyph="dice">歌单抽奖</button>
       <button id="foliaBtn" data-glyph="music" type="button">Folia 音乐播放</button>
@@ -124,6 +126,7 @@ if(new URLSearchParams(location.search).has('remote')){
 
   <aside id="settings" class="settings hidden">
     <h2>现场设置</h2>
+    <label>禁用弹幕 <input type="checkbox" role="switch" id="disableCheers"></label>
     <label>歌词字体 <select id="lyricFontSelect" data-lyric-font></select></label>
     <label>导入字体 <input id="lyricFontImport" type="file" accept=".ttf,.otf,.woff,.woff2"></label>
     <p id="lyricFontStatus" class="fontStatus" role="status"></p>
@@ -307,7 +310,7 @@ if(new URLSearchParams(location.search).has('remote')){
     <span><span data-glyph="audience"></span> 观众互动</span>
     <button id="closeEventLuckyHost" type="button" aria-label="退出观众互动">返回歌词 <span data-glyph="close"></span></button>
   </div>
-  <iframe id="eventLuckyHostFrame" title="观众互动主持台" data-src="event/host.html?embedded=1" src="about:blank" allow="fullscreen" loading="lazy"></iframe>
+  <iframe id="eventLuckyHostFrame" title="观众互动主持台" data-src="event/host.html?embedded=1&amp;v=20261213.12" src="about:blank" allow="fullscreen" loading="lazy"></iframe>
 </div>
 <script src="qrcode.min.js?v=20261213.1"></script>
 <script src="jsQR.min.js?v=20261213.1"></script>
@@ -315,7 +318,7 @@ if(new URLSearchParams(location.search).has('remote')){
 <script src="remote-scan.js?v=20261213.1"></script>
 <script src="remote-devices.js?v=20261213.1"></script>
 <script src="lyric-cue-seek.js?v=20261213.1"></script>
-<script src="app.js?v=20261213.11"></script>
+<script src="app.js?v=20261213.12"></script>
 <script src="taskbar-sync.js?v=20261213.1"></script>
 <script src="lyric-timing.js?v=20261213.1"></script>
 <script src="acoustid-sync.js?v=20261213.1"></script>
@@ -328,9 +331,12 @@ if(new URLSearchParams(location.search).has('remote')){
 <script src="iphone-install.js?v=20261213.1"></script>
 <script src="client-download.js?v=20261213.3"></script>
 <script src="folia-player.js?v=20261213.1"></script>
-<link rel="stylesheet" href="remote-prompter.css?v=20261213.1"><script src="lyric-colors.js?v=20261213.1"></script><script src="remote-prompter.js?v=20261213.1"></script><script src="prompter-fit.js?v=20261213.1"></script><script src="rolling-prompter.js?v=20261213.1"></script><link rel="stylesheet" href="screen-links.css?v=20261213.1"><script src="screen-links.js?v=20261213.1"></script><script src="music-output-logic.js?v=20261213.1"></script><script src="music-session-store.js?v=20261213.1"></script><script src="music-output.js?v=20261213.1"></script><script src="desktop-guide.js?v=20261213.1"></script>
+<link rel="stylesheet" href="remote-prompter.css?v=20261213.1"><script src="lyric-colors.js?v=20261213.1"></script><script src="remote-prompter.js?v=20261213.1"></script><script src="prompter-fit.js?v=20261213.1"></script><script src="rolling-prompter.js?v=20261213.1"></script><link rel="stylesheet" href="screen-links.css?v=20261213.1"><script src="screen-links.js?v=20261213.1"></script><script src="music-output-logic.js?v=20261213.12"></script><script src="music-session-store.js?v=20261213.1"></script><script src="music-output.js?v=20261213.12"></script><script src="desktop-guide.js?v=20261213.1"></script>
 <link rel="stylesheet" href="led-fixed-compensation.css?v=20261213.1"><script src="led-fixed-compensation.js?v=20261213.1"></script>
-<script src="stage-player.js?v=20261213.6"></script>
-<script src="/winui.js?v=1213.2"></script>
+<script src="stage-player.js?v=20261213.12"></script>
+<script src="/winui.js?v=20261213.12"></script>
+<link rel="stylesheet" href="concert.css?v=20261213.12">
+<script src="sound-desk.js?v=20261213.12"></script>
+<script src="concert.js?v=20261213.12"></script>
 </body>
 </html>

@@ -15,7 +15,13 @@
  function stop(){for(const source of sources){try{source.stop();}catch(e){error=e.message;}source.disconnect();}sources.clear();last=-Infinity;}
  function hit(){
   const now=performance.now();if(!enabled||document.hidden||!buffer||context?.state!=='running'||now-last<180)return false;
-  last=now;try{const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;gain.gain.value=.38;source.connect(gain).connect(context.destination);source.onended=()=>{sources.delete(source);source.disconnect();gain.disconnect();};sources.add(source);source.start();played++;return true;}catch(e){error=e.message;return false;}
+  last=now;try{const source=context.createBufferSource(),gain=context.createGain();source.buffer=buffer;let level=1;
+  try{
+    const prefs=JSON.parse(localStorage.getItem('juzi_mixer'));
+    if(prefs?.muted)level=0;
+    else if(Number.isInteger(prefs?.volume))level=Math.min(1,Math.max(0,prefs.volume/100));
+  }catch{}
+  gain.gain.value=.38*level;source.connect(gain).connect(context.destination);source.onended=()=>{sources.delete(source);source.disconnect();gain.disconnect();};sources.add(source);source.start();played++;return true;}catch(e){error=e.message;return false;}
  }
  function setEnabled(value){enabled=!!value;try{localStorage.setItem(key,String(enabled));}catch(e){error='无法保存音效偏好';}if(enabled)void arm();else stop();paint();}
  function mount(parent){button=document.createElement('button');button.type='button';button.className='shakeSoundToggle';button.onclick=()=>setEnabled(!enabled);parent.append(button);paint();}

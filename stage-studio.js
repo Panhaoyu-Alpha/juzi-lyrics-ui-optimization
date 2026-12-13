@@ -77,6 +77,11 @@
  }
  function openEditor(id,editText=false,selectAll=false){selected=id||selected||state.elements.find(e=>e.type==='text')?.id||state.elements[0]?.id||'';if(editText)pendingTextFocus={id:selected,selectAll};if(!dialog.open)dialog.showModal();render();}
  async function fileData(file,kind){if(!/^(image\/(png|jpeg|webp))$/.test(file.type))throw Error('请选择 PNG、JPG 或 WebP 图片');if(file.size>25*1024*1024)throw Error('图片超过 25MB，请换一张较小的图片');const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});let scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const ratio=bitmap.width/bitmap.height,canvas=document.createElement('canvas');let src='';for(let i=0;i<6;i++){canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);src=canvas.toDataURL(kind==='image'&&file.type==='image/png'?'image/png':'image/jpeg',.86);if(src.length<1300000)break;scale*=.75;}bitmap.close();if(src.length>1500000)throw Error('图片处理后仍过大，请换一张较小的图片');return {src,ratio};}
+ if(!remote)window.JuziStageBackdrop={
+  choose(){picker.dataset.kind='background';picker.click();},
+  set:src=>command('background',{src}),
+  opacity:value=>command('opacity',{value})
+ };
  picker.onchange=async()=>{const f=picker.files[0],kind=picker.dataset.kind;picker.value='';if(!f)return;notice('正在处理图片，保持原始比例…');try{const result=await fileData(f,kind);if(kind==='background')command('background',{src:result.src});else{const id=crypto.randomUUID(),w=.25;selected=id;command('add',{element:{id,type:'image',x:.05,y:.05,w,h:Math.min(.8,w*state.aspect/result.ratio),fontSize:40,...result}});openEditor(id);}}catch(e){notice(e.message);}};
  for(const node of [pane,dialog])node.addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;
   if(button.hasAttribute('data-close')){flushText();dialog.close();}
