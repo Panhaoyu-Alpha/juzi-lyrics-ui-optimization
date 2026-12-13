@@ -35,22 +35,6 @@
   }
   document.body.classList.toggle('threeLines',options.focus===true);
   document.addEventListener('DOMContentLoaded',()=>{
-    const menu=document.querySelector('.moreMenu');
-    const tools=document.querySelector('.stageTools');
-    for(const [id,media] of [['hideBtn','(max-width:460px),(max-width:880px) and (min-height:541px)'],['lockBtn','(max-width:880px) and (min-height:541px),(max-height:540px) and (orientation:landscape),(max-width:359px)']]){
-      const button=$(id), label=document.createTextNode(button.title.replace(' (L)',''));
-      const screen=matchMedia(media);
-      function place(){
-        if(screen.matches&&document.documentElement.dataset.platform==='android'){
-          button.append(label);menu.append(button);
-        }else{
-          label.remove();tools.insertBefore(button,tools.querySelector('.moreOpener'));
-        }
-      }
-      button.addEventListener('click',()=>{if(menu.open)menu.close();});
-      screen.addEventListener('change',place);
-      place();
-    }
     $('settings').querySelector('.jSettingsGroup')?.before(section);
   });
 

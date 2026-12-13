@@ -86,3 +86,27 @@
 #soundDesk #onlineDesk .deskRow{margin-top:12px}
 #soundDesk #connectQR{display:block;width:min(170px,55vw);height:auto;margin:12px auto}
 #soundDesk #onlineDesk button{padding-inline:10px}
+
+#concertStage #csUnlock{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));right:18px;z-index:5;background:#17181dc9;opacity:.7}
+@media(min-width:841px) and (max-width:970px){#csBar time{display:none}}
+@media(max-height:480px) and (max-width:680px){
+ #concertStage #csBar button{padding:4px;min-width:32px}
+ #concertStage #csSize{width:72px}
+}
+#quickSettings p,#quickSettings h3{margin:12px 0;font-size:14px}
+#quickSettings p{line-height:1.6;color:var(--j-muted,#ccc)}
+#quickSettings h3{color:var(--j-accent)}
+#quickSettings #quickReset{display:block;width:100%;min-height:44px;margin:14px auto;padding:8px;border-radius:14px;background:#ffffff14;border:1px solid #ffffff24;color:inherit;font-size:15px}
+#app .secondaryLabel,body.apple-ui .moreMenu .mirroredCommand,#quickPins span,#quickPins[hidden]{display:none!important}
+#app #controls #quickPins{position:absolute;bottom:calc(100% + 4px);right:var(--edge);z-index:5;display:flex;gap:4px;overflow-x:auto;max-width:calc(100% - 2 * var(--edge));background:#18181cea;backdrop-filter:blur(14px);border-radius:10px;padding:4px;box-shadow:0 4px 18px #0003}
+#app #controls #quickPins button{display:grid;place-items:center;margin:0;flex:none;width:44px;height:44px;padding:0;color:white;background:#ffffff0d;border:0;border-radius:7px}
+#app #controls #quickPins button .glyph{width:22px;height:22px;margin:0}
+[data-platform=android] #app #controls :is(#quickPins,#quickPins button){border-radius:32px}
+body.liquid-glass #app #controls #quickPins{background:#ffffff12}
+body.controlsHidden #app #controls #quickPins{visibility:hidden}
+#csExtras{position:absolute;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;z-index:6;max-height:54%;width:min(86vw,300px);padding:8px;overflow:auto;background:var(--md-surface,#202127);border-radius:var(--shape);border:1px solid #fff3;box-shadow:0 6px 24px #0006}
+#concertStage #csExtras button{width:100%;justify-content:flex-start;gap:12px;margin:2px 0}
+#csExtras button:has(.glyph)::after{content:attr(aria-label)}
+.liquid-glass #csExtras{background:#13121970;backdrop-filter:blur(14px)}
+@media(max-width:840px){#csExtras{bottom:calc(146px + env(safe-area-inset-bottom))}}
+@media(max-height:480px){#csExtras{bottom:68px}}

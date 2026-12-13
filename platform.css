@@ -307,11 +307,9 @@ html[data-platform=android] body {
 }
 @media(max-width:460px){
  [data-platform=android] .coverArt {display:none}
- [data-platform=android] .stageTools #hideBtn {display:none!important}
 }
 @media(max-width:359px),(max-height:540px) and (orientation:landscape){
  [data-platform=android] .transport {gap:3px}
- [data-platform=android] .stageTools #lockBtn {display:none!important}
 }
 @media(prefers-reduced-motion:reduce){
  .stageBar,#controls,#lyricsTrack,#settings [role=switch]::before {transition:none!important}
@@ -331,3 +329,15 @@ button.playlistSongItem,button.plSongItem {width:100%;text-align:left;border:0;c
 [data-platform=android] .rMain .apple-section-title {color:var(--j-muted)}
 [data-platform=android] body.apple-remote .rMain .rSinger[data-singer-theme=day] {background:var(--rs-bg)!important;color:var(--rs-future)!important}
 html[data-platform] :is(#closeSettings,.mpClose,.plClose,.rpClose,.closePlaylist,.deviceScanClose,.scanClose,.dgClose,.clientDownloadClose) .glyph {width:22px;height:22px}
+
+@media(max-width:420px){
+ html[data-platform=android] body #app .stageBar {gap:2px;padding-inline:10px}
+ html[data-platform=android] body #app .stageBar nav{gap:1px}
+ html[data-platform=android] body #app .stageBar :is(nav button,#searchToggleBtn){
+  min-width:0!important;width:clamp(36px,calc((100vw - 64px) / 7),48px)!important;
+  height:46px;min-height:46px!important;flex:none;padding:0
+ }
+ html[data-platform=android] body.mdTabbed #app .stageBar :is(nav button,#searchToggleBtn){
+  width:min(48px,calc((100vw - 64px) / 6))!important
+ }
+}

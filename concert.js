@@ -16,8 +16,10 @@
     <div id="csBar">
       <div><label id="csScale"><span>小</span><input type="range" id="csSize" min="35" max="100" value="100" step="1" aria-label="提词字号"><span>大</span></label><button id="csDark">黑场</button></div>
       <div>${button('Prev','rew','后退 5 秒')}${button('Play','play','播放')}${button('Fwd','fwd','前进 5 秒')}<time></time></div>
-      <div>${button('Sound','equalizer','伴奏与音量')}${button('Picture','image','更换背景')}<button id="csWall">弹幕</button>${button('Close','close','退出提词')}</div>
+      <div>${button('Sound','equalizer','伴奏与音量')}${button('Picture','image','更换背景')}<button id="csWall">弹幕</button>${button('Lock','lock','锁定控制栏')}${button('Hide','down','隐藏控制栏')}<button id="csMore" aria-label="更多提词工具" aria-expanded="false" hidden>${juziIcon('more')}</button>${button('Close','close','退出提词')}</div>
     </div>
+    <div id="csExtras" hidden></div>
+    ${button('Unlock','unlock','解锁控制栏')}
     <section id="csSettings" hidden>
       <div class="deskHeading"><h2></h2>${button('Done','close','收起面板')}</div>
       <div id="csBackdrop">
@@ -220,9 +222,41 @@
     view.querySelector('time').textContent=fmt(pos)+' / '+fmt(getDuration());
     connection();launch();
   }
+  const unlock=$('csUnlock'),extras=$('csExtras');
+  function overflow(show){
+    extras.hidden=!show;
+    $('csMore').setAttribute('aria-expanded',String(show));
+    chrome();
+  }
+  $('csMore').onclick=()=>{
+    const open=extras.hidden;
+    panel();overflow(open);
+  };
+  view.addEventListener('click',e=>{
+    if(!extras.hidden&&!e.target.closest('#csMore'))overflow(false);
+  },true);
+  unlock.hidden=true;
+  let manualHide=false;
+  function conceal(lock){
+    panel();clearTimeout(hide);
+    manualHide=true;
+    view.classList.add('clean');
+    $('csBar').inert=true;
+    unlock.hidden=!lock;
+    if(lock)unlock.focus();
+  }
+  $('csLock').onclick=()=>conceal(true);
+  $('csHide').onclick=()=>conceal(false);
+  unlock.onclick=()=>{
+    unlock.hidden=true;
+    chrome();
+  };
   function chrome(){
+    if(!unlock.hidden)return;
+    manualHide=false;
+    $('csBar').inert=false;
     clearTimeout(hide);view.classList.remove('clean');
-    if(field.hidden)hide=setTimeout(()=>view.classList.add('clean'),3200);
+    if(field.hidden&&extras.hidden)hide=setTimeout(()=>view.classList.add('clean'),3200);
   }
   function panel(id){
     field.hidden=!id||(!field.hidden&&!$(id).hidden);
@@ -239,12 +273,14 @@
     $('cs'+id).onclick=()=>{$(target).click();tick();};
   }
   view.addEventListener('click',e=>{
+    if(!unlock.hidden||e.target.closest('#csHide,#csLock'))return;
+    if(manualHide){chrome();return;}
     if(scene.contains(e.target)&&!field.hidden)panel();
     else if(scene.contains(e.target)&&!view.classList.contains('clean'))view.classList.add('clean');
     else chrome();
   });
-  view.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')chrome();});
-  view.addEventListener('focusin',chrome);
+  view.addEventListener('pointermove',e=>{if(!manualHide&&e.pointerType==='mouse')chrome();});
+  view.addEventListener('focusin',e=>{if(e.target!==view)chrome();});
   $('concertBtn').onclick=async()=>{
     if(view.open)return;
     view.showModal();syncImage();preset(slider.value);tick();fit();chrome();timer=setInterval(tick,120);
@@ -254,7 +290,7 @@
   };
   $('csClose').onclick=()=>view.close();
   view.onclose=()=>{
-    clearInterval(timer);panel();clearTimeout(hide);enabled.checked=false;enabled.onchange();
+    clearInterval(timer);extras.hidden=true;unlock.hidden=true;panel();clearTimeout(hide);enabled.checked=false;enabled.onchange();
     scene.classList.remove('black');$('csDark').setAttribute('aria-pressed','false');
     if(owned&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
     owned=false;
@@ -263,6 +299,13 @@
   window.addEventListener('keydown',e=>{
     if((e.target!==slider&&e.target.matches('input,textarea,select,[contenteditable=true]'))||e.altKey||e.ctrlKey||e.metaKey)return;
     if(document.querySelector('dialog[open]:not(#concertStage)'))return;
+    if(view.open&&!extras.hidden&&e.key==='Escape'){
+      e.preventDefault();e.stopImmediatePropagation();overflow(false);return;
+    }
+    if(view.open&&!unlock.hidden&&e.key!=='Escape'&&e.key!=='F8'){
+      if(!['Tab','Enter',' '].includes(e.key))e.preventDefault();
+      e.stopImmediatePropagation();return;
+    }
     if(view.open&&['1','2'].includes(e.key)){
       e.preventDefault();e.stopImmediatePropagation();preset(e.key==='1'?100:35);return;
     }

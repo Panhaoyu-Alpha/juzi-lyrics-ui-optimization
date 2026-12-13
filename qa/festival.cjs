@@ -68,6 +68,9 @@ function tone(){
    await p.click('#muteSound');await p.click('#testSound');await shot(p,mode+'sound');
    await p.click('#soundClose');await p.keyboard.press('F8');
    await p.waitForSelector('#csLine');
+   await p.click('#csHide');await p.click('#csScene',{position:{x:12,y:12}});
+   await p.click('#csLock');await p.click('#csScene',{position:{x:12,y:12}});
+   assert.ok(await p.isVisible('#csUnlock'));await p.click('#csUnlock');
    await p.click('#csFwd');assert.ok(await p.evaluate(()=>getCurTime()>5));
    await p.click('#csPlay');
    const pos=await p.evaluate(()=>getCurTime());
@@ -94,7 +97,13 @@ function tone(){
    if(mode!=='desktop'){
      await p.click('#csClose');await p.evaluate(()=>setLiveLuckyHostVisible(true));await p.waitForTimeout(350);
      await shot(p,mode+'embedded');
+     await p.evaluate(()=>setLiveLuckyHostVisible(false));
      await p.reload();await p.waitForFunction(()=>audio.volume===.01&&!audio.muted);
+     for(const [width,height] of [[390,844],[320,600],[640,360]]){
+       await p.setViewportSize({width,height});
+       await p.click('.stageBar #hideBtn');await p.click('#showControlsBtn');
+       await p.click('.stageBar #lockBtn');await p.click('#unlockBtn');
+     }
      await p.close();console.log(mode,'audio & stage passed');continue;
    }
    const url=new URL(await host.evaluate(()=>JuziAudienceEntry.link));
