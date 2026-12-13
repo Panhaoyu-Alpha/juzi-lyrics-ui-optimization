@@ -1,0 +1,88 @@
+/* Independent Android opt-in. The solid tint is the fallback for old WebViews. */
+html[data-platform=android] body.liquid-glass {
+  --glass-panel:color-mix(in srgb,var(--md-surface) 87%,transparent);
+  --glass-ink:color-mix(in srgb,var(--md-ink) 68%,transparent);
+  --glass-pearl:color-mix(in srgb,var(--md-light) 12%,transparent);
+  --glass-edge:inset 0 1px 1px #ffffff91,inset 1px 0 1px #ffffff36,inset -1px -1px 1px #ffffff55,
+    inset 0 -4px 10px #ffffff13,0 3px 12px #0002,0 1px 2px #0003;
+  --glass-sheen:linear-gradient(155deg,#ffffff30 0%,#ffffff08 37%,transparent 57%,#ffffff15);
+}
+@supports (backdrop-filter:blur(2px)) {
+  html[data-platform=android] body.liquid-glass {
+    --glass-panel:color-mix(in srgb,var(--md-surface) 66%,transparent);
+    --glass-ink:color-mix(in srgb,var(--md-ink) 27%,transparent)
+  }
+}
+html[data-platform=android] body.liquid-glass #app .stageBar button,
+html[data-platform=android] body.liquid-glass #app #controls :is(.timeline,.nowPlaying,.stageTools button,.transport button),
+html[data-platform=android] body.liquid-glass .jRemoteDock,
+html[data-platform=android] body.liquid-glass.apple-landing .box > :is(a,button):not([hidden]) {
+  background:var(--glass-sheen),var(--glass-ink)!important;
+  box-shadow:var(--glass-edge)!important;
+  backdrop-filter:blur(6px) saturate(155%);
+  backdrop-filter:var(--glass-lens, ) blur(4px) saturate(160%);
+  color:var(--j-text)!important;
+}
+html[data-platform=android] body.liquid-glass #app #controls .timeline {
+  background:var(--glass-sheen),color-mix(in srgb,var(--md-ink) 52%,transparent)!important
+}
+html[data-platform=android] body.liquid-glass #app #controls .controlRow .transport button:is(#prevBtn,#nextBtn),
+html[data-platform=android] body.liquid-glass #app .stageBar #searchToggleBtn,
+html[data-platform=android] body.liquid-glass #app #controls .controlRow .stageTools .moreOpener {
+  background:var(--glass-sheen),linear-gradient(var(--glass-pearl),var(--glass-pearl)),var(--glass-ink)!important;color:var(--md-light)!important;
+  box-shadow:var(--glass-edge)!important
+}
+html[data-platform=android] body.liquid-glass #app #controls .controlRow .transport button#playBtn,
+html[data-platform=android] body.liquid-glass.apple-landing .box #scanBtn:not([hidden]),
+html[data-platform=android] body.liquid-glass.apple-remote .jRemoteDock .rPlayRow #rPlay {
+  background:var(--glass-sheen),color-mix(in srgb,var(--j-accent) 84%,transparent)!important;
+  color:var(--md-on-primary)!important;box-shadow:var(--glass-edge),inset 0 0 14px #fff6!important
+}
+html[data-platform=android] body.liquid-glass #app #controls .nowPlaying .credits span {color:var(--j-text)}
+html[data-platform=android] body.liquid-glass #app #controls .timeline #progress {
+  /* Clip the wave to the played portion. The thumb remains a native range control. */
+  background:linear-gradient(to right,transparent var(--played),var(--md-outline) var(--played)) center/100% 4px no-repeat,
+    var(--wave) 0 center/30px 14px repeat-x;
+  mask:linear-gradient(to right,#000 var(--played),transparent var(--played)),
+    radial-gradient(circle at var(--played) center,#000 17px,transparent 18px),
+    linear-gradient(#000,#000) center/100% 4px no-repeat;
+}
+html[data-platform=android] body.liquid-glass #app #controls .timeline #progress::-webkit-slider-thumb {
+  width:19px;height:19px;box-shadow:var(--glass-edge);background:var(--j-accent)
+}
+html[data-platform=android] body.liquid-glass #app #controls .timeline #progress:active::-webkit-slider-thumb {
+  box-shadow:var(--glass-edge),0 0 0 9px var(--glass-pearl)
+}
+html[data-platform=android] body.liquid-glass #app :is(#settings,#playlistPanel,#myPlaylistPanel,#remotePairPanel,#playingListPanel),
+html[data-platform=android] body.liquid-glass.apple-ui dialog.moreMenu,
+html[data-platform=android] body.liquid-glass #app #searchPanel:not(.hiddenBar),
+html[data-platform=android] body.liquid-glass .rMain .rPanels > div:not(.hidden) {
+  background:var(--glass-sheen),var(--glass-panel)!important;backdrop-filter:blur(20px) saturate(165%);
+  box-shadow:var(--glass-edge)!important
+}
+html[data-platform=android] body.liquid-glass #app #settings .appleSettingsHeader {background:transparent!important;backdrop-filter:blur(15px)}
+html[data-platform=android] body.liquid-glass #app #settings .jSettingsGroup,
+html[data-platform=android] body.liquid-glass #app #playlistPanel .playlistSongItem,
+html[data-platform=android] body.liquid-glass #searchPanel #localList button.result,
+html[data-platform=android] body.liquid-glass.apple-ui dialog.moreMenu :is(button,a):not([hidden]) {
+  background:color-mix(in srgb,var(--md-high) 55%,transparent)!important;box-shadow:inset 0 1px #fff2
+}
+html[data-platform=android] body.liquid-glass #app #settings [role=switch]::before,
+html[data-platform=android] body.liquid-glass #app #settings [role=switch]:checked::before {
+  background:var(--glass-sheen),#fff8;box-shadow:var(--glass-edge);border-radius:50%
+}
+html[data-platform=android] body.liquid-glass #app #settings [role=switch]:checked {background:var(--md-tonal)}
+html[data-platform=android] body.liquid-glass #app #controls .timeline #progress {animation-name:glassWave!important}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-platform=android] body.liquid-glass #app :is(.stageBar button,.transport button,.timeline,.nowPlaying,.stageTools button),
+  html[data-platform=android] body.liquid-glass.apple-landing .box > :is(button,a) {transition:scale .3s cubic-bezier(.2,1.4,.4,1),border-radius .25s,flex-grow .25s}
+  html[data-platform=android] body.liquid-glass .glass-press {
+    --glass-sheen:radial-gradient(circle 82px at var(--glass-x,50%) var(--glass-y,50%),#fff7,#fff1 65%,transparent);
+    scale:1.045 1.065
+  }
+  html[data-platform=android] body.liquid-glass .timeline.glass-press {scale:1 1.025}
+}
+@keyframes glassWave {to{background-position-x:center,-30px}}
+/* Use the press highlight in lieu of resizing every refraction map during the gesture. */
+html[data-platform=android] body.liquid-glass #app #controls .controlRow .transport button:is(#prevBtn,#nextBtn):active {flex-grow:1!important}
+html[data-platform=android] body.liquid-glass #app #controls .controlRow .transport button#playBtn:active {flex-grow:1.12!important}

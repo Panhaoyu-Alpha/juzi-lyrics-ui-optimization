@@ -77,6 +77,42 @@
     update();
   }
 
+  // This preference belongs to the display in use, never to the paired host.
+  function liquidGlassPreference() {
+    const key = 'juzi_liquid_glass_v1';
+    const target = byId('logoToggle')?.closest('.jSettingsContent') || byId('rSettingsPanel');
+    const row = document.createElement('label');
+    row.className = 'mdGlassSetting';
+    row.innerHTML = '<span>液态玻璃<small>本机控件显示背景折射与触摸高光</small></span><input type="checkbox" role="switch" id="mdLiquidGlass">';
+    target?.prepend(row);
+    const input = row.querySelector('input');
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/liquid-glass.css?v=20261213.1';
+    let stop, change = 0;
+    const apply = async enabled => {
+      const token = ++change;
+      input.checked = enabled;
+      document.body.classList.toggle('liquid-glass',enabled);
+      stop?.();
+      stop = null;
+      if (!enabled) return;
+      if (!css.isConnected) document.head.append(css);
+      try {
+        const glass = await import('./liquid-glass.js?v=20261213.1');
+        if (token===change) stop = glass.mountGlass();
+      } catch { /* The translucent CSS layer also works without SVG filters. */ }
+    };
+    input.addEventListener('change',()=>{
+      try { localStorage.setItem(key,String(input.checked)); } catch {}
+      apply(input.checked);
+    });
+    window.addEventListener('storage',event=>{
+      if (event.key===key || event.key===null) apply(event.newValue==='true');
+    });
+    try { apply(localStorage.getItem(key)==='true'); } catch { apply(false); }
+  }
+
   function compactTransport() {
     const compact = matchMedia('(max-width:880px) and (min-height:541px)');
     const play = byId('playBtn'), back = byId('backBtn'), forward = byId('forwardBtn');
@@ -96,6 +132,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     decorateSettings();
+    liquidGlassPreference();
     if (!byId('controls')) return;
     playerArtwork();
     compactTransport();
