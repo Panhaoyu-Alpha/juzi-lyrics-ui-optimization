@@ -170,7 +170,9 @@
       return {button,slot,label};
     });
     let view=0;
-    const isOpen = ({panel}) => panel && (panel.id==='settings' ? !panel.classList.contains('hidden') : panel.classList.contains('show'));
+    // A playlist becomes active before its first animation frame and
+    // stops handling input as soon as its exit transition starts.
+    const isOpen = ({panel}) => panel?.matches(':not(.hidden):not([inert])');
     function sync() {
       if (nav.hidden) return;
       const panel=items.findIndex(isOpen);
@@ -197,7 +199,7 @@
       sync();
     };
     const panels=new MutationObserver(sync);
-    for(const {panel} of items) if(panel) panels.observe(panel,{attributes:true,attributeFilter:['class']});
+    for(const {panel} of items) if(panel) panels.observe(panel,{attributes:true,attributeFilter:['class','inert']});
     nav.addEventListener('click',event=>{
       const target=event.target.closest('button');
       const index=items.findIndex(item=>item.button===target);

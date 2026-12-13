@@ -45,6 +45,30 @@ const android={userAgent:'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chr
   await cover.waitFor({state:'visible'});
   assert.equal(await option.isChecked(),false);
   assert.equal(await p.locator('filter[id^="juziLens"]').count(),0);
+  await p.tap('#myPlaylistBtn');
+  await p.waitForSelector('#myPlaylistPanel.show');
+  assert.deepEqual(await p.evaluate(()=>{
+    document.getElementById('settingsBtn').click();
+    const handled=window.JuziBack();
+    return [handled,document.getElementById('settings').classList.contains('hidden')];
+  }),[true,true],'Back should close settings while the playlist is sliding out');
+  assert.deepEqual(await p.evaluate(async()=>{
+    document.getElementById('myPlaylistBtn').click();
+    document.getElementById('settingsBtn').click();
+    await new Promise(requestAnimationFrame);
+    return [!!document.querySelector('#myPlaylistPanel.show'),!!document.querySelector('#settings:not(.hidden)'),
+      document.querySelector('.mdTabs').dataset.selected];
+  }),[false,true,'3'],'navigation within one frame should leave only settings active');
+  const count=p.locator('#practice-count');
+  if(!await count.isVisible())await p.tap('.practiceOptions summary');
+  const offColor=await count.evaluate(el=>getComputedStyle(el).backgroundColor);
+  await count.check();
+  await p.waitForFunction(()=>getComputedStyle(document.getElementById('practice-count')).backgroundColor==='rgb(255, 183, 131)');
+  assert.notEqual(await count.evaluate(el=>getComputedStyle(el).backgroundColor),offColor);
+  await count.uncheck();
+  await p.waitForFunction(color=>getComputedStyle(document.getElementById('practice-count')).backgroundColor===color,offColor);
+  await p.tap('#closeSettings');
+  console.log('PASS Material switch track, rapid navigation and Back during sheet transitions');
   const showGlassSetting = async () => {
     await p.click('#settingsBtn');
     if (!await option.isVisible()) await p.locator('#settings summary').filter({hasText:'显示与歌词'}).first().click();

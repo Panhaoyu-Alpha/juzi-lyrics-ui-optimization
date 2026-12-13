@@ -811,6 +811,8 @@ function renderPlaylistSongs(){
 async function openPlaylist(){
   playlistPanel.classList.add('show');
   playlistOverlay.classList.add('show');
+  playlistPanel.removeAttribute('inert');
+  playlistOverlay.removeAttribute('inert');
   playlistPanel.classList.remove('hidden');
   playlistOverlay.classList.remove('hidden');
   if(!localSongs.length){
@@ -826,6 +828,8 @@ async function openPlaylist(){
 }
 
 function closePlaylist(){
+  playlistPanel.setAttribute('inert','');
+  playlistOverlay.setAttribute('inert','');
   playlistPanel.classList.remove('show');
   playlistOverlay.classList.remove('show');
   setTimeout(()=>{
@@ -875,6 +879,8 @@ function openMyPlaylist(){
   loadPlaylists();
   renderPlaylistList();
   showMpView('list');
+  myPlaylistPanel.removeAttribute('inert');
+  myPlaylistOverlay.removeAttribute('inert');
   myPlaylistPanel.classList.remove('hidden');
   myPlaylistOverlay.classList.remove('hidden');
   myPlaylistFrame=requestAnimationFrame(()=>{
@@ -885,6 +891,8 @@ function openMyPlaylist(){
 function closeMyPlaylist(){
   cancelAnimationFrame(myPlaylistFrame);
   clearTimeout(myPlaylistCloseTimer);
+  myPlaylistPanel.setAttribute('inert','');
+  myPlaylistOverlay.setAttribute('inert','');
   myPlaylistPanel.classList.remove('show');
   myPlaylistOverlay.classList.remove('show');
   myPlaylistCloseTimer=setTimeout(()=>{
@@ -1770,8 +1778,8 @@ document.addEventListener('keydown',e=>{
       break;
     case 'Escape':
       // 关闭所有打开的面板
-      if(!myPlaylistPanel.classList.contains('hidden'))closeMyPlaylist();
-      else if(!playlistPanel.classList.contains('hidden'))closePlaylist();
+      if(myPlaylistPanel.matches(':not(.hidden):not([inert])'))closeMyPlaylist();
+      else if(playlistPanel.matches(':not(.hidden):not([inert])'))closePlaylist();
       else if(!document.querySelector('#settings').classList.contains('hidden'))document.querySelector('#closeSettings').click();
       else if(!scanModal.classList.contains('hidden'))closeScan();
       else if(document.fullscreenElement||document.webkitFullscreenElement){

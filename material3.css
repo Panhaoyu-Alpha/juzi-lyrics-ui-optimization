@@ -319,7 +319,7 @@ html[data-platform=android] body.mdAlbumMode.mdTabbed.apple-ui #app #controls:no
   width:52px;height:32px;min-width:52px;padding:0;transition:background .2s var(--md-ease)
 }
 [data-platform=android] #app #settings [role=switch]::before {top:6px;left:6px;background:var(--md-outline)}
-[data-platform=android] #app #settings [role=switch]:checked {border-color:var(--j-accent);background:var(--j-accent)}
+[data-platform=android] #app #settings input[type=checkbox][role=switch]:checked {border-color:var(--j-accent);background:var(--j-accent)}
 [data-platform=android] #app #settings [role=switch]:checked::before {background:var(--md-on-primary);transform:translateX(20px) scale(1.5)}
 [data-platform=android] #app #settings [role=switch]:active::before {box-shadow:0 0 0 8px #ffffff18}
 [data-platform=android] #app :is(#playlistPanel,#myPlaylistPanel,#playingListPanel) {
