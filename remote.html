@@ -11,7 +11,8 @@
 <link rel="apple-touch-icon" sizes="167x167" href="assets/icons/juzi-20261121-167.png">
 <link rel="apple-touch-icon" sizes="152x152" href="assets/icons/juzi-20261121-152.png">
 <link rel="manifest" href="remote-manifest.json">
-<link rel="icon" href="assets/icons/juzi.svg">
+
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
 <title>桔子好声音 · 主机与遥控</title>
 <link rel="stylesheet" href="remote-scan.css?v=20261213.1">
 <link rel="stylesheet" href="iphone-install.css?v=20261213.1">
@@ -50,16 +51,17 @@
   .box>[hidden]{display:none}
   @media(max-height:520px){.box{padding-top:16px;padding-bottom:16px}.logo{font-size:40px;margin-bottom:6px}.tip{margin-bottom:16px}.foot{margin-top:16px}}
 </style>
-<link rel="stylesheet" href="apple-skin.css?v=20261213.1"><script src="apple-skin.js?v=20261213.1" defer></script>
-<link rel="stylesheet" href="ui-foundation.css?v=20261213.1"><script src="ui-foundation.js?v=20261213.1" defer></script><link rel="icon" href="/assets/icons/juzi.svg">
+<link rel="stylesheet" href="apple-skin.css?v=20261213.1"><script src="apple-skin.js?v=20261213.3" defer></script>
+<link rel="stylesheet" href="ui-foundation.css?v=20261213.1"><script src="ui-foundation.js?v=20261213.1" defer></script>
 <script src="/platform.js?v=1213"></script>
-<link rel="stylesheet" href="/platform.css?v=1213">
-<link rel="stylesheet" href="/winui.css?v=1213.2">
+<link rel="stylesheet" href="/platform.css?v=20261213.3">
+<link rel="stylesheet" href="/winui.css?v=20261213.3">
+<link rel="stylesheet" href="/material3.css?v=20261213.3">
+<script defer src="/material3.js?v=20261213.3"></script>
 </head>
 <body class="apple-ui apple-landing" data-brand="juzi">
   <div class="box">
-    <div class="logo"><img src="assets/icons/juzi.svg" alt="桔子好声音"></div>
-    <h1>桔子好声音</h1>
+    <h1 class="logo"><img src="assets/logo.png" width="1076" height="414" alt="桔子好声音"></h1>
     <p class="tip">选择这台设备的用途</p>
     <a id="standaloneRecognition" data-glyph="screen" href="index.html" style="display:block;padding:13px;margin:16px 0;border:1px solid #704323;border-radius:12px;color:#ffbb86;text-decoration:none;font-size:15px">本机显示歌词</a>
     <button id="scanBtn" data-glyph="scan" type="button" disabled>正在加载扫码…</button>

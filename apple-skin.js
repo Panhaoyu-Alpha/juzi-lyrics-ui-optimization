@@ -19,7 +19,7 @@
   if(document.querySelector('.remoteApp'))body.classList.add('apple-remote');
   for(const button of document.querySelectorAll('button')){if(!button.hasAttribute('aria-label')){const label=button.dataset.label||button.title||button.textContent.trim();if(label)button.setAttribute('aria-label',label);}}
   const remote=document.querySelector('.rMain');if(remote&&!remote.querySelector('.apple-brandbar')){
-   const bar=document.createElement('div');bar.className='apple-brandbar';const logo=document.createElement('img');logo.src='assets/icons/juzi.svg';logo.alt='';const text=document.createElement('span');text.textContent=body.dataset.brand==='signal'?'识捞·Signal New House':'桔子好声音';bar.append(logo,text);remote.prepend(bar);
+   const bar=document.createElement('div');bar.className='apple-brandbar';const logo=document.createElement('img');logo.src='assets/icons/icon-192.png';logo.alt='';const text=document.createElement('span');text.textContent=body.dataset.brand==='signal'?'识捞·Signal New House':'桔子好声音';bar.append(logo,text);remote.prepend(bar);
    const title=remote.querySelector('h2');if(title)title.textContent='遥控工作台';
   }
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');

@@ -1,0 +1,10 @@
+<!-- Android 13 themed icons only use the alpha channel. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="21%">
+    <vector android:width="108dp" android:height="108dp" android:viewportWidth="420" android:viewportHeight="420">
+        <group android:translateX="51" android:translateY="3">
+            <path android:fillColor="#ffffffff" android:pathData="M209,4 L230,0 L247,13 L229,60 L202,54 Z M205,60 L226,66 L194,192 Q215,198 233,210 L208,221 L188,216 L181,238 Q177,253 156,242 L162,211 L140,211 L125,192 Q147,186 169,187 Z"/>
+            <path android:fillColor="#ffffffff" android:pathData="M102,155 C91,191 152,194 139,250 C130,219 51,216 102,155 Z M269,187 C296,244 250,253 212,254 Q189,255 180,269 C190,210 253,228 269,187 Z M141,276 C100,240 66,270 92,282 C108,289 122,268 141,276 Z M180,285 C214,255 271,295 238,310 C220,315 208,281 180,285 Z M160,288 C140,301 117,323 155,330 C188,331 179,313 160,288 Z"/>
+            <path android:fillColor="#ffffffff" android:pathData="M84,208 L100,222 C5,290 145,385 238,320 Q278,292 253,253 L269,242 C335,341 217,456 91,392 C12,352 13,256 84,208 Z M35,249 Q6,349 93,398 Q-51,336 35,249 Z M297,288 Q303,365 220,403 Q353,366 297,288 Z"/>
+        </group>
+    </vector>
+</inset>

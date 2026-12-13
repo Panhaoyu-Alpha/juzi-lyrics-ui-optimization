@@ -59,6 +59,7 @@ async function searchNetease(query) {
   return songs.slice(0, 15).map(song => ({
     source: 'netease', id: String(song.id || ''), title: song.name || '',
     artist: (song.ar || song.artists || []).map(x => x.name).filter(Boolean).join(' / '),
+    cover: song.al?.picUrl || song.album?.picUrl || '',
     album: song.al?.name || song.album?.name || '', duration: (Number(song.dt || song.duration) || 0) / 1000,
     hasSynced: true, hasPlain: false,
   }));

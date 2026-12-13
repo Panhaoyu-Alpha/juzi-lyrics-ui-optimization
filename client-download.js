@@ -6,7 +6,7 @@
   if(!triggers.length&&!page)return;
   function mount(container){
     const panel=document.createElement('section');panel.className='clientDownloads';
-    panel.innerHTML=`<header class="clientDownloadHeader"><img src="assets/icons/juzi.svg" width="68" height="68" alt="桔子好声音"><div><h1>桔子好声音</h1><p>手机独立收音识曲 · 歌词显示 · 多屏遥控</p></div></header>
+    panel.innerHTML=`<header class="clientDownloadHeader"><img src="assets/icons/icon-192.png" width="68" height="68" alt="桔子好声音"><div><h1>桔子好声音</h1><p>手机独立收音识曲 · 歌词显示 · 多屏遥控</p></div></header>
       <div class="clientDownloadGrid"><div class="clientDownloadOptions">
       <article class="clientDownloadCard" data-platform="android"><span class="clientPlatformTag">ANDROID</span><h2>安卓客户端</h2><p>打开即可本机收音识曲，不需要电脑；也可切换遥控其它屏幕。</p><a class="clientDownloadAction" data-android-download href="downloads/juzi-remote-1.6.3.apk" download="juzi-remote-1.6.3.apk">下载安卓版 APK</a><small data-android-version>支持扫码、相册识别和客户端更新</small></article>
       <article class="clientDownloadCard" data-platform="iphone"><span class="clientPlatformTag">iPhone / iPad</span><h2>iPhone 主屏幕版</h2><p>免费添加到主屏幕，点图标就能打开遥控器。</p><a class="clientDownloadAction is-secondary" href="remote.html?install=iphone" target="_blank" rel="noopener">打开 iPhone 安装页</a><details class="clientInstallSteps"><summary>查看安装步骤</summary><ol><li>在 iPhone 的 Safari 打开安装页。</li><li>点分享，选择“添加到主屏幕”；如有“作为网页 App 打开”，保持开启。</li><li>从新图标打开后，首次扫码连接设备。</li></ol></details></article>

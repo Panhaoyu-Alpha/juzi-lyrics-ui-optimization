@@ -36,7 +36,7 @@ body.win-player #stage {outline:none}
 body.win-player .stageBar {padding:env(safe-area-inset-top) 14px 0 8px;background:none;gap:10px}
 .win-player .winTitle,.win-player #app .stageBar nav {display:flex;align-items:center;gap:6px}
 .win-player .stageBar #logoBg {font:600 14px/20px var(--ui-font);letter-spacing:.01em;gap:9px}
-.win-player .stageBar #logoBg img {width:24px;height:24px}
+.win-player .stageBar #logoBg img {width:clamp(84px,100vw - 220px,108px);height:auto}
 .win-player:not(.controlsHidden) .stageBar #logoBg {transform:none}
 body.win-player.controlsHidden #app .stageBar #logoBg {font-size:18px}
 body.win-player.controlsHidden .stageBar {background:none}
@@ -309,7 +309,7 @@ body.win-player.controlsHidden .stageBar {background:none}
   padding:28px;border:var(--win-stroke);border-radius:8px;background:var(--win-acrylic);
   box-shadow:var(--win-shadow);margin:auto;max-width:calc(100vw - 24px);color:var(--j-text)
 }
-[data-platform=h5] .apple-landing .logo img {width:64px;height:64px}
+[data-platform=h5] .apple-landing .logo img {width:210px;max-width:100%!important;height:auto;filter:brightness(1.28)}
 [data-platform=h5] .apple-landing .box :is(button,.resume,#standaloneRecognition,#scanBtn,.manual,.manual input) {
   font:400 14px/20px var(--ui-font)!important;border-radius:4px!important;min-height:38px!important;
   padding:8px 12px!important;box-sizing:border-box;border:var(--win-stroke);text-decoration:none

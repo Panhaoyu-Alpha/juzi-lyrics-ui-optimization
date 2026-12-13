@@ -267,9 +267,9 @@ function getDuration(){
 function buildLyrics(){
   const viewH=lyricsViewport.clientHeight;
   if(!current.lyrics.length){
-    lyricsTrack.innerHTML='<div class="emptyStage"><button type="button" id="chooseTrack">'+juziIcon('search')+(current.title?'暂无歌词，重新选歌':'选择歌曲')+'</button></div>';
+    lyricsTrack.innerHTML='<div class="emptyStage"><img class="welcomeLogo" src="assets/logo.png" width="1076" height="414" alt="桔子好声音"><button type="button" id="chooseTrack">'+juziIcon('search')+(current.title?'暂无歌词，重新选歌':'选择歌曲')+'</button></div>';
     lyricsTrack.querySelector('button').onclick=()=>{if(searchPanel.classList.contains('hiddenBar'))toggleSearch();};
-    lyricsTrack.style.transform='translateY('+(viewH/2-30)+'px)';
+    lyricsTrack.style.transform='none';
     return;
   }
   let html=current.lyrics.map((l,i)=>{
@@ -677,6 +677,7 @@ async function setLocalTrack(song,options={}){
   stopVirt(); virtTime=0;
   current={title:song.title,artist:song.artist,lyrics:[],duration:options.duration||0};
   const pendingTrack=current;
+  window.JuziMaterial?.setArtwork(song);
   window.JuziEffects?.render(lyricsViewport,current.title,current.artist,0,false);
   titleEl.textContent=current.title;
   detachAudio();
@@ -1534,6 +1535,7 @@ function clearCurrentLyrics(skipConfirm=false){
     stopPlaylist();window.JuziMusicOutput?.stop();window.JuziFolia?.stop();
     stopVirt();detachAudio();virtTime=0;
     current={title:'',artist:'',lyrics:[]};
+    window.JuziMaterial?.setArtwork(null);
     revealLyrics();
     clearTimeout(titleSplashTimer);clearTimeout(titleSplashHideTimer);
     titleSplash.classList.add('hidden','hide');
@@ -1581,7 +1583,7 @@ mpInterval.onchange=()=>{if(editingPlaylist){editingPlaylist.interval=mpInterval
 
 // 添加歌曲
 document.querySelector('#mpAddBackBtn').onclick=()=>{showMpView('edit');renderEditSongs();};
-  setupOnlineLrcSearch({input:filterInput,toggle:document.querySelector('#mainOnlineSearch'),list:localListEl,renderLocal:renderLocalList,onCandidate:({track,lines})=>{stopPlaylist();return setLocalTrack(track,{lyrics:lines});}});
+  setupOnlineLrcSearch({input:filterInput,toggle:document.querySelector('#mainOnlineSearch'),list:localListEl,renderLocal:renderLocalList,onCandidate:({item,track,lines})=>{stopPlaylist();return setLocalTrack({...track,cover:item.cover},{lyrics:lines});}});
   setupOnlineLrcSearch({input:mpAddFilter,toggle:document.querySelector('#playlistOnlineSearch'),list:mpAddList,renderLocal:renderAddSongList,onCandidate:({track})=>{
     if(!editingPlaylist)return;
     const exists=editingPlaylist.songs.some(song=>song.artist===track.artist&&song.title===track.title);

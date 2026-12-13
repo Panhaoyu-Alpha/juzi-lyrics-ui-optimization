@@ -1,0 +1,290 @@
+/* Android dark theme. A decoded cover overrides these Juzi fallback tones. */
+html[data-platform=android] body.apple-ui {
+  --md-highest:#413630; --md-secondary:#f1c5a8; --md-on-secondary:#44291b;
+  --md-light:#ffdabe; --md-ambient:#a2410b; --md-glow:#6d3345;
+  --ui-muted:var(--j-muted); --ui-accent:var(--j-accent); --ui-on-accent:var(--md-on-primary);
+  --md-ease:cubic-bezier(.2,0,0,1); --md-ink:#130e0b;
+  --ui-font:Roboto,"Noto Sans CJK SC","Noto Sans SC",system-ui,sans-serif;
+  accent-color:var(--j-accent);
+}
+[data-platform=android] .apple-ui :is(button,summary,a) {
+  -webkit-tap-highlight-color:color-mix(in srgb,var(--j-accent) 16%,transparent); touch-action:manipulation;
+}
+[data-platform=android] .apple-ui :is(button,summary,a):focus-visible {
+  outline:3px solid var(--j-accent); outline-offset:-3px
+}
+[data-platform=android] .apple-ui :is(button,summary,a):active {filter:brightness(1.22)}
+[data-platform=android] body.apple-ui:not(.bg-img):not(.screen-prompter):not(.led-fixed-mode) #app {
+  background:
+    linear-gradient(180deg,#0c0908af,transparent 25%,transparent 50%,#090504cf 100%),
+    radial-gradient(ellipse at 100% 32%,color-mix(in srgb,var(--md-ambient) 84%,transparent),transparent 78%),
+    radial-gradient(ellipse at 0% 46%,color-mix(in srgb,var(--md-glow) 86%,transparent),transparent 68%),
+    url("assets/backgrounds/horizon.png") 21% center/cover #201912
+}
+[data-platform=android] body:not(.screen-prompter,.led-fixed-mode,.bg-img,[data-lyric-color]) #stage #lyricsTrack .lyricLine[data-idx] {
+  color:var(--j-text);opacity:.47;line-height:1.44;letter-spacing:.015em;font-weight:600;text-shadow:0 2px 10px #0003
+}
+[data-platform=android] body:not(.screen-prompter,.led-fixed-mode,.bg-img,[data-lyric-color]) #stage #lyricsTrack .lyricLine[data-idx].near {opacity:.72}
+[data-platform=android] body:not(.screen-prompter,.led-fixed-mode,.bg-img,[data-lyric-color]) #stage #lyricsTrack .lyricLine[data-idx].active {
+  color:var(--md-light);opacity:1;font-weight:800;text-shadow:0 3px 20px #16080088
+}
+[data-platform=android] #app .stageBar button {
+  color:var(--j-text);border:none;background:color-mix(in srgb,var(--md-ink) 70%,transparent);transition:background .18s,border-radius .28s var(--md-ease)
+}
+[data-platform=android] #app .stageBar #searchToggleBtn {border-radius:40px!important; background:var(--md-tonal);color:var(--md-on-tonal)}
+[data-platform=android] #app .stageBar nav {gap:4px}
+[data-platform=android] #app .stageBar nav button:nth-of-type(odd) {border-radius:28px 8px 8px 28px!important}
+[data-platform=android] #app .stageBar nav button:nth-of-type(even) {border-radius:8px 28px 28px 8px!important}
+[data-platform=android] #app .stageBar nav i {display:none}
+[data-platform=android] #app .stageBar nav #settingsBtn {margin-left:4px}
+[data-platform=android] .coverArt img {display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+[data-platform=android] #app #chooseTrack {border-radius:32px!important;min-height:48px!important;color:var(--md-on-primary);background:var(--j-accent)}
+[data-platform=android] #app #controls .controlRow button {color:var(--j-text)}
+@media(max-width:880px){
+  html[data-platform=android] body.apple-ui {--edge:12px}
+  [data-platform=android] #app .stageBar {gap:6px}
+  [data-platform=android] #app .stageBar :is(nav button,#searchToggleBtn) {width:48px}
+  [data-platform=android] #app .stageBar #logoBg img {width:clamp(68px,100vw - 292px,118px)}
+  [data-platform=android] body.apple-ui #app #controls:not(.hiddenBar) {background:linear-gradient(transparent,color-mix(in srgb,var(--md-surface) 75%,transparent))!important}
+}
+@media(max-width:359px){
+  [data-platform=android] #app .stageBar #logoBg img {width:32px;height:42px;object-fit:cover;object-position:left}
+}
+@media(max-width:880px) and (min-height:541px){
+  /* The info capsule, native range, and three transport keys share one grid. */
+  [data-platform=android] body.apple-ui #app #controls:not(.hiddenBar) {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+    column-gap:8px;row-gap:12px;padding:8px 16px calc(20px + env(safe-area-inset-bottom))!important
+  }
+  [data-platform=android] #app #controls .controlRow {display:contents}
+  [data-platform=android] #controls .nowPlaying {
+    grid-area:1/1;gap:10px;background:var(--md-ink);border-radius:40px;padding:6px;
+    min-height:60px;max-width:360px
+  }
+  [data-platform=android] #controls .nowPlaying .coverArt {
+    display:block;flex:none;width:48px;border-radius:50%;box-shadow:none
+  }
+  [data-platform=android] #controls .nowPlaying .credits {flex:1;gap:0}
+  [data-platform=android] #controls .nowPlaying strong {font:600 16px/23px var(--ui-font)}
+  [data-platform=android] #controls .nowPlaying span {font:400 13px/19px var(--ui-font);color:var(--j-muted)}
+  [data-platform=android] #app #controls .controlRow :is(#likeBtn,.stageTools button) {
+    padding:0;width:48px;height:48px;flex:none;margin:0;color:var(--j-text)
+  }
+  [data-platform=android] #app #controls #likeBtn:disabled {display:none}
+  [data-platform=android] #controls .stageTools {grid-area:1/2;gap:4px}
+  [data-platform=android] #app #controls .controlRow .stageTools button {background:var(--md-ink)}
+  [data-platform=android] #app #controls .controlRow .stageTools .moreOpener {background:var(--md-tonal);color:var(--md-on-tonal)}
+  [data-platform=android] #controls .timeline {
+    grid-area:2/1/3/-1;margin:0;min-width:0;padding:0 4px;height:52px;
+    background:var(--md-ink);border-radius:36px;color:var(--j-muted);gap:8px;font:500 12px/16px var(--ui-font)
+  }
+  [data-platform=android] #controls .timeline button {
+    display:grid;place-items:center;padding:0;background:none;color:var(--j-accent);border:none;
+    border-radius:50%!important;width:48px;height:48px;flex:none
+  }
+  [data-platform=android] #controls .timeline button .glyph {width:26px;height:26px}
+  /* The thumb, keyboard semantics and hit target remain the original input. */
+  [data-platform=android] body.apple-ui #app #controls #progress {
+    height:48px;min-height:48px;cursor:pointer;
+    background:
+      radial-gradient(circle,var(--md-light) 0 2px,transparent 2.5px) right center/6px 6px no-repeat,
+      linear-gradient(to right,transparent var(--played),var(--md-highest) var(--played)) center/100% 5px no-repeat,
+      linear-gradient(to right,transparent var(--played),var(--md-ink) var(--played)) center/100% 16px no-repeat,
+      var(--wave) 0 center/30px 14px repeat-x
+  }
+  [data-platform=android] body.apple-ui #app #controls #progress::-webkit-slider-thumb {
+    width:16px;height:16px;background:var(--j-accent);border-radius:50%;box-shadow:0 0 0 3px var(--md-ink);transition:box-shadow .17s
+  }
+  [data-platform=android] body.apple-ui #app #controls #progress:active::-webkit-slider-thumb {box-shadow:0 0 0 10px color-mix(in srgb,var(--j-accent) 25%,transparent)}
+  [data-platform=android] #app #controls .transport {
+    grid-area:3/1/4/-1;display:flex;gap:6px;justify-self:center;width:min(100%,520px)
+  }
+  [data-platform=android] #app #controls .controlRow .transport button:is(#prevBtn,#playBtn,#nextBtn) {
+    flex:1 1 0;min-width:0!important;height:clamp(56px,8vh,76px)!important;
+    border-radius:44px!important;background:var(--md-secondary);color:var(--md-on-secondary);
+    transition:flex-grow .28s var(--md-ease),border-radius .35s var(--md-ease),filter .16s
+  }
+  [data-platform=android] #app #controls .controlRow .transport button#playBtn {
+    background:var(--j-accent)!important;color:var(--md-on-primary)!important;
+    border-radius:24px!important;flex-grow:1.12
+  }
+  [data-platform=android] #app #controls .controlRow .transport button#playBtn[aria-label="暂停"] {border-radius:44px!important}
+  [data-platform=android] #app #controls .controlRow .transport button:active {
+    flex-grow:1.36!important;border-radius:16px!important;transform:none
+  }
+  [data-platform=android] #app #controls .controlRow .transport button .glyph {width:32px;height:32px}
+  [data-platform=android] #app #controls .controlRow .transport #playBtn .glyph {width:36px;height:36px}
+}
+@media(max-width:450px){
+  [data-platform=android] #controls .nowPlaying:has(~.stageTools #playingListBtn:not([style*="none"])) .coverArt {display:none}
+}
+@media(max-width:385px) and (min-height:541px){
+  [data-platform=android] #app #controls .nowPlaying .coverArt {display:none}
+  [data-platform=android] #app #controls .nowPlaying {padding-inline:16px 2px;gap:2px}
+  [data-platform=android] #app #controls .timeline {gap:4px}
+}
+
+/* Bottom sheets use a single surface and inset groups, including on the remote. */
+[data-platform=android] body.apple-ui :is(dialog.moreMenu,#settings,#myPlaylistPanel,#playlistPanel,#playingListPanel) {
+  margin:0 auto;inset-inline:0;width:min(100%,620px);max-width:100%;border-radius:28px 28px 0 0!important;
+  box-shadow:none;backdrop-filter:none;background:var(--md-surface)!important;overscroll-behavior:contain
+}
+[data-platform=android] body.apple-ui :is(.moreMenu,.playlistPanel,.myPlaylistPanel,.playingListPanel)::before,
+[data-platform=android] #settings .appleSettingsHeader::before {
+  content:"";display:block;flex:none;width:32px;height:4px;border-radius:4px;background:var(--md-outline);
+  margin:12px auto 8px;opacity:.76
+}
+[data-platform=android] body.apple-ui dialog.moreMenu {
+  inset:auto 0 0;width:min(100%,520px);max-width:100%;max-height:94dvh;
+  padding:0 16px calc(16px + env(safe-area-inset-bottom))
+}
+[data-platform=android] body.apple-ui dialog.moreMenu::backdrop {background:#0009;backdrop-filter:none}
+[data-platform=android] .mdTrack {display:flex;align-items:center;gap:14px;padding:16px 56px 22px 6px}
+[data-platform=android] .mdTrack .coverArt {display:block;width:64px;border-radius:16px}
+[data-platform=android] .mdTrack .credits strong {color:var(--j-text);font-size:19px}
+[data-platform=android] .mdTrack .credits span {color:var(--j-muted)}
+[data-platform=android] .apple-ui dialog.moreMenu :is(button,.controlLink):not([hidden]) {
+  border-radius:18px!important;padding:12px 16px;gap:14px;min-height:64px;font:500 16px/24px var(--ui-font);
+  margin:8px 0;background:var(--md-container)!important;justify-content:flex-start
+}
+[data-platform=android] .apple-ui dialog.moreMenu button:first-child:not([hidden]) {
+  position:absolute;inset:40px 20px auto auto;border-radius:50%!important;
+  justify-content:center;width:48px;min-width:48px;height:48px;min-height:48px;margin:0;padding:0
+}
+[data-platform=android] .apple-ui dialog.moreMenu :is(button:not(:first-child),a) .glyph,
+[data-platform=android] .jSettingsGroup > summary .mdLeading {
+  color:var(--j-accent);background:var(--md-highest);border-radius:50%;width:38px;height:38px;margin:0;padding:8px
+}
+[data-platform=android] .apple-ui dialog.moreMenu #clearBtn .glyph {color:#ffb4ab}
+[data-platform=android] .apple-ui #app #settings {
+  padding:0 16px calc(24px + env(safe-area-inset-bottom));background:var(--md-surface)!important;
+  scrollbar-width:none
+}
+[data-platform=android] #app #settings .appleSettingsHeader {
+  padding:20px 12px 8px 22px!important;margin:0 -16px 12px;top:0;min-height:84px;
+  background:var(--md-surface)!important;border:0
+}
+[data-platform=android] #settings .appleSettingsHeader::before {position:absolute;top:0;left:calc(50% - 16px)}
+[data-platform=android] #app #settings .appleSettingsHeader h2 {font:500 24px/32px var(--ui-font)!important;color:var(--j-text)}
+[data-platform=android] #app :is(#closeSettings,#closePlaylist,#closeMyPlaylist,#closePlayingList,#closeRemotePair) {
+  border:none!important;background:var(--md-high)!important;color:var(--j-text);border-radius:50%!important;
+  margin:0;width:48px;height:48px;padding:0;display:grid;place-items:center
+}
+[data-platform=android] .apple-ui :is(#settings,#rSettingsPanel) > .jSettingsGroup {
+  background:var(--md-container);border:0;border-radius:5px;padding:0;margin:3px 0;overflow:clip
+}
+[data-platform=android] .apple-ui :is(#settings,#rSettingsPanel) > .jSettingsGroup:first-of-type {border-top-left-radius:24px;border-top-right-radius:24px}
+[data-platform=android] .apple-ui :is(#settings,#rSettingsPanel) > .jSettingsGroup:last-of-type {border-bottom-left-radius:24px;border-bottom-right-radius:24px}
+[data-platform=android] .jSettingsGroup > summary {
+  min-height:68px;padding:12px 16px;gap:14px;justify-content:start;font:500 16px/24px var(--ui-font)
+}
+[data-platform=android] .jSettingsGroup > summary::after {display:none}
+[data-platform=android] .jSettingsGroup > summary .mdChevron {margin-left:auto;transition:transform .24s var(--md-ease);color:var(--j-muted)}
+[data-platform=android] .jSettingsGroup[open] > summary .mdChevron {transform:rotate(180deg)}
+[data-platform=android] .jSettingsGroup[open] > summary .mdLeading {color:var(--md-on-primary)}
+[data-platform=android] .jSettingsGroup[open] > summary .mdLeading {background:var(--j-accent)}
+[data-platform=android] .jSettingsGroup[open] > summary {color:var(--md-on-tonal);background:var(--md-tonal)}
+[data-platform=android] .jSettingsGroup[open] > summary .mdChevron {color:inherit}
+[data-platform=android] .jSettingsGroup > .jSettingsContent {padding:4px 16px 12px;margin:0}
+[data-platform=android] #app #settings .jSettingsContent > label {
+  padding-block:12px;margin:0;min-height:56px;color:var(--j-text);
+  font:400 15px/22px var(--ui-font);border-color:var(--j-border)
+}
+[data-platform=android] #app #settings .practiceOptions label {min-height:76px;font-size:16px}
+[data-platform=android] #settings .practiceOptions small {font:400 13px/19px var(--ui-font);color:var(--j-muted)}
+[data-platform=android] #app #settings input[type=checkbox][role=switch] {
+  flex:none;background:var(--md-highest);border:2px solid var(--md-outline);
+  width:52px;height:32px;min-width:52px;padding:0;transition:background .2s var(--md-ease)
+}
+[data-platform=android] #app #settings [role=switch]::before {top:6px;left:6px;background:var(--md-outline)}
+[data-platform=android] #app #settings [role=switch]:checked {border-color:var(--j-accent);background:var(--j-accent)}
+[data-platform=android] #app #settings [role=switch]:checked::before {background:var(--md-on-primary);transform:translateX(20px) scale(1.5)}
+[data-platform=android] #app #settings [role=switch]:active::before {box-shadow:0 0 0 8px #ffffff18}
+[data-platform=android] #app :is(#playlistPanel,#myPlaylistPanel,#playingListPanel) {
+  width:min(100vw,620px);left:0;right:0;bottom:0;max-width:100vw
+}
+[data-platform=android] #app :is(.playlistHeader,.mpHeader,.plHeader,.rpHeader) {border:0;padding:6px 16px 12px 20px}
+[data-platform=android] #app :is(.playlistTitle,.mpTitle,.plTitle,.rpTitle) {font:500 22px/30px var(--ui-font);color:var(--j-text)}
+[data-platform=android] #app :is(.playlistTitle,.mpTitle,.rpTitle) .glyph {color:var(--j-accent);width:24px}
+[data-platform=android] #app #playlistPanel .singerScroll {border:0;gap:6px;padding:8px 14px 14px}
+[data-platform=android] #app #playlistPanel .singerItem {padding:8px 10px;gap:4px;border-radius:22px!important}
+[data-platform=android] #app #playlistPanel .singerItem.active {background:var(--md-tonal);color:var(--md-on-tonal)}
+[data-platform=android] #app #playlistPanel .singerName {color:inherit;font:500 14px/20px var(--ui-font)}
+[data-platform=android] #app #playlistPanel .singerAvatar {width:52px;height:52px;transform:none}
+[data-platform=android] #app :is(.playlistSongs,.plSongs) {padding:4px 12px calc(12px + env(safe-area-inset-bottom))}
+[data-platform=android] #app :is(.playlistSongItem,.mpListItem,.plSongItem,.mpSongItem) {
+  min-height:68px;margin-bottom:6px;border-radius:16px;background:var(--md-container);border:0;color:var(--j-text)
+}
+[data-platform=android] #app :is(.songTitle,.mpListItemName,.mpSongTitle,.plSongTitle) {color:var(--j-text);font:500 16px/22px var(--ui-font)}
+[data-platform=android] #app :is(.songArtist,.mpSongArtist,.mpListItemMeta,.plSongArtist) {color:var(--j-muted);font:400 13px/18px var(--ui-font)}
+[data-platform=android] #app .playlistSongItem .songPlay {display:grid;place-items:center;color:var(--md-on-tonal);background:var(--md-tonal);width:38px;height:38px;flex:none;border-radius:50%}
+[data-platform=android] #app #myPlaylistPanel button.mpBtn {border-radius:24px;border:none;background:var(--md-highest);color:var(--j-text)}
+[data-platform=android] #app #myPlaylistPanel .mpBtn.primary {background:var(--j-accent);color:var(--md-on-primary)}
+[data-platform=android] #app #myPlaylistPanel .mpBtn.danger {background:#542421;color:#ffdad6}
+
+/* Search view, tonal filter and two-line results. */
+[data-platform=android] #app #searchPanel:not(.hiddenBar) {
+  top:0;max-height:100dvh;height:100dvh;width:min(100vw,680px);border:0;border-radius:0;
+  padding:calc(14px + env(safe-area-inset-top)) 12px env(safe-area-inset-bottom);background:var(--md-surface);
+  display:flex;flex-direction:column;box-shadow:0 0 0 100vmax #0009
+}
+[data-platform=android] #searchPanel .searchRow {
+  background:var(--md-high);padding:4px 12px 4px 4px;gap:4px;flex:none;border-radius:32px
+}
+[data-platform=android] #searchPanel .searchIcon {display:none}
+[data-platform=android] #searchPanel #closeSearch {order:-1;border-radius:50%!important;width:48px;height:48px;color:var(--j-text)}
+[data-platform=android] #searchPanel .searchRow #filterInput {
+  flex:1;min-width:0;min-height:48px;border:none;background:transparent;box-shadow:none;
+  outline:none;padding:0 4px;font:400 16px/24px var(--ui-font);color:var(--j-text)
+}
+[data-platform=android] #searchPanel .searchRow #filterInput::placeholder {color:var(--j-muted)}
+[data-platform=android] #searchPanel .onlineSearchToggle {
+  position:relative;gap:6px;background:var(--md-highest);border:0;border-radius:22px;
+  min-height:36px;flex:none;padding:0 12px;font:500 14px/20px var(--ui-font);color:var(--j-muted)
+}
+[data-platform=android] #searchPanel .onlineSearchToggle:has(input:checked) {background:var(--md-on-tonal);color:var(--md-on-primary)}
+[data-platform=android] #searchPanel .onlineSearchToggle:focus-within {outline:2px solid var(--j-accent)}
+[data-platform=android] #searchPanel .onlineSearchToggle input {width:16px;height:16px;margin:0;accent-color:var(--md-tonal)}
+[data-platform=android] #app #searchPanel #localList {max-height:none;flex:1;margin:16px 0 0;padding:0 0 20px;overscroll-behavior:contain}
+[data-platform=android] #searchPanel #localList button.result {
+  display:grid;grid-template-columns:46px minmax(0,1fr);gap:2px 14px;border:0;
+  background:var(--md-container);border-radius:18px;margin:0 0 6px;padding:10px 14px;min-height:68px
+}
+[data-platform=android] #searchPanel #localList .result .glyph {
+  grid-row:1/3;place-self:center;width:46px;height:46px;padding:11px;margin:0;border-radius:12px;
+  color:var(--md-on-tonal);background:var(--md-tonal)
+}
+[data-platform=android] #searchPanel #localList .result:nth-child(3n+2) .glyph {background:var(--md-highest);color:var(--j-accent)}
+[data-platform=android] #searchPanel #localList .result .resultTitle {font:500 16px/22px var(--ui-font);color:var(--j-text);align-self:end}
+[data-platform=android] #searchPanel #localList .result .resultMeta {margin:0;align-self:start;max-width:100%;font:400 13px/18px var(--ui-font)}
+[data-platform=android] #app :is(#localList .result,.playlistSongItem,.plSongItem):active {background:var(--md-tonal)}
+[data-platform=android] .apple-landing .box .logo img {width:min(66vw,268px);filter:brightness(1.4)}
+[data-platform=android] .apple-landing .box .tip {margin-top:22px;font:500 22px/30px var(--ui-font);color:var(--j-text)}
+[data-platform=android] .apple-landing .box .manual {margin-top:14px}
+[data-platform=android] .apple-landing .box .manual[open] {padding-bottom:12px;background:var(--md-container)}
+[data-platform=android] .apple-landing .box .manual[open] #code {border-radius:12px}
+[data-platform=android] .apple-landing .box .manual #btn {margin:0}
+[data-platform=android] .apple-landing .box .foot {font-size:13px;text-align:left}
+@media(max-height:540px){
+  [data-platform=android] .apple-landing .box {padding-top:14px}
+  [data-platform=android] .apple-landing .box .logo img {width:148px}
+  [data-platform=android] .apple-landing .box .tip {margin:6px 0 16px;font-size:18px}
+  [data-platform=android] #app #playlistPanel .singerScroll {padding-block:2px}
+  [data-platform=android] #app #playlistPanel .singerAvatar {display:none}
+  [data-platform=android] #app #playlistPanel .singerCount {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-platform=android] .apple-ui dialog.moreMenu[open] {animation:mdSheet .26s var(--md-ease)}
+  [data-platform=android] #app #searchPanel:not(.hiddenBar) .searchRow {animation:mdSearch .2s var(--md-ease)}
+  [data-platform=android] #app #controls:has(#playBtn[aria-label="暂停"]) #progress {animation:mdWave 1.1s linear infinite}
+}
+@keyframes mdSheet {from{opacity:0;transform:translateY(28%)}}
+@keyframes mdSearch {from{opacity:0;transform:scale(.94)}}
+@keyframes mdWave {to{background-position-x:right,center,center,-30px}}
+@media(prefers-reduced-motion:reduce){
+  [data-platform=android] #app :is(.stageBar button,.controlRow button,.mdChevron) {transition:none!important}
+}
+/* The idle stage needs contrast behind the orange wordmark, even in landscape. */
+[data-platform=android] body.apple-ui:not(.bg-img):not(.screen-prompter):not(.led-fixed-mode) #app:has(.emptyStage) {
+  background:linear-gradient(#100b15a8,#120d15b3),url("assets/backgrounds/horizon.png") 21% center/cover #201912
+}

@@ -1,0 +1,12 @@
+{
+  "name": "juzi-android-palette",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild palette.js --bundle --format=esm --minify --legal-comments=none --banner:js='/* Bundled Google Material Color Utilities 0.3.0, Apache-2.0. See licenses/material-color-utilities.txt and android-juzi/palette. */' --outfile=../../assets/material-palette.js"
+  },
+  "devDependencies": {
+    "@material/material-color-utilities": "0.3.0",
+    "esbuild": "0.25.12"
+  }
+}

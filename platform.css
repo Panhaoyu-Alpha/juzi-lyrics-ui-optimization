@@ -28,7 +28,7 @@ body.controlsHidden #app>main,body.led-fixed-mode #app>main {padding-top:0}
 .stageBar #logoBg,#ledFixedCanvas #logoBg {position:static;width:max-content;height:auto;background:none;opacity:1;color:white;
   font-size:clamp(18px,1.5vw,25px);font-weight:700;letter-spacing:.045em;gap:10px;transform-origin:left center;transform:scale(var(--logo-scale,1))}
 #ledFixedCanvas #logoBg {position:absolute;top:22px;left:28px}
-.stageBar #logoBg img,#ledFixedCanvas #logoBg img {width:1.88em}
+.stageBar #logoBg img,#ledFixedCanvas #logoBg img {display:block;width:120px;height:auto;filter:brightness(1.28)}
 body #logoBg.hide {opacity:0}
 .stageBar button,body.apple-ui #controls .controlRow button,#closeSearch,.emptyStage button {
   display:inline-flex;align-items:center;justify-content:center;gap:8px;flex-direction:row;
@@ -165,7 +165,7 @@ body.apple-ui #searchPanel.hiddenBar {max-height:0;padding:0;border:0}
 @media(max-width:630px){
  html[data-platform] body {--edge:16px;--topbar:68px}
  .stageBar #logoBg {font-size:16px;gap:6px}
- .stageBar #logoBg img {width:30px}
+ .stageBar #logoBg img {width:100px}
  body.apple-ui #controls .controlRow {column-gap:2px!important}
  body.apple-ui #controls .controlRow button,.stageBar nav button,.stageBar #searchToggleBtn {min-width:36px!important;width:36px;padding:0}
  #controls #playBtn {width:54px!important;height:54px!important}
@@ -207,7 +207,7 @@ html[data-platform=android] body {
 }
 [data-platform=android] .apple-landing .box {background:none!important;box-shadow:none!important;border:0!important;
   text-align:left;margin:0 auto;width:min(100vw,520px)!important;padding:clamp(20px,12vh,164px) 24px 24px}
-[data-platform=android] .apple-landing .logo img {width:68px;height:68px;margin:0}
+[data-platform=android] .apple-landing .logo img {width:clamp(160px,60vw,242px);max-width:100%!important;height:auto;margin:0;filter:brightness(1.28)}
 [data-platform=android] .apple-landing h1 {font:500 32px/40px var(--ui-font)!important;letter-spacing:0;color:#fff!important}
 [data-platform=android] .apple-landing .tip {font:400 16px/24px var(--ui-font);color:#f2e1d1;margin:8px 0 36px}
 [data-platform=android] .apple-landing .box :is(#standaloneRecognition,#scanBtn,#btn,#resumeBtn):not([hidden]){
@@ -288,7 +288,6 @@ html[data-platform=android] body {
 [data-platform=android] .apple-remote .jRemoteDock #rPlay {width:68px!important;height:56px!important}
 @media(max-width:880px){
  [data-platform=android] .stageBar #logoBg {font-size:0}
- [data-platform=android] .stageBar #logoBg img {width:38px}
  [data-platform=android] #app .stageBar :is(nav button,#searchToggleBtn) {min-width:48px!important;height:48px;padding:0}
  [data-platform=android] body.apple-ui:not(.bg-img):not(.screen-prompter) #app {
    background:linear-gradient(#06101a40,#0910228c 64%,#14100e 97%),url("assets/backgrounds/horizon.png") 26% center/cover #151415
@@ -324,7 +323,11 @@ button.playlistSongItem,button.plSongItem {width:100%;text-align:left;border:0;c
 @media(max-width:460px) {
  [data-platform=android] body.apple-ui #controls .controlRow #playBtn {width:72px!important;height:60px!important}
 }
-.emptyStage {text-align:center}
+:is(#app,#ledFixedCanvas) #stage .lyricsViewport:has(.emptyStage) {mask-image:none}
+.emptyStage {display:flex;flex-direction:column;align-items:center;gap:clamp(12px,4vh,40px);max-height:100%}
+#stage .emptyStage .welcomeLogo {width:min(66vw,440px);height:auto;min-height:0;max-height:32vh;margin:0;filter:brightness(1.23) drop-shadow(0 2px 8px #0009)}
+#stage .emptyStage button {flex:none}
+#endScreen .endScreenLogo {max-width:78vw}
 .emptyStage button {padding-inline:20px}
 [data-platform=android] .rMain .apple-section-title {color:var(--j-muted)}
 [data-platform=android] body.apple-remote .rMain .rSinger[data-singer-theme=day] {background:var(--rs-bg)!important;color:var(--rs-future)!important}
